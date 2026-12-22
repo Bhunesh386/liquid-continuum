@@ -1,0 +1,2 @@
+# Liquid Continuum
+Use the preserved liquid-continuum/V3* compositions, V4* cinematic keys, V5_Motion_Specification behavior and V7* engineering targets. V9.2 authorizes G0–G4 only. Read docs/STATE.md before continuing. Keep native scroll, semantic HTML and one WebGL2 renderer. No unverified facts, tracking, public deployment or merge. Run affected checks and update state before commits on feat/liquid-continuum.
