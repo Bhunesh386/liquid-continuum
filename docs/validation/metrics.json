@@ -1,0 +1,240 @@
+{
+  "durationToLastRenderedSample": 896785,
+  "soak": {
+    "samples": 6129,
+    "medianFps": 14.99,
+    "p95IntervalMs": 316.7,
+    "over50Percent": 61.32,
+    "p95WorkMs": 38.8,
+    "maxCalls": 14,
+    "maxTriangles": 61764,
+    "maxGeometries": 19,
+    "maxTextures": 3
+  },
+  "errors": [],
+  "groups": [
+    {
+      "samples": 707,
+      "medianFps": 20,
+      "p95IntervalMs": 116.7,
+      "over50Percent": 41.44,
+      "p95WorkMs": 4.7,
+      "maxCalls": 5,
+      "maxTriangles": 20992,
+      "maxGeometries": 3,
+      "maxTextures": 3
+    },
+    {
+      "samples": 227,
+      "medianFps": 6,
+      "p95IntervalMs": 333.4,
+      "over50Percent": 98.68,
+      "p95WorkMs": 66.9,
+      "maxCalls": 6,
+      "maxTriangles": 9282,
+      "maxGeometries": 3,
+      "maxTextures": 3
+    },
+    {
+      "samples": 219,
+      "medianFps": 6.66,
+      "p95IntervalMs": 383.3,
+      "over50Percent": 98.17,
+      "p95WorkMs": 31.6,
+      "maxCalls": 2,
+      "maxTriangles": 4930,
+      "maxGeometries": 3,
+      "maxTextures": 3
+    },
+    {
+      "samples": 85,
+      "medianFps": 6,
+      "p95IntervalMs": 1383.3,
+      "over50Percent": 96.47,
+      "p95WorkMs": 296.1,
+      "maxCalls": 11,
+      "maxTriangles": 39800,
+      "maxGeometries": 14,
+      "maxTextures": 3
+    },
+    {
+      "samples": 34,
+      "medianFps": 0.76,
+      "p95IntervalMs": 3299.8,
+      "over50Percent": 94.12,
+      "p95WorkMs": 1794.3,
+      "maxCalls": 11,
+      "maxTriangles": 39800,
+      "maxGeometries": 14,
+      "maxTextures": 2
+    },
+    {
+      "samples": 27,
+      "medianFps": 0.65,
+      "p95IntervalMs": 3783.2,
+      "over50Percent": 96.3,
+      "p95WorkMs": 97.6,
+      "maxCalls": 14,
+      "maxTriangles": 44774,
+      "maxGeometries": 19,
+      "maxTextures": 2
+    },
+    {
+      "samples": 80,
+      "medianFps": 4.62,
+      "p95IntervalMs": 2233.3,
+      "over50Percent": 97.5,
+      "p95WorkMs": 92.4,
+      "maxCalls": 10,
+      "maxTriangles": 45878,
+      "maxGeometries": 15,
+      "maxTextures": 2
+    },
+    {
+      "samples": 380,
+      "medianFps": 12.02,
+      "p95IntervalMs": 133.3,
+      "over50Percent": 83.16,
+      "p95WorkMs": 4.8,
+      "maxCalls": 5,
+      "maxTriangles": 32824,
+      "maxGeometries": 7,
+      "maxTextures": 2
+    },
+    {
+      "samples": 159,
+      "medianFps": 7.5,
+      "p95IntervalMs": 500,
+      "over50Percent": 88.68,
+      "p95WorkMs": 23.3,
+      "maxCalls": 8,
+      "maxTriangles": 61764,
+      "maxGeometries": 15,
+      "maxTextures": 2
+    },
+    {
+      "samples": 51,
+      "medianFps": 1.54,
+      "p95IntervalMs": 3983.2,
+      "over50Percent": 98.04,
+      "p95WorkMs": 878.2,
+      "maxCalls": 8,
+      "maxTriangles": 61764,
+      "maxGeometries": 10,
+      "maxTextures": 2
+    },
+    {
+      "samples": 155,
+      "medianFps": 12,
+      "p95IntervalMs": 1416.7,
+      "over50Percent": 60,
+      "p95WorkMs": 252.5,
+      "maxCalls": 8,
+      "maxTriangles": 61764,
+      "maxGeometries": 10,
+      "maxTextures": 2
+    },
+    {
+      "samples": 516,
+      "medianFps": 14.99,
+      "p95IntervalMs": 216.6,
+      "over50Percent": 58.91,
+      "p95WorkMs": 4.9,
+      "maxCalls": 0,
+      "maxTriangles": 0,
+      "maxGeometries": 3,
+      "maxTextures": 2
+    },
+    {
+      "samples": 290,
+      "medianFps": 8.58,
+      "p95IntervalMs": 383.3,
+      "over50Percent": 82.76,
+      "p95WorkMs": 76.6,
+      "maxCalls": 1,
+      "maxTriangles": 7168,
+      "maxGeometries": 4,
+      "maxTextures": 2
+    },
+    {
+      "samples": 382,
+      "medianFps": 8.58,
+      "p95IntervalMs": 299.9,
+      "over50Percent": 81.68,
+      "p95WorkMs": 36.5,
+      "maxCalls": 1,
+      "maxTriangles": 7168,
+      "maxGeometries": 3,
+      "maxTextures": 2
+    },
+    {
+      "samples": 515,
+      "medianFps": 12,
+      "p95IntervalMs": 233.3,
+      "over50Percent": 66.99,
+      "p95WorkMs": 70.4,
+      "maxCalls": 1,
+      "maxTriangles": 7168,
+      "maxGeometries": 3,
+      "maxTextures": 2
+    },
+    {
+      "samples": 1002,
+      "medianFps": 29.94,
+      "p95IntervalMs": 100,
+      "over50Percent": 31.74,
+      "p95WorkMs": 4.2,
+      "maxCalls": 1,
+      "maxTriangles": 3136,
+      "maxGeometries": 3,
+      "maxTextures": 2
+    },
+    {
+      "samples": 437,
+      "medianFps": 10.01,
+      "p95IntervalMs": 316.6,
+      "over50Percent": 79.41,
+      "p95WorkMs": 53.4,
+      "maxCalls": 2,
+      "maxTriangles": 12096,
+      "maxGeometries": 3,
+      "maxTextures": 2
+    },
+    {
+      "samples": 863,
+      "medianFps": 20,
+      "p95IntervalMs": 133.3,
+      "over50Percent": 39.63,
+      "p95WorkMs": 4.6,
+      "maxCalls": 1,
+      "maxTriangles": 4928,
+      "maxGeometries": 2,
+      "maxTextures": 2
+    }
+  ],
+  "cold": [
+    {
+      "width": 1280,
+      "runs": 3,
+      "domContentLoaded": 1398.5,
+      "firstFrameSubmitted": 2882.5,
+      "settledObserved": 4793.799999999814,
+      "bytes": 622534,
+      "cls": 0,
+      "lcp": 1844
+    },
+    {
+      "width": 390,
+      "runs": 3,
+      "domContentLoaded": 1856.6999999997206,
+      "firstFrameSubmitted": 3666.7999999998137,
+      "settledObserved": 5202.199999999721,
+      "bytes": 619177,
+      "cls": 0,
+      "lcp": 2580
+    }
+  ],
+  "scriptGzipWithoutRapier": 225367,
+  "pairedPositions": 72,
+  "captures": 180
+}

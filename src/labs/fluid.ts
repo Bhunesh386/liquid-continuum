@@ -1,46 +1,99 @@
-import {clamp} from '../timeline'
-import type {Controls,Lab} from './catalog'
-export function create(c:Controls):Lab{
- const n=96,len=n*n
- const make=()=>new Float32Array(len)
- let u=make(),v=make(),d=make(),a=make(),b=make(),ink=make()
- const pressure=make(),div=make(),surface=document.createElement('canvas')
- surface.width=surface.height=n
- const g=surface.getContext('2d')!,image=g.createImageData(n,n)
- let x0=.5,y0=.5
- function clear(){for(const field of [u,v,d,a,b,ink])field.fill(0)}
- function paint(x:number,y:number,dx:number,dy:number){
- for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){
- const k=j*n+i,r=Math.exp(-((i-x*n)**2+(j-y*n)**2)/23)
- u[k]=clamp(u[k]+dx*r,-50,50);v[k]=clamp(v[k]+dy*r,-50,50);d[k]=Math.min(1,r+d[k])
- }
- }
- function sample(f:Float32Array,x:number,y:number){
- const i=Math.floor(x),j=Math.floor(y),k=i+j*n,s=x-i,t=y-j
- return (1-t)*((1-s)*f[k]+s*f[k+1])+t*((1-s)*f[k+n]+s*f[k+n+1])
- }
- return {reset(){clear();x0=y0=.5;paint(.4,.6,24,-35);paint(.6,.4,-24,35)},
- act(drag){if(c.mode){clear();return}
- paint(c.x,c.y,drag?(c.x-x0)*480:20,drag?(c.y-y0)*480:-40);x0=c.x;y0=c.y},
- step(dt){
- if(c.down)paint(c.x,c.y,2,-5)
- for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){
- const k=j*n+i,x=clamp(i-dt*u[k],.5,n-1.5),y=clamp(j-dt*v[k],.5,n-1.5)
- const visc=.998-c.values.Viscosity*.0008
- a[k]=sample(u,x,y)*visc;b[k]=sample(v,x,y)*visc;ink[k]=sample(d,x,y)*.997
- }
- ;[a,u]=[u,a];[b,v]=[v,b];[ink,d]=[d,ink]
- pressure.fill(0)
- for(let k=n;k<len-n;k++)div[k]=.5*(u[k+1]-u[k-1]+v[k+n]-v[k-n])
- for(let t=0;t<12;t++)for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){
- const k=j*n+i
- pressure[k]=(pressure[k-1]+pressure[k+1]+pressure[k-n]+pressure[k+n]-div[k])*.25
- }
- for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){
- const k=j*n+i;u[k]-=.5*(pressure[k+1]-pressure[k-1]);v[k]-=.5*(pressure[k+n]-pressure[k-n])
- }
- },draw(){
- for(let k=0;k<len;k++){const f=d[k]**.55;image.data.set([f*f*228,210*f,255*Math.sqrt(f),255],4*k)}
- g.putImageData(image,0,0);c.ctx.drawImage(surface,0,0,c.canvas.width,c.canvas.height)
- }}
+import { clamp } from '../timeline'
+import type { Controls, Lab } from './catalog'
+export function create(c: Controls): Lab {
+  const n = 96,
+    len = n * n
+  const make = () => new Float32Array(len)
+  let u = make(),
+    v = make(),
+    d = make(),
+    a = make(),
+    b = make(),
+    ink = make()
+  const pressure = make(),
+    div = make(),
+    surface = document.createElement('canvas')
+  surface.width = surface.height = n
+  const g = surface.getContext('2d')!,
+    image = g.createImageData(n, n)
+  let x0 = 0.5,
+    y0 = 0.5
+  function clear() {
+    for (const field of [u, v, d, a, b, ink]) field.fill(0)
+  }
+  function paint(x: number, y: number, dx: number, dy: number) {
+    for (let j = 1; j < n - 1; j++)
+      for (let i = 1; i < n - 1; i++) {
+        const k = j * n + i,
+          r = Math.exp(-((i - x * n) ** 2 + (j - y * n) ** 2) / 23)
+        u[k] = clamp(u[k] + dx * r, -50, 50)
+        v[k] = clamp(v[k] + dy * r, -50, 50)
+        d[k] = Math.min(1, r + d[k])
+      }
+  }
+  function sample(f: Float32Array, x: number, y: number) {
+    const i = Math.floor(x),
+      j = Math.floor(y),
+      k = i + j * n,
+      s = x - i,
+      t = y - j
+    return (1 - t) * ((1 - s) * f[k] + s * f[k + 1]) + t * ((1 - s) * f[k + n] + s * f[k + n + 1])
+  }
+  return {
+    reset() {
+      clear()
+      x0 = y0 = 0.5
+      paint(0.4, 0.6, 24, -35)
+      paint(0.6, 0.4, -24, 35)
+    },
+    act(drag) {
+      if (c.mode) {
+        clear()
+        return
+      }
+      paint(c.x, c.y, drag ? (c.x - x0) * 480 : 20, drag ? (c.y - y0) * 480 : -40)
+      x0 = c.x
+      y0 = c.y
+    },
+    step(dt) {
+      if (c.down) paint(c.x, c.y, 2, -5)
+      for (let j = 1; j < n - 1; j++)
+        for (let i = 1; i < n - 1; i++) {
+          const k = j * n + i,
+            x = clamp(i - dt * u[k], 0.5, n - 1.5),
+            y = clamp(j - dt * v[k], 0.5, n - 1.5)
+          const visc = 0.998 - c.values.Viscosity * 0.0008
+          a[k] = sample(u, x, y) * visc
+          b[k] = sample(v, x, y) * visc
+          ink[k] = sample(d, x, y) * 0.997
+        }
+      ;[a, u] = [u, a]
+      ;[b, v] = [v, b]
+      ;[ink, d] = [d, ink]
+      pressure.fill(0)
+      for (let k = n; k < len - n; k++) div[k] = 0.5 * (u[k + 1] - u[k - 1] + v[k + n] - v[k - n])
+      for (let t = 0; t < 12; t++)
+        for (let j = 1; j < n - 1; j++)
+          for (let i = 1; i < n - 1; i++) {
+            const k = j * n + i
+            pressure[k] =
+              (pressure[k - 1] + pressure[k + 1] + pressure[k - n] + pressure[k + n] - div[k]) *
+              0.25
+          }
+      for (let j = 1; j < n - 1; j++)
+        for (let i = 1; i < n - 1; i++) {
+          const k = j * n + i
+          u[k] -= 0.5 * (pressure[k + 1] - pressure[k - 1])
+          v[k] -= 0.5 * (pressure[k + n] - pressure[k - n])
+        }
+    },
+    draw() {
+      for (let k = 0; k < len; k++) {
+        const f = d[k] ** 0.55
+        image.data.set([f * f * 228, 210 * f, 255 * Math.sqrt(f), 255], 4 * k)
+      }
+      g.putImageData(image, 0, 0)
+      c.ctx.drawImage(surface, 0, 0, c.canvas.width, c.canvas.height)
+    },
+  }
 }

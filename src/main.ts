@@ -1,174 +1,321 @@
-import {diagnostic,frozen,record} from "./diagnostics"
+import { diagnostic, frozen, record } from './diagnostics'
 import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/inter/wght.css'
-import {capabilities} from './ui/end'
-import {Input} from './render/input'
-import {Adaptive} from './quality'
-import {ease,locate,names,pixel,pose,stable,stops,type Position} from './timeline'
-import {overlays} from './ui/overlays'
+import { capabilities } from './ui/end'
+import { Input } from './render/input'
+import { Adaptive } from './quality'
+import { ease, locate, names, pixel, pose, stable, stops, type Position } from './timeline'
+import { overlays } from './ui/overlays'
 
-const $=<E extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<E>(selector)!
+const $ = <E extends HTMLElement = HTMLElement>(selector: string) =>
+  document.querySelector<E>(selector)!
 capabilities()
-const root=document.documentElement,sections=names.map(n=>$('#'+n)),settings=$<HTMLDetailsElement>('#settings')
-const quality=$<HTMLSelectElement>('#quality'),pause=$('#pause'),retry=$('#retry')
-const reduce=matchMedia('(prefers-reduced-motion:reduce)')
-const canvas=document.createElement('canvas')
-canvas.id='stage';canvas.ariaHidden='true';document.body.prepend(canvas)
-const cursor=document.createElement('i');cursor.className='cursor';document.body.append(cursor)
-const input=new Input(),adaptive=new Adaptive()
-let gpu:ReturnType<typeof import('./render/stage').stage>|undefined
-let failed=false,paused=reduce.matches,playing=false,elapsed=0,previous=0,age=0
-let a=stops(innerHeight,false),extra:number[]=[],pos:Position={s:0,p:0},revision=0
-let ready=false,dirty=true,active=-1
-const direct=()=>paused||quality.value==='Static'||failed
-const viewport=document.createElement('div');viewport.id='measure';document.body.append(viewport)
-const modal=overlays({gpu:()=>gpu?.renderer,freeze:()=>({pos,y:scrollY,revision}),resume:snap=>{
- window.scrollTo(0,snap.revision===revision?snap.y:positionY(snap.pos))
- dirty=true
-},reduce:direct})
-function positionY(at:Position){
- if(!direct())return pixel(at,a)
- const i=pose(at).page
- return sections[i].offsetTop+at.p*Math.max(0,sections[i].offsetHeight-innerHeight)
-}
-function jump(hash:string,focus=true){
- const i=names.indexOf(hash.slice(1))
- if(i<0)return
- playing=false;input.clear();settings.open=false
- pos={s:stable[i],p:0};dirty=true
- scrollTo(0,positionY(pos));paint()
- if(focus)sections[i].focus({preventScroll:true})
-}
-function measure(){
- const old=pos
- revision++;active=-1;dirty=true
- root.classList.toggle('film',!direct())
- const h=viewport.offsetHeight||innerHeight
- for(const el of document.querySelectorAll<HTMLElement>('h1 span')){
- el.style.transform='none'
- const ratio=Math.min(1.42,innerWidth*(el.textContent==='BHUNESH'?.73:.69)/el.offsetWidth)
- el.style.transform='scaleX('+ratio+')'
- }
- extra=sections.map(el=>Math.max(0,el.scrollHeight-innerHeight))
- a=stops(h,innerWidth<=700,extra.map(v=>v?v+h*.3:0))
- document.body.style.height=direct()?'':a.at(-1)!+innerHeight+'px'
- if(ready)scrollTo(0,positionY(old))
- paint()
- gpu?.sync()
-}
-function paint(){
- if(direct()){
- const page=Math.max(0,sections.findLastIndex(el=>el.offsetTop<=scrollY+innerHeight*.4))
- const el=sections[page]
- pos={s:stable[page],p:Math.max(0,Math.min(1,(scrollY-el.offsetTop)/Math.max(1,el.offsetHeight-innerHeight)))}
- }else pos=locate(scrollY,a)
- const state=pose(pos),{page,opacity}=state
- if(page!==active){
- active=page
- sections.forEach((el,i)=>{
- el.inert=!direct()&&i!==page
- el.style.visibility=direct()||i===page?'':'hidden'
- el.style.opacity='';el.style.transform=''
- })
- root.dataset.scene=names[page]
- }
- root.classList.toggle('dark',[1,3,5,8].includes(page))
- if(!direct()){
- const el=sections[page],travel=extra[page]||0
- el.style.opacity=String(opacity);el.inert=opacity<.65
- const progress=pos.s===stable[page]?pos.p:pos.s>stable[page]?1:0
- el.style.transform='translateY('+(-progress*travel+(1-opacity)*(pos.s>stable[page]?-40:40))+'px)'
- }
- return state
-}
-function fallback(){
- failed=true;retry.hidden=false;playing=false;input.clear();gpu?.reset();measure()
-}
-async function enhance(){
- try{
- const {stage}=await import('./render/stage')
- gpu??=stage(canvas,fallback)
- failed=false;retry.hidden=true;measure()
- }catch(e){console.error(e);fallback()}
-}
-function motion(){
- playing=false;input.clear()
- root.classList.toggle('paused',paused);pause.textContent=paused?'Resume motion':'Pause motion'
- if(direct())gpu?.reset()
- measure()
- if(!direct()&&!gpu)void enhance()
-}
-pause.onclick=()=>{paused=!paused;motion()}
-quality.onchange=motion
-retry.onclick=()=>void enhance()
-reduce.onchange=()=>{paused=reduce.matches;motion()}
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()})
-canvas.addEventListener('webglcontextrestored',()=>void enhance())
-let raf=0
-function frame(now:number){
- raf=requestAnimationFrame(frame)
- const delta=previous?(now-previous)/1000:0;previous=now
- const dt=Math.min(.05,delta)
- if(modal.open){input.clear();cursor.hidden=true;modal.tick(dt);return}
- if(direct()){if(dirty)paint();dirty=false;cursor.hidden=true;return}
- if(!gpu||frozen&&!dirty&&root.classList.contains('loaded'))return
- if(playing){elapsed+=delta;if(elapsed>=2.2)playing=false}
- const intro=playing?elapsed/2.2:1
- if(elapsed<=2.2){
- root.style.setProperty('--first',String(ease(intro,.39,.65)))
- root.style.setProperty('--last',String(ease(intro,.58,.82)))
- }
- if(!playing)elapsed=3
- const state=dirty?paint():pose(pos);dirty=false
- age+=dt;input.tick(dt)
- cursor.hidden=input.pull<.2||!matchMedia('(pointer:fine)').matches
- cursor.style.transform='translate('+input.x*innerWidth+'px,'+(1-input.y)*innerHeight+'px)'
- const tier=quality.selectedIndex?[1,2,1,0][quality.selectedIndex]:adaptive.tier
- try{
- const start=performance.now();if(frozen)input.clear()
- const ok=gpu.frame(state,intro,frozen?0:age,input,frozen?1:tier)
- if(ok&&diagnostic)record(gpu.renderer,pos,a,tier,delta,performance.now()-start)
- root.classList.toggle('loaded',ok&&!failed)
- if(ok&&delta&&quality.selectedIndex===0)adaptive.sample(delta)
- }catch(e){console.error(e);fallback()}
-}
-document.onvisibilitychange=()=>{
- previous=0;cancelAnimationFrame(raf)
- if(!document.hidden)raf=requestAnimationFrame(frame)
-}
-addEventListener('scroll',()=>{dirty=true;if(scrollY>0)playing=false},{passive:true})
-addEventListener('resize',measure)
-addEventListener('click',e=>{
- const target=e.target as Element
- if(!settings.contains(target))settings.open=false
- const link=target.closest<HTMLAnchorElement>('a[href^="#"]')
- if(link&&names.includes(link.hash.slice(1))){
- e.preventDefault()
- if(location.hash!==link.hash)history.pushState(null,'',link.hash)
- jump(link.hash)
- }
+const root = document.documentElement,
+  sections = names.map((n) => $('#' + n)),
+  settings = $<HTMLDetailsElement>('#settings')
+const quality = $<HTMLSelectElement>('#quality'),
+  pause = $('#pause'),
+  retry = $('#retry')
+const reduce = matchMedia('(prefers-reduced-motion:reduce)')
+const canvas = document.createElement('canvas')
+canvas.id = 'stage'
+canvas.ariaHidden = 'true'
+document.body.prepend(canvas)
+const cursor = document.createElement('i')
+cursor.className = 'cursor'
+document.body.append(cursor)
+const input = new Input(),
+  adaptive = new Adaptive()
+let gpu: ReturnType<typeof import('./render/stage').stage> | undefined
+let failed = false,
+  paused = reduce.matches,
+  playing = false,
+  elapsed = 0,
+  previous = 0,
+  age = 0
+let a = stops(innerHeight, false),
+  extra: number[] = [],
+  pos: Position = { s: 0, p: 0 },
+  revision = 0
+let ready = false,
+  dirty = true,
+  active = -1
+const direct = () => paused || quality.value === 'Static' || failed
+const viewport = document.createElement('div')
+viewport.id = 'measure'
+document.body.append(viewport)
+const modal = overlays({
+  gpu: () => gpu?.renderer,
+  freeze: () => ({ pos, y: scrollY, revision }),
+  resume: (snap) => {
+    window.scrollTo(0, snap.revision === revision ? snap.y : positionY(snap.pos))
+    dirty = true
+  },
+  reduce: direct,
 })
-addEventListener('popstate',()=>jump(location.hash||'#hero'))
-addEventListener('hashchange',()=>jump(location.hash))
-addEventListener('keydown',e=>{if(e.key==='Escape')settings.open=false;if(e.key==='Tab')playing=false})
-history.scrollRestoration='manual'
-const restore=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
-const saved=restore?.type==='reload'&&sessionStorage.getItem('position')
-addEventListener('pagehide',()=>sessionStorage.setItem('position',JSON.stringify(pos)))
+function positionY(at: Position) {
+  if (!direct()) return pixel(at, a)
+  const i = pose(at).page
+  return sections[i].offsetTop + at.p * Math.max(0, sections[i].offsetHeight - innerHeight)
+}
+function jump(hash: string, focus = true) {
+  const i = names.indexOf(hash.slice(1))
+  if (i < 0) return
+  modal.interrupt()
+  playing = false
+  input.clear()
+  settings.open = false
+  pos = { s: stable[i], p: 0 }
+  dirty = true
+  scrollTo(0, positionY(pos))
+  paint()
+  if (focus) sections[i].focus({ preventScroll: true })
+}
+function measure() {
+  const old = pos
+  revision++
+  active = -1
+  dirty = true
+  root.classList.toggle('film', !direct())
+  const h = viewport.offsetHeight || innerHeight
+  for (const el of document.querySelectorAll<HTMLElement>('h1 span')) {
+    el.style.transform = 'none'
+    const ratio = Math.min(
+      1.42,
+      (innerWidth * (el.textContent === 'BHUNESH' ? 0.73 : 0.69)) / el.offsetWidth,
+    )
+    el.style.transform = 'scaleX(' + ratio + ')'
+  }
+  extra = sections.map((el) => Math.max(0, el.scrollHeight - innerHeight))
+  a = stops(
+    h,
+    innerWidth <= 700,
+    extra.map((v) => (v ? v + h * 0.3 : 0)),
+  )
+  document.body.style.height = direct() ? '' : a.at(-1)! + innerHeight + 'px'
+  if (ready) scrollTo(0, positionY(old))
+  paint()
+  gpu?.sync()
+}
+function paint() {
+  if (direct()) {
+    const page = Math.max(
+      0,
+      sections.findLastIndex((el) => el.offsetTop <= scrollY + innerHeight * 0.4),
+    )
+    const el = sections[page]
+    pos = {
+      s: stable[page],
+      p: Math.max(
+        0,
+        Math.min(1, (scrollY - el.offsetTop) / Math.max(1, el.offsetHeight - innerHeight)),
+      ),
+    }
+  } else pos = locate(scrollY, a)
+  const state = pose(pos),
+    { page, opacity } = state
+  if (page !== active) {
+    active = page
+    sections.forEach((el, i) => {
+      el.inert = !direct() && i !== page
+      el.style.visibility = direct() || i === page ? '' : 'hidden'
+      el.style.opacity = ''
+      el.style.transform = ''
+    })
+    root.dataset.scene = names[page]
+  }
+  root.classList.toggle('dark', [1, 3, 5, 8].includes(page))
+  if (!direct()) {
+    const el = sections[page],
+      travel = extra[page] || 0
+    el.style.opacity = String(opacity)
+    el.inert = opacity < 0.65
+    const progress = pos.s === stable[page] ? pos.p : pos.s > stable[page] ? 1 : 0
+    el.style.transform =
+      'translateY(' +
+      (-progress * travel + (1 - opacity) * (pos.s > stable[page] ? -40 : 40)) +
+      'px)'
+  }
+  return state
+}
+function fallback() {
+  failed = true
+  retry.hidden = false
+  playing = false
+  input.clear()
+  gpu?.reset()
+  measure()
+}
+async function enhance() {
+  try {
+    const { stage } = await import('./render/stage')
+    gpu ??= stage(canvas, fallback)
+    failed = false
+    retry.hidden = true
+    measure()
+  } catch (e) {
+    console.error(e)
+    fallback()
+  }
+}
+function motion() {
+  playing = false
+  input.clear()
+  root.classList.toggle('paused', paused)
+  pause.textContent = paused ? 'Resume motion' : 'Pause motion'
+  if (direct()) gpu?.reset()
+  measure()
+  if (!direct() && !gpu) void enhance()
+}
+pause.onclick = () => {
+  paused = !paused
+  motion()
+}
+quality.onchange = motion
+retry.onclick = () => void enhance()
+reduce.onchange = () => {
+  paused = reduce.matches
+  motion()
+}
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault()
+  fallback()
+})
+canvas.addEventListener('webglcontextrestored', () => void enhance())
+let raf = 0
+function frame(now: number) {
+  raf = requestAnimationFrame(frame)
+  const delta = previous ? (now - previous) / 1000 : 0
+  previous = now
+  const dt = Math.min(0.05, delta)
+  if (modal.open) {
+    input.clear()
+    cursor.hidden = true
+    modal.tick(dt)
+    return
+  }
+  if (direct()) {
+    if (dirty) paint()
+    dirty = false
+    cursor.hidden = true
+    return
+  }
+  if (!gpu || (frozen && !dirty && root.classList.contains('loaded'))) return
+  if (playing) {
+    elapsed += delta
+    if (elapsed >= 2.2) playing = false
+  }
+  const intro = playing ? elapsed / 2.2 : 1
+  if (elapsed <= 2.2 || elapsed !== 3) {
+    root.style.setProperty('--first', String(ease(intro, 0.39, 0.65)))
+    root.style.setProperty('--last', String(ease(intro, 0.58, 0.82)))
+  }
+  if (!playing) elapsed = 3
+  const state = dirty ? paint() : pose(pos)
+  dirty = false
+  age += dt
+  input.tick(dt)
+  cursor.hidden = input.pull < 0.2 || !matchMedia('(pointer:fine)').matches
+  cursor.style.transform =
+    'translate(' + input.x * innerWidth + 'px,' + (1 - input.y) * innerHeight + 'px)'
+  const tier = quality.selectedIndex ? [1, 2, 1, 0][quality.selectedIndex] : adaptive.tier
+  try {
+    const start = performance.now()
+    if (frozen) input.clear()
+    const ok = gpu.frame(state, intro, frozen ? 0 : age, input, frozen ? 1 : tier)
+    if (ok && diagnostic) record(gpu.renderer, pos, a, tier, delta, performance.now() - start)
+    root.classList.toggle('loaded', ok && !failed)
+    if (ok && delta && quality.selectedIndex === 0) adaptive.sample(delta)
+  } catch (e) {
+    console.error(e)
+    fallback()
+  }
+}
+document.onvisibilitychange = () => {
+  previous = 0
+  cancelAnimationFrame(raf)
+  if (!document.hidden) raf = requestAnimationFrame(frame)
+}
+addEventListener(
+  'scroll',
+  () => {
+    dirty = true
+    if (scrollY > 0) playing = false
+  },
+  { passive: true },
+)
+addEventListener('resize', measure)
+addEventListener('click', (e) => {
+  const target = e.target as Element
+  if (!settings.contains(target)) settings.open = false
+  const link = target.closest<HTMLAnchorElement>('a[href^="#"]')
+  if (link && names.includes(link.hash.slice(1))) {
+    e.preventDefault()
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash)
+    jump(link.hash)
+  }
+})
+addEventListener('popstate', () => jump(location.hash || '#hero'))
+addEventListener('hashchange', () => jump(location.hash))
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && settings.open) {
+    settings.open = false
+    settings.querySelector('summary')?.focus()
+  }
+  if (e.key === 'Tab') playing = false
+})
+history.scrollRestoration = 'manual'
+const restore = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
+let saved: string | null = null
+try {
+  if (restore?.type === 'reload') saved = sessionStorage.getItem('position')
+} catch {
+  /* storage may be blocked */
+}
+addEventListener('pagehide', () => {
+  try {
+    sessionStorage.setItem('position', JSON.stringify(pos))
+  } catch {
+    /* hash navigation remains available */
+  }
+})
 motion()
-ready=true
-if(saved){pos=JSON.parse(saved);scrollTo(0,positionY(pos))}
-else if(location.hash)jump(location.hash,false)
-else playing=!frozen&&!direct()&&restore?.type==='navigate'&&!scrollY
+ready = true
+if (saved) {
+  try {
+    const old = JSON.parse(saved)
+    if (Number.isInteger(old.s) && old.s >= 0 && old.s < a.length - 1 && old.p >= 0 && old.p <= 1) {
+      pos = old
+      scrollTo(0, positionY(pos))
+    }
+  } catch {
+    /* ignore corrupt session */
+  }
+} else if (location.hash) jump(location.hash, false)
+else playing = !frozen && !direct() && restore?.type === 'navigate' && !scrollY
 document.fonts.ready.then(measure)
-raf=requestAnimationFrame(frame)
+raf = requestAnimationFrame(frame)
 // Keyboard focus within a long fixed gallery must advance native travel as well.
-addEventListener('focusin',e=>{
- const el=e.target
- if(direct()||!(el instanceof HTMLElement)||!el.matches(':focus-visible')||!el.closest('section')||el.tagName==='SECTION')return
- const rect=el.getBoundingClientRect(),i=pose(pos).page
- if((rect.top<62||rect.bottom>innerHeight)&&extra[i]){
- const start=a[stable[i]],end=a[stable[i]+1]
- scrollTo(0,Math.max(start,Math.min(end,scrollY+(rect.top-75)*(end-start)/extra[i])))
- }
+addEventListener('focusin', (e) => {
+  const el = e.target
+  if (
+    modal.restoring ||
+    modal.open ||
+    direct() ||
+    !(el instanceof HTMLElement) ||
+    !el.matches(':focus-visible') ||
+    !el.closest('section') ||
+    el.tagName === 'SECTION'
+  )
+    return
+  const rect = el.getBoundingClientRect(),
+    i = pose(pos).page
+  if ((rect.top < 62 || rect.bottom > innerHeight) && extra[i]) {
+    const start = a[stable[i]],
+      end = a[stable[i] + 1]
+    scrollTo(
+      0,
+      Math.max(start, Math.min(end, scrollY + ((rect.top - 75) * (end - start)) / extra[i])),
+    )
+  }
 })

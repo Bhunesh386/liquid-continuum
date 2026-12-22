@@ -1,15 +1,29 @@
 import * as T from 'three'
-import {key,ease,type Pose} from '../timeline'
-export async function orbit(signal:AbortSignal){
- const res=await fetch('/assets/earth.jpg',{signal})
- if(!res.ok)throw Error('Earth map')
- const bitmap=await createImageBitmap(await res.blob(),{imageOrientation:'flipY'})
- if(signal.aborted){bitmap.close();throw signal.reason}
- const map=new T.Texture(bitmap);map.wrapS=T.RepeatWrapping;map.needsUpdate=true
- const uniforms={earth:{value:map},params:{value:new T.Vector4()},center:{value:new T.Vector2()},aperture:{value:1},fade:{value:1}}
- const material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms,
- vertexShader:`varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`
+import { key, ease, type Pose } from '../timeline'
+export async function orbit(signal: AbortSignal) {
+  const res = await fetch('/assets/earth.jpg', { signal })
+  if (!res.ok) throw Error('Earth map')
+  const bitmap = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' })
+  if (signal.aborted) {
+    bitmap.close()
+    throw signal.reason
+  }
+  const map = new T.Texture(bitmap)
+  map.wrapS = T.RepeatWrapping
+  map.needsUpdate = true
+  const uniforms = {
+    earth: { value: map },
+    params: { value: new T.Vector4() },
+    center: { value: new T.Vector2() },
+    aperture: { value: 1 },
+    fade: { value: 1 },
+  }
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms,
+    vertexShader: `varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `
  varying vec2 v;uniform sampler2D earth;uniform vec4 params;uniform vec2 center;uniform float aperture,fade;
  float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -42,14 +56,30 @@ export async function orbit(signal:AbortSignal){
  vec2 lens=(v-.5)*vec2(params.x,1.);lens.y-=lens.x*.32;
  float mask=1.-smoothstep(aperture-.015,aperture+.02,length(lens*vec2(.58,1.)));
  gl_FragColor=vec4(col,mask*fade);
- }`})
- const mesh=new T.Mesh(new T.PlaneGeometry(2,2),material);mesh.frustumCulled=false
- return {mesh,dispose(){bitmap.close();map.dispose();material.dispose();mesh.geometry.dispose()},apply({orbit:o,descent:d}:Pose,w:number,m:boolean){
- const radius=key(o,.025,.063,.144,.32,.72,m?1.03:2.28)+key(d,0,.7,2,3,4,5)
- const x=w*(key(o,.68,.62,.5,.55,.665,.83)+d*.65)
- const y=key(o,.56,.515,.5,.55,.61,m?.56:.615)-radius*ease(o,.58,1)+d*.42
- uniforms.params.value.set(w,radius,.3+o*.09+d*.25,w*(.75+d*.72))
- uniforms.center.value.set(x,y);uniforms.aperture.value=key(o,-.1,.056,.43,2,2,2)
- uniforms.fade.value=1-ease(d,.4,.6)
- }}
+ }`,
+  })
+  const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), material)
+  mesh.frustumCulled = false
+  return {
+    mesh,
+    dispose() {
+      bitmap.close()
+      map.dispose()
+      material.dispose()
+      mesh.geometry.dispose()
+    },
+    apply({ orbit: o, descent: d }: Pose, w: number, m: boolean) {
+      const radius =
+        key(o, 0.025, 0.063, 0.144, 0.32, 0.72, m ? 1.03 : 2.28) + key(d, 0, 0.7, 2, 3, 4, 5)
+      const x = w * (key(o, 0.68, 0.62, 0.5, 0.55, 0.665, 0.83) + d * 0.65)
+      const y =
+        key(o, 0.56, 0.515, 0.5, 0.55, 0.61, m ? 0.56 : 0.615) -
+        radius * ease(o, 0.58, 1) +
+        d * 0.42
+      uniforms.params.value.set(w, radius, 0.3 + o * 0.09 + d * 0.25, w * (0.75 + d * 0.72))
+      uniforms.center.value.set(x, y)
+      uniforms.aperture.value = key(o, -0.1, 0.056, 0.43, 2, 2, 2)
+      uniforms.fade.value = 1 - ease(d, 0.4, 0.6)
+    },
+  }
 }
