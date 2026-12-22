@@ -97,3 +97,34 @@ html:not(.loaded) #earth,html:not(.film) #earth{background:#080a0c url(/fallback
 html:not(.film) #hero,html:not(.loaded) #hero{background:url(/fallbacks/hero.webp) center/contain no-repeat}
 html:not(.film) #hero h1{mix-blend-mode:multiply}
 html:not(.film) h1 span{opacity:1!important}
+.film:has(#stage[style]){background-color:var(--sky,var(--base,#f5f5f2))}
+.film.dark{--base:#080a0c}
+#thawline{align-items:end;justify-content:center;text-align:right}
+#thawline .copy{position:relative}
+#thawline .copy:before{content:'';position:absolute;inset:-100vh -5vw -100vh -9vw;z-index:-1;background:linear-gradient(111deg,transparent 37%,#f5f5f2 47%)}
+#thawline h2{font-size:min(12vw,21vh)}
+#thawline .copy p{margin-left:auto}
+#thawline .label,#ai .label,#verdant .label{display:none}
+#ai,#verdant{justify-content:end}
+#ai h2{max-width:8em;font-size:min(10vw,17vh)}
+#ai .explore,#verdant .explore{position:absolute;bottom:3vh;right:4vw;background:#08151edb}
+#verdant{color:white;text-shadow:0 2px 8px black}
+#verdant .number{position:absolute;right:4vw;top:10vh}
+#verdant h2{max-width:8em;font-size:min(7vw,12vh)}
+#verdant:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(25deg,#02120b 2%,transparent 57%)}
+@media(max-width:780px){
+#thawline{justify-content:end;padding-bottom:3vh}
+#thawline .copy:before{inset:-12vh -6vw -10vh -50vw;background:linear-gradient(165deg,transparent 22%,#f5f5f2 41%)}
+#thawline h2{font-size:19vw}
+#ai h2{font-size:13vw}
+#verdant h2{font-size:11vw}
+#ai .explore,#verdant .explore{position:static}
+}
+#mask{position:fixed;inset:0;pointer-events:none;display:none}
+.film.loaded #mask{display:block;background:radial-gradient(ellipse,#f5ffff88,transparent 67%),repeating-radial-gradient(ellipse at 30% 82%,#a9e7ff55,transparent 9%,#fff4 15%);filter:blur(14px)}
+.film.loaded #mask[data-seam="8"]{background:radial-gradient(circle,transparent 38%,#b5eeff 51%,#237caa 53%,#07171d 58%),url(/fallbacks/verdant.webp) center/cover;filter:blur(2px)}
+.film.loaded #mask[data-seam="6"]{background:repeating-conic-gradient(from 35deg at 70% 42%,#0173a3 0deg,#abebff 5deg,#fff 6deg,#287ba5 7deg,#022436 27deg);filter:blur(4px)}
+.film.loaded #mask[data-seam="10"]{background:radial-gradient(circle,white 1px,transparent 2px) 0/49px 41px,radial-gradient(ellipse at 35% 85%,#7bc3e6,transparent 65%);filter:none}
+html:not(.film) #thawline,html:not(.loaded) #thawline{background:url(/fallbacks/thawline.webp) center/cover}
+html:not(.film) #ai,html:not(.loaded) #ai{background:#080a0c url(/fallbacks/ai.webp) center/cover}
+html:not(.film) #verdant,html:not(.loaded) #verdant{background:#183847 url(/fallbacks/verdant.webp) center/cover}

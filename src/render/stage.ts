@@ -9,13 +9,22 @@ export interface Pack{
  camera?:T.Camera
 }
 const factories:Record<string,(signal:AbortSignal)=>Promise<Pack>>={
+ canyon:signal=>import('../scenes/canyon').then(m=>m.canyon(signal)),
+ neural:()=>import('../scenes/neural').then(m=>m.neural()),
+ islands:signal=>import('../scenes/islands').then(m=>m.islands(signal)),
+ particles:()=>import('../scenes/particles').then(m=>m.particles()),
  orbit:signal=>import('../scenes/orbit').then(m=>m.orbit(signal))
 }
 function requested({s,p}:Pose){
- if(s===1||s===2||s===3&&p<.6)return 'orbit'
+ if(s===1||s===2||s===3&&p<.56)return 'orbit'
+ if(s===3||s===4||s===5||s===6&&p<.48)return 'canyon'
+ if(s===6||s===7||s===8&&p<.55)return 'neural'
+ if(s===8||s===9||s===10&&p<.66)return 'islands'
+ if(s===10||s===12&&p<.48)return 'particles'
  return ''
 }
 export function stage(canvas:HTMLCanvasElement,fail:()=>void){
+ const mask=document.createElement('div');mask.id='mask';canvas.before(mask)
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'})
  renderer.autoClear=false
  renderer.info.autoReset=false
@@ -46,12 +55,19 @@ export function stage(canvas:HTMLCanvasElement,fail:()=>void){
  size=next;renderer.setPixelRatio(dpr);renderer.setSize(innerWidth,innerHeight,false)
  camera.left=-w;camera.right=w;camera.updateProjectionMatrix();glass.sync()
  }
- const id=requested(pose),pre=s===0&&p>.25?'orbit':''
+ const id=requested(pose),pre=requested({...pose,s:s+1,p:.5}) || (s===0&&p>.25?'orbit':'')
  for(const n of new Set([...pending.keys(),...packs.keys()]))if(n!==id&&n!==pre)release(n)
- load(id);load(pre)
+ load(id);if(s>0||p>.25)load(pre)
  const pack=packs.get(id)
  if(id&&!pack)return false
  renderer.info.reset();renderer.clear()
+ const seam=({3:.56,6:.48,8:.55,10:.66,12:.48,16:.51} as Record<number,number>)[s]
+ const veil=seam?1-Math.min(1,Math.max(0,(Math.abs(p-seam)-.025)*5)):0
+ canvas.style.opacity=String(1-veil)
+ mask.dataset.seam=String(s);mask.style.opacity=String(veil)
+ mask.style.transform='scale('+(1+veil*.3)+')'
+ document.documentElement.style.setProperty('--sky',s===3?'#d9eff7':s===6?'#86dfff':s===8?'#c8efff':s===10?'#132b3b':s===12?'#9cafb8':s===16?'#455766':'')
+ 
  if(pack){
  pack.apply(pose,w,m,time,level)
  renderer.render(pack.mesh,pack.camera??camera)
