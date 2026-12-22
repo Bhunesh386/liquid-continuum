@@ -1,11 +1,14 @@
+import {diagnostic,frozen,record} from "./diagnostics"
 import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/inter/wght.css'
+import {capabilities} from './ui/end'
 import {Input} from './render/input'
 import {Adaptive} from './quality'
 import {ease,locate,names,pixel,pose,stable,stops,type Position} from './timeline'
 import {overlays} from './ui/overlays'
 
 const $=<E extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<E>(selector)!
+capabilities()
 const root=document.documentElement,sections=names.map(n=>$('#'+n)),settings=$<HTMLDetailsElement>('#settings')
 const quality=$<HTMLSelectElement>('#quality'),pause=$('#pause'),retry=$('#retry')
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
@@ -19,7 +22,7 @@ let a=stops(innerHeight,false),extra:number[]=[],pos:Position={s:0,p:0},revision
 let ready=false,dirty=true,active=-1
 const direct=()=>paused||quality.value==='Static'||failed
 const viewport=document.createElement('div');viewport.id='measure';document.body.append(viewport)
-const modal=overlays({freeze:()=>({pos,y:scrollY,revision}),resume:snap=>{
+const modal=overlays({gpu:()=>gpu?.renderer,freeze:()=>({pos,y:scrollY,revision}),resume:snap=>{
  window.scrollTo(0,snap.revision===revision?snap.y:positionY(snap.pos))
  dirty=true
 },reduce:direct})
@@ -90,7 +93,7 @@ async function enhance(){
 }
 function motion(){
  playing=false;input.clear()
- pause.textContent=paused?'Resume motion':'Pause motion'
+ root.classList.toggle('paused',paused);pause.textContent=paused?'Resume motion':'Pause motion'
  if(direct())gpu?.reset()
  measure()
  if(!direct()&&!gpu)void enhance()
@@ -108,7 +111,7 @@ function frame(now:number){
  const dt=Math.min(.05,delta)
  if(modal.open){input.clear();cursor.hidden=true;modal.tick(dt);return}
  if(direct()){if(dirty)paint();dirty=false;cursor.hidden=true;return}
- if(!gpu)return
+ if(!gpu||frozen&&!dirty&&root.classList.contains('loaded'))return
  if(playing){elapsed+=delta;if(elapsed>=2.2)playing=false}
  const intro=playing?elapsed/2.2:1
  if(elapsed<=2.2){
@@ -122,7 +125,9 @@ function frame(now:number){
  cursor.style.transform='translate('+input.x*innerWidth+'px,'+(1-input.y)*innerHeight+'px)'
  const tier=quality.selectedIndex?[1,2,1,0][quality.selectedIndex]:adaptive.tier
  try{
- const ok=gpu.frame(state,intro,age,input,tier)
+ const start=performance.now();if(frozen)input.clear()
+ const ok=gpu.frame(state,intro,frozen?0:age,input,frozen?1:tier)
+ if(ok&&diagnostic)record(gpu.renderer,pos,a,tier,delta,performance.now()-start)
  root.classList.toggle('loaded',ok&&!failed)
  if(ok&&delta&&quality.selectedIndex===0)adaptive.sample(delta)
  }catch(e){console.error(e);fallback()}
@@ -154,6 +159,16 @@ motion()
 ready=true
 if(saved){pos=JSON.parse(saved);scrollTo(0,positionY(pos))}
 else if(location.hash)jump(location.hash,false)
-else playing=!direct()&&restore?.type==='navigate'&&!scrollY
+else playing=!frozen&&!direct()&&restore?.type==='navigate'&&!scrollY
 document.fonts.ready.then(measure)
 raf=requestAnimationFrame(frame)
+// Keyboard focus within a long fixed gallery must advance native travel as well.
+addEventListener('focusin',e=>{
+ const el=e.target
+ if(direct()||!(el instanceof HTMLElement)||!el.matches(':focus-visible')||!el.closest('section')||el.tagName==='SECTION')return
+ const rect=el.getBoundingClientRect(),i=pose(pos).page
+ if((rect.top<62||rect.bottom>innerHeight)&&extra[i]){
+ const start=a[stable[i]],end=a[stable[i]+1]
+ scrollTo(0,Math.max(start,Math.min(end,scrollY+(rect.top-75)*(end-start)/extra[i])))
+ }
+})

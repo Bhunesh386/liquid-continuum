@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 const b=await browser()
 const page=await b.newPage({viewport:{width:1120,height:665}})
 page.on('pageerror',console.error)
-await page.goto(url+'#hero')
+await page.goto(url+'?diagnostic=still#hero')
 await page.evaluate(()=>{const style=document.createElement('style');style.textContent='header,main,.cursor{opacity:0!important}';document.head.append(style)})
 for(const hash of process.argv.slice(2)){
  await page.evaluate(h=>location.hash=h,hash)

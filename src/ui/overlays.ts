@@ -1,7 +1,9 @@
+import {exhibits,shuffle} from "../labs/catalog"
+import type {WebGLRenderer} from "three"
 import {gsap} from 'gsap'
 import type {Position} from '../timeline'
 type Snapshot={pos:Position,y:number,revision:number}
-type Host={freeze:()=>Snapshot,resume:(s:Snapshot)=>void,reduce:()=>boolean}
+type Host={gpu:()=>WebGLRenderer|undefined,freeze:()=>Snapshot,resume:(s:Snapshot)=>void,reduce:()=>boolean}
 const descriptions=[
  ['Orbital approach','Blue Marble imagery curves into a sunlit horizon.','NASA imagery from May 2004. This illustration uses historical data and simulated light.'],
  ['Across the glacier','Six wheels follow the canyon floor into a field of crystals.','The portfolio links wheel rotation and snow tracks to a single route.'],
@@ -88,5 +90,26 @@ export function overlays(host:Host){
  }
  }
  document.querySelectorAll<HTMLButtonElement>('.explore').forEach((b,i)=>{b.hidden=false;b.onclick=()=>project(b,i)})
+ let deck:number[]=[],generation=0
+ function experiment(button:HTMLElement,id:number){
+ const token=++generation
+ dialog.classList.add('experiment')
+ show(button,exhibits[id],'<div class="inside"></div>')
+ cleanup=()=>{generation++;dialog.classList.remove('experiment')}
+ import('../labs/host').then(({mount})=>{
+ if(token!==generation)return
+ const lab=mount(body(),id,host.reduce(),host.gpu())
+ tick=lab.tick
+ cleanup=()=>{generation++;lab.dispose();dialog.classList.remove('experiment')}
+ }).catch(()=>{if(token===generation)body().textContent='Experiment unavailable. Close and retry.'})
+ }
+ const gallery=document.querySelector('#gallery')!
+ exhibits.forEach((name,i)=>{
+ const el=document.createElement('button');el.className='exhibit'
+ el.innerHTML=`<img loading="lazy" src="/fallbacks/lab${i}.webp" alt=""><span>0${i+1} — ${name} →</span>`
+ el.onclick=()=>experiment(el,i);gallery.append(el)
+ })
+ const surprise=document.querySelector<HTMLButtonElement>('#surprise')!
+ surprise.onclick=()=>{if(!deck.length)deck=shuffle(8);experiment(surprise,deck.pop()!)}
  return {get open(){return dialog.open},tick(dt:number){tick(dt)}}
 }

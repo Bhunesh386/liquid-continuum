@@ -88,7 +88,7 @@ export function sculpture(){
  const rx=.464*Math.cos(a),ry=.198*Math.sin(a)+rx*.39
  const xx=mix(x,rx,ring),yy=mix(y,ry,ring)
  return new T.Vector3((xx*scale-key(open,0,.06,.22,.03,0,0))*width*ease(intro,0,.24),
- (mix(Math.sin(i*.45)*.035,yy,form)*scale*(m?.99:2.03)+(m&&!contact?.065:0)-ring*.32-d*1.9)*(contact?.59:1),z*form)
+ (mix(Math.sin(i*.45)*.035,yy,form)*scale*(m?.99:2.03)+(m&&!contact?.065:0)-ring*.32-(contact?0:d*1.9))*(contact?(m?.45:.68):1),z*form)
  })
  const path=new T.CatmullRomCurve3(points,true)
  const segments=level?208:112,radial=level?40:22

@@ -1,0 +1,42 @@
+import type {Controls,Lab} from './catalog'
+import type {RigidBody,World} from '@dimforge/rapier2d-compat'
+import {clamp} from '../timeline'
+let engine:Promise<typeof import('@dimforge/rapier2d-compat')>|undefined
+export async function create(c:Controls):Promise<Lab>{
+ const R=await(engine??=import('@dimforge/rapier2d-compat').then(async r=>{await r.init();return r}))
+ const {canvas:{width:w,height:h},ctx:g}=c
+ const width=10*w/h
+ let world:World,selected=0
+ const balls:RigidBody[]=[]
+ function spawn(x:number,y:number){
+ if(balls.length>=(c.mobile?25:60))world.removeRigidBody(balls.shift()!)
+ const body=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(clamp(x,.5,width-.5),clamp(y,.5,9.5)).setCcdEnabled(true))
+ world.createCollider(R.ColliderDesc.ball(.43).setRestitution(.75),body)
+ selected=balls.push(body)-1
+ }
+ return {reset(){
+ world?.free();world=new R.World({x:0,y:-10});balls.length=0
+ for(const [x,y,a,b] of [[0,-.5,width,.5],[0,10.5,width,.5],[-.5,5,.5,5],[width+.5,5,.5,5]])world.createCollider(R.ColliderDesc.cuboid(a,b).setTranslation(x,y))
+ for(let i=0;i<7;i++)spawn(width*.5+Math.sin(i)*2,2+i)
+ },act(){
+ const x=c.x*width,y=(1-c.y)*10
+ if(!c.mode)spawn(x,y)
+ if(c.mode===3)selected=(selected+1)%balls.length
+ if(c.mode===1){
+ let best=Infinity
+ balls.forEach((b,i)=>{const v=b.translation(),d=Math.hypot(v.x-x,v.y-y);if(d<best){selected=i;best=d}})
+ }
+ if(c.mode===2){
+ const a=c.values.Direction*.06283,v=c.values.Force*.25
+ balls[selected].setLinvel({x:Math.cos(a)*v,y:Math.sin(a)*v},true)
+ }
+ },step(dt){world.timestep=dt;world.step()},draw(){
+ balls.forEach((b,i)=>{
+ const v=b.translation(),x=v.x*h/10,y=h-v.y*h/10
+ const fill=g.createRadialGradient(x-9,y-9,2,x,y,23)
+ fill.addColorStop(0,'#fff');fill.addColorStop(.65,i===selected?'#004cff':'#367897');fill.addColorStop(1,'#baf7ff')
+ g.fillStyle=fill;g.beginPath();g.arc(x,y,.043*h,0,7);g.fill()
+ if(i===selected){g.lineWidth=3;g.strokeStyle='white';g.stroke()}
+ })
+ },dispose(){world?.free()}}
+}

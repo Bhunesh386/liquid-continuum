@@ -9,6 +9,7 @@ export interface Pack{
  camera?:T.Camera
 }
 const factories:Record<string,(signal:AbortSignal)=>Promise<Pack>>={
+ signature:()=>import('../scenes/signature').then(m=>m.signature()),
  canyon:signal=>import('../scenes/canyon').then(m=>m.canyon(signal)),
  neural:()=>import('../scenes/neural').then(m=>m.neural()),
  islands:signal=>import('../scenes/islands').then(m=>m.islands(signal)),
@@ -21,6 +22,7 @@ function requested({s,p}:Pose){
  if(s===6||s===7||s===8&&p<.55)return 'neural'
  if(s===8||s===9||s===10&&p<.66)return 'islands'
  if(s===10||s===12&&p<.48)return 'particles'
+ if(s>=12&&s<16||s===16&&p<.51)return 'signature'
  return ''
 }
 export function stage(canvas:HTMLCanvasElement,fail:()=>void){
