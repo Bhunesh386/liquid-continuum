@@ -43,21 +43,32 @@ try {
   await p.goto(url + '?diagnostic=still#hero')
   await p.waitForFunction(() => !!window.continuum)
   await p.evaluate(() => document.fonts.ready)
-  const a = await p.evaluate(() => window.continuum.stops)
   if (!process.env.SETTLED) {
-    for (const direction of ['forward', 'reverse']) {
-      const bridges = [1, 3, 5, 6, 8, 10, 12, 14, 16]
-      for (const s of direction === 'forward' ? bridges : bridges.reverse()) {
-        const keys = [-1, 0, 20, 40, 60, 80, 100, 101]
-        for (const v of direction === 'forward' ? keys : keys.reverse()) {
-          const y =
-            v === -1 ? a[s] - 2 : v === 101 ? a[s + 1] + 2 : a[s] + ((a[s + 1] - a[s]) * v) / 100
-          await capture(
-            direction + '-' + String(s).padStart(2, '0') + '-' + String(v).padStart(3, '0'),
-            y,
-          )
+    for (const mobile of [false, true]) {
+      if (mobile) {
+        await p.setViewportSize({ width: 390, height: 844 })
+        await p.waitForFunction(() => Math.abs(window.continuum.stops[1] - 844 * 0.8) < 0.01)
+      }
+      const a = await p.evaluate(() => window.continuum.stops)
+      for (const direction of ['forward', 'reverse']) {
+        const bridges = [1, 3, 5, 6, 8, 10, 12, 14, 16]
+        for (const s of direction === 'forward' ? bridges : bridges.reverse()) {
+          const keys = [-1, 0, 20, 40, 60, 80, 100, 101]
+          for (const v of direction === 'forward' ? keys : keys.reverse()) {
+            const y =
+              v === -1 ? a[s] - 2 : v === 101 ? a[s + 1] + 2 : a[s] + ((a[s + 1] - a[s]) * v) / 100
+            await capture(
+              (mobile ? 'portrait-' : '') +
+                direction +
+                '-' +
+                String(s).padStart(2, '0') +
+                '-' +
+                String(v).padStart(3, '0'),
+              y,
+            )
+          }
+          console.log(mobile ? 'portrait' : 'landscape', direction, s)
         }
-        console.log(direction, s)
       }
     }
   }
@@ -73,18 +84,30 @@ try {
   ]) {
     await p.setViewportSize({ width, height })
     await p.waitForFunction(
-      (h) => window.continuum.stops[1] === h,
+      (h) => Math.abs(window.continuum.stops[1] - h) < 0.01,
       height * (width <= 700 ? 0.8 : 1),
     )
     const points = await p.evaluate(() => window.continuum.stops)
-    for (const s of width === 390 || width === 1440
-      ? [0, 2, 4, 7, 9, 11, 13, 15, 17]
-      : [0, 11, 17]) {
+    for (const s of [0, 2, 4, 7, 9, 11, 13, 15, 17]) {
       await capture('settled-' + width + '-' + String(s).padStart(2, '0'), points[s] + 1)
     }
     console.log('width', width)
   }
   assert.deepEqual(errors, [])
+  assert.equal(records.length, process.env.SETTLED ? 72 : 360)
+  const byLabel = new Map(records.map((r) => [r.label, r]))
+  for (const r of records) {
+    const portrait = r.width < r.height
+    const simple = [0, 1, 2, 7].includes(r.s)
+    assert.ok(r.calls <= (simple ? 15 : portrait ? 25 : 40), r.label + ' draw calls')
+    assert.ok(r.points <= (portrait ? 1000 : 3000), r.label + ' points')
+    assert.ok(r.triangles <= (portrait ? 40000 : 80000), r.label + ' triangles')
+    if (!r.label.includes('forward')) continue
+    const reverse = byLabel.get(r.label.replace('forward', 'reverse'))
+    for (const key of ['s', 'p', 'scene', 'y']) {
+      assert.equal(reverse[key], r[key], r.label + ' ' + key)
+    }
+  }
 } finally {
   await b.close()
 }

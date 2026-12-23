@@ -180,10 +180,10 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     const lens = composite
       ? null
       : captureTransmission(
-          id === 'orbit' && pose.orbit > 0.1 && pose.descent < 0.46 ? level : 0,
+          id === 'orbit' && pose.orbit > 0.29 && pose.descent < 0.46 ? level : 0,
           m,
         )
-    glass.transmission(lens, lens ? ease(pose.orbit, 0.16, 0.44) : 0)
+    glass.transmission(lens, lens ? ease(pose.orbit, 0.29, 0.45) : 0)
     if (s <= 2 || (s === 3 && p < 0.46) || s === 17 || (s === 16 && p > 0.33)) {
       glass.apply(pose, w, m, intro, time, input, level)
       renderer.clearDepth()

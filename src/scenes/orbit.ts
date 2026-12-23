@@ -117,7 +117,7 @@ export async function orbit(signal: AbortSignal) {
         x + Math.min(w * 0.105, radius * 0.66) * (1 - 2 * ease(o, 0.45, 0.96)),
       )
       uniforms.center.value.set(x, y)
-      uniforms.aperture.value = key(o, -0.14, 0.18, 1, 3, 6, 6)
+      uniforms.aperture.value = key(o, -0.22, 0.632, 1, 3, 6, 6)
       uniforms.fade.value = 1 - ease(d, 0.49, 0.69)
     },
   }

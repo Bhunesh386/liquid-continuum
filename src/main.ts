@@ -82,7 +82,12 @@ function measure() {
     el.style.transform = 'none'
     const ratio = Math.min(
       1.84,
-      (innerWidth * (innerWidth <= 700 ? 0.89 : el.textContent === 'BHUNESH' ? 0.74 : 0.7)) /
+      (innerWidth *
+        (innerWidth <= 700 || innerWidth / innerHeight < 0.95
+          ? 0.89
+          : el.textContent === 'BHUNESH'
+            ? 0.74
+            : 0.7)) /
         el.offsetWidth,
     )
     el.style.transform = 'scaleX(' + ratio + ')'

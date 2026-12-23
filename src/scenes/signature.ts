@@ -15,14 +15,24 @@ export async function signature() {
     const twist = s === 16 ? ease(p, 0.01, 0.69) : 0
     mat.uniforms.night.value = 0.29 + 0.71 * twist
     mat.uniforms.fade.value =
-      s === 12 ? ease(p, 0.33, 0.66) : s === 16 ? 1 - ease(p, 0.56, 0.79) : 1
+      s === 12
+        ? ease(p, 0.33, 0.66)
+        : s === 14
+          ? 1 - ease(p, 0.69, 0.94)
+          : s === 15
+            ? 0
+            : s === 16
+              ? ease(p, 0.01, 0.2) * (1 - ease(p, 0.56, 0.79))
+              : 1
+    ridges.visible = mat.uniforms.fade.value > 0
+    if (!ridges.visible) return
     mat.uniforms.phase.value = time * 0.57
     const id = [split, growth, w, m, level, twist].join()
     if (last === id) return
     last = id
     const curves = []
     const size = m ? Math.min(0.369, w) : Math.min(0.87, w * 0.53)
-    const settled = ease(split, 0.1, 0.615)
+    const settled = ease(split, 0.08, 0.555)
     for (let i = 0; i < rows; i++) {
       const keep = i >= 5 && i <= 11
       if (!keep && settled === 1) continue
@@ -30,7 +40,7 @@ export async function signature() {
       for (let j = 0; j <= 50; j++) {
         const t = j / 50,
           at = ridge(i, t, w, m, growth)
-        const unravel = ease(split, 0.03 + (1 - t) * 0.33, 0.48 + (1 - t) * 0.32)
+        const unravel = ease(split, 0.03 + (1 - t) * 0.33, 0.4 + (1 - t) * 0.211)
         const xx = (t * (m ? 1.8 : 1.25) - 0.92) * w
         const yy = (i - 8) * 0.196 - 0.102
         const wave = Math.sin(t * 8 + i * 0.35) * 0.16 * (1 - settled)
@@ -45,7 +55,7 @@ export async function signature() {
           ),
         )
       }
-      const radius = mix(size * 0.043 * (2 - growth), keep ? 0.004 : 0, settled) + twist * 0.025
+      const radius = mix(size * 0.043 * (2 - growth), keep ? 0.008 : 0, settled) + twist * 0.025
       if (radius < 0.0005) continue
       const curve = new T.CatmullRomCurve3(pts)
       const g = new T.TubeGeometry(curve, level ? 62 : 33, radius, level ? 13 : 8)

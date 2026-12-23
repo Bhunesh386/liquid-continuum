@@ -20,6 +20,8 @@
 
 - Panel pass. Four views use art-directed image crops, a two-column desktop view and full-height portrait sheets. Updated reflective controls, touch states and pointer lens. Inspected each panel at 1120 and 390 pixels and the full Lab scroll. Removed a repeated particle burst halfway through the gallery.
 
+- Matrix corrections. Adjusted opening curvature and damping, moved the tracking camera behind the vehicle as it peels off, realigned portrait tablet layouts, and narrowed navigation gaps after the 320 px test. The initial matrix caught overlapping point fields at 1,179 and 1,660 on mobile. Shared the mobile point budget across scenes and added count and direction checks to the 360-frame harness.
+
 ## V9.2 · historical baseline
 
 Branch feat/liquid-continuum. Current gate G4 FAIL for release. No deployment or merge. Last working build is the G4 commit containing this file, retrievable with `git log -1 --format=%H -- docs/STATE.md`. Previous runnable checkpoint 12e7e42. Final dist/index.html SHA-256 8a6f7a650503926ed61274db8d0b28167d38e31fb2260ade601963b731a10f84.

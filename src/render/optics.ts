@@ -83,12 +83,13 @@ export function sculpture() {
  vec2 bend=inner.xy*(thickness*3.4)/size;
  vec2 sampleAt=uv+bend+lens*magnify*.56/size;
  vec3 face=vec3(texture2D(ink,sampleAt-.018*bend).a,texture2D(ink,sampleAt).a,texture2D(ink,sampleAt+.022*bend).a);
- float front=texture2D(ink,uv).a*letters*smoothstep(.015,.11,-world.z+thickness);
+ float front=texture2D(ink,uv).a*letters*smoothstep(.045,.118,-world.z+.8*thickness);
  vec3 base=mix(vec3(.955,.969,.971),vec3(.016,.037,.058),night);
  if(transmit>0.)base=mix(base,texture2D(sceneMap,sampleAt).rgb,transmit);
  base=mix(base,vec3(.012,.021,.028),face*letters);
  vec3 col=silverGlass(n,base,world.xy,night);
- gl_FragColor=vec4(col,alpha*(1.-front));
+ float edge=smoothstep(.015,.16,n.z);
+ gl_FragColor=vec4(col,alpha*(1.-front)*(.56+.44*edge));
  }`,
   })
   const tube = new T.Mesh(new T.BufferGeometry(), material)
@@ -103,25 +104,26 @@ export function sculpture() {
   // Screen-space knots, depth and section radius. The fold doubles back across
   // the second line. Its throat needs less volume than the two outer shoulders.
   const anchors = [
-    [-0.35, -0.111, 0.17, 0.057],
-    [-0.29, 0.012, 0.2, 0.034],
-    [-0.17, 0.025, 0.19, 0.014],
-    [0, 0.012, 0.18, 0.013],
-    [0.155, 0.02, 0.18, 0.008],
-    [0.305, 0.106, 0.16, 0.015],
-    [0.385, 0.227, 0.11, 0.051],
-    [0.369, 0.362, 0.02, 0.032],
-    [0.287, 0.396, -0.08, 0.021],
-    [0.184, 0.32, -0.18, 0.047],
-    [0.145, 0.102, -0.21, 0.044],
-    [-0.07, -0.073, -0.19, 0.024],
-    [-0.065, -0.174, 0.116, 0.03],
-    [0.062, -0.201, 0.14, 0.027],
-    [0.09, -0.29, 0.135, 0.012],
-    [-0.016, -0.285, 0.13, 0.022],
-    [-0.16, -0.338, 0.17, 0.057],
-    [-0.277, -0.311, 0.19, 0.049],
-    [-0.383, -0.248, 0.18, 0.043],
+    [-0.361, -0.132, 0.168, 0.068],
+    [-0.303, -0.015, 0.188, 0.036],
+    [-0.207, 0.027, 0.19, 0.021],
+    [-0.041, 0.014, 0.18, 0.012],
+    [0.116, 0.023, 0.186, 0.008],
+    [0.286, 0.116, 0.146, 0.012],
+    [0.388, 0.212, 0.102, 0.055],
+    [0.361, 0.339, 0.026, 0.047],
+    [0.283, 0.384, -0.087, 0.034],
+    [0.169, 0.279, -0.19, 0.057],
+    [0.17, 0.084, -0.21, 0.055],
+    [-0.115, -0.099, -0.163, 0.017],
+    [-0.193, -0.235, 0.148, 0.019],
+    [-0.036, -0.171, 0.193, 0.028],
+    [0.086, -0.212, 0.201, 0.031],
+    [0.081, -0.293, 0.156, 0.014],
+    [-0.019, -0.294, 0.11, 0.018],
+    [-0.166, -0.317, 0.144, 0.063],
+    [-0.324, -0.296, 0.167, 0.054],
+    [-0.395, -0.231, 0.175, 0.037],
   ]
   const portrait = [
     [-0.38, -0.065, 0.13, 0.078],
@@ -141,7 +143,8 @@ export function sculpture() {
     [-0.102, -0.163, 0.14, 0.062],
     [-0.218, -0.212, 0.15, 0.069],
     [-0.33, -0.212, 0.16, 0.052],
-    [-0.403, -0.178, 0.15, 0.041],
+    [-0.388, -0.191, 0.15, 0.048],
+    [-0.421, -0.155, 0.15, 0.035],
     [-0.412, -0.123, 0.15, 0.034],
   ]
   function apply(
@@ -157,8 +160,8 @@ export function sculpture() {
       contact = s >= 16
     const open = contact ? 0 : o,
       form = ease(intro, 0.14, 0.51)
-    const scale = key(open, 1, 1.22, 1.52, 1.37, 1.14, 1)
-    const ring = ease(open, 0.04, 0.42)
+    const scale = key(open, 1, 1.073, 1.52, 1.37, 1.14, 1)
+    const ring = ease(open, 0.026, 0.249)
     const width = w * 2
     u.size.value.set(width, 2)
     u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, 0)
@@ -166,7 +169,7 @@ export function sculpture() {
     u.stretch.value = input.speed
     u.clock.value = time
     u.night.value = contact ? 1 : ease(open, 0.21, 0.46)
-    u.letters.value = contact ? 0 : ease(intro, 0.49, 0.77) * (1 - ease(open, 0, 0.2))
+    u.letters.value = contact ? 0 : ease(intro, 0.49, 0.77) * (1 - ease(open, 0.05, 0.33))
     u.alpha.value = contact ? (s === 16 ? ease(p, 0.39, 0.8) : 1) : 1 - ease(d, 0.13, 0.46)
     const gather = s === 16 ? 1 - ease(p, 0.39, 0.87) : 0
     const id = [w, m, intro, open, d, level, contact, gather].join('/')
@@ -175,7 +178,7 @@ export function sculpture() {
     const size = Math.min(width * 0.85, 2.6)
     const knots = m && !contact ? portrait : anchors
     const points = knots.map(([x, y, z], i) => {
-      const a = (-i / anchors.length) * tau + Math.PI * 1.24
+      const a = (-i / knots.length) * tau + Math.PI * 1.081
       const rx = 0.464 * Math.cos(a),
         ry = (m ? 0.174 : 0.181) * Math.sin(a) + rx * (m ? 0.23 : 0.395)
       const xx = mix(x, rx, ring) * (1 + gather * 0.49),
@@ -202,7 +205,7 @@ export function sculpture() {
       [...knots.slice(-1), ...knots, knots[0], knots[1]].map((k, i) => new T.Vector2(i, k[3])),
     )
     // Invert arc length so taper and folds stay aligned during the orbit.
-    const lengths = path.getLengths(anchors.length * 32)
+    const lengths = path.getLengths(knots.length * 32)
     let cursor = 1
     for (let i = 0; i <= segments; i++) {
       const t = i / segments,
@@ -219,7 +222,7 @@ export function sculpture() {
       const radius =
         size *
         mix(
-          profile.getPoint((knot + 1) / (anchors.length + 2)).y,
+          profile.getPoint((knot + 1) / (knots.length + 2)).y,
           0.032 + 0.019 * Math.sin(t * tau * 2 + 0.45),
           ring,
         ) *
@@ -231,8 +234,8 @@ export function sculpture() {
         const v = new T.Vector3().fromBufferAttribute(attr, k).sub(center)
         const shape =
           1 +
-          0.107 * Math.sin((j / radial) * tau * 2 + t * tau * 5) +
-          0.024 * Math.cos(t * tau * 4 + (j / radial) * tau * 3)
+          0.164 * Math.sin((j / radial) * tau * 2 + t * tau * 5) +
+          0.042 * Math.cos(t * tau * 4 + (j / radial) * tau * 3)
         v.multiplyScalar(radius * shape)
           .applyAxisAngle(b, t * tau)
           .add(center)

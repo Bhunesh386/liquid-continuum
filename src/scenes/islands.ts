@@ -297,6 +297,7 @@ export async function islands(signal: AbortSignal) {
       zoom * 3.1,
     )
     camera.updateProjectionMatrix()
+    drops.setDrawRange(0, m ? 250 : 680)
     age.value = time + t * 1.3
     glass.uniforms.phase.value = time
   }

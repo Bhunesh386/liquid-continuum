@@ -276,12 +276,12 @@ export async function canyon(signal: AbortSignal) {
     travel.value = distance
     snow.position.set(car.x, 3, car.z)
     snow.material.uniforms.age.value = time
-    flakes.setDrawRange(0, level ? 900 : 450)
-    const phi = key(t, 2.75, 0.74, 0.22, -1.37, -1.99, -2.2)
+    flakes.setDrawRange(0, level ? (m ? 680 : 900) : 450)
+    const phi = key(t, 2.75, 0.74, 0.22, -1.36, -0.21, 0.22)
     const r =
       key(t, m ? 13.4 : 16.5, m ? 11.8 : 8, m ? 9.35 : 6.35, m ? 9.28 : 6.35, 7, 6) + enter * 9
     const target = car.clone().add(new T.Vector3(0, 3.08 - ease(t, 0, 0.21) * 1.83 + enter * 2, 0))
-    const peel = ease(t, 0.65, 1)
+    const peel = ease(t, 0.699, 1)
     target.lerp(new T.Vector3(6.4, 2.6, -32), peel)
     camera.position
       .copy(car)
@@ -293,6 +293,10 @@ export async function canyon(signal: AbortSignal) {
         ),
       )
     camera.position.lerp(new T.Vector3(4.2, 2.75, -31.03), peel)
+    // Track aft until the rover has cleared the near side of the fissure.
+    const lift = 4 * peel * (1 - peel)
+    camera.position.y += 1.25 * lift
+    camera.position.z += 2.2 * lift
     camera.aspect = w
     camera.fov = (m ? 56 + 5 * ease(t, 0.08, 0.4) * (1 - peel) : 45) - peel * 9
     camera.lookAt(target)

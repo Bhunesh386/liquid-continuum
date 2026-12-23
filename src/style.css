@@ -1633,3 +1633,87 @@ dialog:not(.experiment) .controls button {
     transform: none;
   }
 }
+@media (max-width: 390px) {
+  nav {
+    gap: 1vw;
+  }
+  .mark {
+    font-size: 1.65rem;
+  }
+}
+@media (max-width: 345px) {
+  header {
+    padding-inline: 2.5vw;
+  }
+  nav {
+    gap: 0;
+  }
+}
+@media (min-width: 701px) and (max-height: 510px) {
+  #contact {
+    padding-top: 56px;
+    padding-bottom: 62px;
+  }
+  #contact h2 {
+    font-size: 13.1svh;
+  }
+  #contact > p:last-of-type {
+    margin-top: 0.5em;
+    font-size: 0.76rem;
+  }
+  #contact footer {
+    padding: 0;
+  }
+}
+@media (min-width: 701px) and (max-aspect-ratio: 19/20) {
+  #hero h1 {
+    font-size: 23.5vw;
+    margin-bottom: 29svh;
+  }
+  #hero footer {
+    bottom: 5svh;
+  }
+  .film.loaded #hero {
+    background: radial-gradient(ellipse 35% 2% at 37% 76%, #1c426128, transparent);
+  }
+  #about {
+    padding-top: 52svh;
+  }
+  #about > div {
+    width: 100%;
+  }
+  #about h2 {
+    font-size: 9.3vw;
+    max-width: 7.4em;
+    margin: 0.16em 0;
+  }
+  .film.loaded #about {
+    background: radial-gradient(ellipse 29% 1.9% at 50% 49%, #305b742b, transparent);
+  }
+  #contact h2 {
+    font-size: 13vw;
+    margin-top: 0.29em;
+  }
+  #contact .actions {
+    margin-top: 23svh;
+  }
+  #capabilities {
+    grid-template-columns: 1fr;
+    padding-top: 9svh;
+  }
+  #preview {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 2rem;
+  }
+  #preview img {
+    aspect-ratio: 1.59;
+    grid-row: 1 / span 2;
+  }
+  #preview figcaption {
+    align-self: end;
+  }
+  #skills button {
+    font-size: 5.25vw;
+  }
+}

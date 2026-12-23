@@ -35,7 +35,7 @@ export async function particles() {
     apply({ s, p }: Pose, w: number, m: boolean) {
       const landing = s === 10,
         collect = ease(p, 0.12, 0.54)
-      const count = m ? 980 : 1800
+      const count = m ? (landing ? 720 : 980) : 1800
       geo.setDrawRange(0, count)
       mat.uniforms.scale.value = innerHeight / 545
       mat.uniforms.fade.value = landing
