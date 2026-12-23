@@ -1,3 +1,4 @@
+import { crossing, crossings } from './crossing'
 import * as T from 'three'
 import { sculpture } from './optics'
 import { ease, type Pose } from '../timeline'
@@ -16,19 +17,28 @@ const factories: Record<string, (signal: AbortSignal) => Promise<Pack>> = {
   particles: () => import('../scenes/particles').then((m) => m.particles()),
   orbit: (signal) => import('../scenes/orbit').then((m) => m.orbit(signal)),
 }
-function requested({ s, p }: Pose) {
-  if (s === 1 || s === 2 || (s === 3 && p < 0.56)) return 'orbit'
-  if (s === 3 || s === 4 || s === 5 || (s === 6 && p < 0.48)) return 'canyon'
-  if (s === 6 || s === 7 || (s === 8 && p < 0.55)) return 'neural'
-  if (s === 8 || s === 9 || (s === 10 && p < 0.66)) return 'islands'
-  if (s === 10 || (s === 12 && p < 0.48)) return 'particles'
-  if ((s >= 12 && s < 16) || (s === 16 && p < 0.51)) return 'signature'
-  return ''
-}
 export function stage(canvas: HTMLCanvasElement, fail: () => void) {
-  const mask = document.createElement('div')
-  mask.id = 'mask'
-  canvas.before(mask)
+  const blend = crossing()
+  const holds = [
+    '',
+    'orbit',
+    'orbit',
+    '',
+    'canyon',
+    'canyon',
+    '',
+    'neural',
+    '',
+    'islands',
+    '',
+    'particles',
+    '',
+    'signature',
+    'signature',
+    'signature',
+    '',
+    '',
+  ]
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -121,54 +131,60 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       camera.updateProjectionMatrix()
       glass.sync()
     }
-    const id = requested(pose)
-    const pre = s === 0 && p < 0.25 ? '' : requested({ ...pose, s: Math.min(17, s + 1), p: 0.5 })
-
-    for (const n of new Set([...pending.keys(), ...packs.keys()]))
-      if (n !== id && n !== pre) release(n)
-    load(id)
-    if (s > 0 || p > 0.25) load(pre)
-    const pack = packs.get(id)
-    if (id && !pack) return false
+    const pair = crossings[s]
+    const x = pair ? ease(p, pair[2], pair[3]) : 0
+    const id = pair ? pair[x === 1 ? 1 : 0] : holds[s]
+    const incoming = pair && x > 0 && x < 1 ? pair[1] : ''
+    // Keep both sides of a crossing available for immediate scroll reversal.
+    const near = pair ? (pair.slice(0, 2) as string[]) : [id]
+    if (!pair) {
+      const next = crossings[s + 1],
+        prior = crossings[s - 1]
+      if (s === 0 && p > 0.18) near.push('orbit')
+      if (next && p > 0.35) near.push(next[1])
+      if (prior && p <= 0.35) near.push(prior[0])
+    }
+    for (const n of new Set([...pending.keys(), ...packs.keys()])) if (!near.includes(n)) release(n)
+    for (const n of near) load(n)
+    const pack = packs.get(id),
+      other = packs.get(incoming)
+    if ((id && !pack) || (incoming && !other)) return false
     renderer.info.reset()
     renderer.setClearColor(0, 0)
     renderer.clear()
-    const seam = (
-      { 3: 0.56, 6: 0.48, 8: 0.55, 10: 0.66, 12: 0.48, 16: 0.51 } as Record<number, number>
-    )[s]
-    const veil = seam ? 1 - Math.min(1, Math.max(0, (Math.abs(p - seam) - 0.025) * 5)) : 0
-    canvas.style.opacity = String(1 - veil)
-    mask.dataset.seam = String(s)
-    mask.style.opacity = String(veil)
-    mask.style.transform = 'scale(' + (1 + veil * 0.3) + ')'
-    // Each veil blends from and to the exact CSS paper or ink at the adjoining hold.
+    function draw(pack: Pack) {
+      pack.apply(pose, w, m, time, level)
+      renderer.render(pack.mesh, pack.camera ?? camera)
+    }
     const paper = new T.Color(0xf5f5f2),
       ink = new T.Color(0x080a0c)
     const base =
       s === 12
-        ? ink.lerp(paper, ease(p, 0.19, 0.81))
+        ? ink.lerp(paper, ease(p, 0.21, 0.85))
         : s === 16
-          ? paper.lerp(ink, ease(p, 0.2, 0.8))
+          ? paper.lerp(ink, ease(p, 0.13, 0.72))
           : s === 10
             ? ink
-            : s === 3
-              ? new T.Color(0xd9eff7)
-              : s === 6
-                ? new T.Color(0x86dfff)
-                : s === 8
-                  ? new T.Color(0xc8efff)
-                  : null
+            : null
     document.documentElement.style.setProperty('--sky', base ? '#' + base.getHexString() : '')
-    if (pack) {
-      pack.apply(pose, w, m, time, level)
-      renderer.render(pack.mesh, pack.camera ?? camera)
+    const composite = other && s !== 12
+    if (composite) {
+      draw(other)
+      const destination = captureTransmission(level === 2 ? 2 : 1, m)!
+      blend.configure(destination, s, x, w)
+      renderer.clear()
     }
-    const lens = captureTransmission(
-      id === 'orbit' && pose.orbit > 0.1 && pose.descent < 0.53 ? level : 0,
-      m,
-    )
+    if (pack) draw(pack)
+    if (composite) renderer.render(blend.surface, camera)
+    else if (other) draw(other)
+    const lens = composite
+      ? null
+      : captureTransmission(
+          id === 'orbit' && pose.orbit > 0.1 && pose.descent < 0.46 ? level : 0,
+          m,
+        )
     glass.transmission(lens, lens ? ease(pose.orbit, 0.16, 0.44) : 0)
-    if (s <= 2 || (s === 3 && p < 0.53) || s >= 16) {
+    if (s <= 2 || (s === 3 && p < 0.46) || s === 17 || (s === 16 && p > 0.33)) {
       glass.apply(pose, w, m, intro, time, input, level)
       renderer.clearDepth()
       renderer.render(glass.group, camera)

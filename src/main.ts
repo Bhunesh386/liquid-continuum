@@ -225,7 +225,8 @@ function frame(now: number) {
     if (frozen) input.clear()
     const ok = gpu.frame(state, intro, frozen ? 0 : age, input, frozen ? 1 : tier)
     if (ok && diagnostic) record(gpu.renderer, pos, a, tier, delta, performance.now() - start)
-    root.classList.toggle('loaded', ok && !failed)
+    if (!ok) dirty = true
+    else if (!failed) root.classList.add('loaded')
     if (ok && delta && quality.selectedIndex === 0) adaptive.sample(delta)
   } catch (e) {
     console.error(e)

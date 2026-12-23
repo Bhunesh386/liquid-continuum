@@ -590,42 +590,6 @@ html:not(.film) h1 span {
     right: auto;
   }
 }
-#mask {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  display: none;
-}
-.film.loaded #mask {
-  display: block;
-  background:
-    radial-gradient(ellipse, #f5ffff88, transparent 67%),
-    repeating-radial-gradient(ellipse at 30% 82%, #a9e7ff55, transparent 9%, #fff4 15%);
-  filter: blur(14px);
-}
-.film.loaded #mask[data-seam='8'] {
-  background:
-    radial-gradient(circle, transparent 38%, #b5eeff 51%, #237caa 53%, #07171d 58%),
-    url(/fallbacks/verdant.webp) center/cover;
-  filter: blur(2px);
-}
-.film.loaded #mask[data-seam='6'] {
-  background: repeating-conic-gradient(
-    from 35deg at 70% 42%,
-    #0173a3 0deg,
-    #abebff 5deg,
-    #fff 6deg,
-    #287ba5 7deg,
-    #022436 27deg
-  );
-  filter: blur(4px);
-}
-.film.loaded #mask[data-seam='10'] {
-  background:
-    radial-gradient(circle, white 1px, transparent 2px) 0/49px 41px,
-    radial-gradient(ellipse at 35% 85%, #7bc3e6, transparent 65%);
-  filter: none;
-}
 html[data-scene]:not(.film) #thawline,
 html[data-scene='thawline']:not(.loaded) #thawline {
   background: url(/fallbacks/thawline.webp) center/cover;

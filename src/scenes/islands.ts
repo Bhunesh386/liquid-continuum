@@ -137,7 +137,7 @@ export async function islands(signal: AbortSignal) {
     new T.ExtrudeGeometry(arch, { depth: 0.44, bevelEnabled: false, curveSegments: 6 }),
     7,
     (o, i) => {
-      o.position.set(-14.2 + i * 1.41, 1.16, 5.6 - i * 0.57)
+      o.position.set(-14.2 + i * 1.41, 1.16, 4.85 - i * 0.57)
       o.rotation.y = 0.383
       return 0xb1996c
     },
@@ -216,7 +216,7 @@ export async function islands(signal: AbortSignal) {
     islands.length,
     (o, i) => {
       const [x, y, z, r] = islands[i]
-      o.position.set(x, y - 6.93, z + r * 0.91)
+      o.position.set(x, y - 6.93, z + r * 1.005)
       o.scale.set(r * 0.395, 14, 1)
       return 0xffffff
     },
@@ -256,7 +256,7 @@ export async function islands(signal: AbortSignal) {
       fragmentShader: `void main(){gl_FragColor=vec4(.9,.988,1.,.79*(1.-smoothstep(.1,.5,length(gl_PointCoord-.5))));}`,
     }),
   )
-  spray.position.set(-4, 0, 3.18)
+  spray.position.set(-4, 0, 3.48)
   spray.frustumCulled = false
   mesh.add(spray)
   const glass = crystal()
@@ -289,7 +289,7 @@ export async function islands(signal: AbortSignal) {
     camera.position.set(
       key(t, m ? -1.66 : 0, -1.25, -3.32, -4, -4, -4),
       key(t, m ? 2.41 : 2.32, 2.6, 1, -0.37, -2, -3) + arrival * 1.8,
-      key(t, m ? 19 : 14.6, 9.85, 6.3, 4.58, 4.17, 3.99) + arrival * 10,
+      key(t, m ? 19 : 14.6, 9.85, 6.3, 4.92, 4.59, 4.3) + arrival * 10,
     )
     camera.lookAt(
       (m ? -1.66 : 0) * (1 - zoom) - 4 * zoom,

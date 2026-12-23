@@ -182,7 +182,7 @@ export function sculpture() {
         (xx * scale - key(open, 0, -0.035, 0.012, 0.015, 0, 0)) * width * ease(intro, 0, 0.24),
         (mix(Math.sin(i * 0.45) * 0.035, yy, form) * scale * (m ? mix(1.86, 1.45, ring) : 2.03) +
           (m && !contact ? 0.035 * (1 - ring) : 0) -
-          ease(open, 0.52, 1) * (m ? 0.46 : 0.26) -
+          ease(open, 0.52, 1) * (m ? 0.46 : 0.303) -
           (contact ? 0 : d * 1.9)) *
           (contact ? (m ? 0.45 : 0.68) : 1),
         z * form,
