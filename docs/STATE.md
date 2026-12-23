@@ -18,6 +18,8 @@
 
 - Lab. Reworked all eight live drawings including an optical spline, layered stellar distribution, orbit lines, fine generative wire, sheared dye, alpine relief, line shader and Rapier boxes with matching colliders. Regenerated all eight previews in the browser. Glass and parametric mesh counts fit their separate Lab caps.
 
+- Panel pass. Four views use art-directed image crops, a two-column desktop view and full-height portrait sheets. Updated reflective controls, touch states and pointer lens. Inspected each panel at 1120 and 390 pixels and the full Lab scroll. Removed a repeated particle burst halfway through the gallery.
+
 ## V9.2 · historical baseline
 
 Branch feat/liquid-continuum. Current gate G4 FAIL for release. No deployment or merge. Last working build is the G4 commit containing this file, retrievable with `git log -1 --format=%H -- docs/STATE.md`. Previous runnable checkpoint 12e7e42. Final dist/index.html SHA-256 8a6f7a650503926ed61274db8d0b28167d38e31fb2260ade601963b731a10f84.

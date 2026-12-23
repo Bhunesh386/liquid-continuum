@@ -31,7 +31,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     '',
     'islands',
     '',
-    'particles',
+    '',
     '',
     'signature',
     'signature',

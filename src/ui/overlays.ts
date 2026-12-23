@@ -85,6 +85,7 @@ export function overlays(host: Host) {
     dialog.close()
     dialog.replaceChildren()
     dialog.removeAttribute('style')
+    delete dialog.dataset.project
     document.documentElement.classList.remove('locked')
     host.resume(snapshot)
     opener.focus({ preventScroll: true })
@@ -132,6 +133,7 @@ export function overlays(host: Host) {
   }
   function project(button: HTMLButtonElement, i: number) {
     index = i
+    dialog.dataset.project = String(i)
     const m = memory[i]
     show(
       button,

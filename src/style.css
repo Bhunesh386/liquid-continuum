@@ -1384,7 +1384,7 @@ footer b {
   background-color: transparent;
 }
 #lab:before {
-  background-image: url(/fallbacks/lab0.webp);
+  background-image: url(/fallbacks/contact.webp);
   background-repeat: no-repeat;
   right: -6%;
   width: 54%;
@@ -1454,5 +1454,182 @@ footer b {
   }
   .exhibit:nth-child(n) {
     top: 0;
+  }
+}
+
+/* One continuous reflective lip with the artwork visible behind its edge. */
+dialog {
+  color: #f5f5f2;
+  border: 1px solid #ccebf4;
+  background:
+    radial-gradient(ellipse at 98% 0%, #2166954a, transparent 48%),
+    linear-gradient(145deg, #0f222de8, #061118fa 60%, #07141cf7);
+  box-shadow:
+    inset 2px 3px 4px #e0fbff66,
+    inset -3px -4px 6px #54caff46,
+    0 0 0 4px #bfeaff38,
+    0 24px 94px #0009;
+  backdrop-filter: blur(18px);
+  padding: clamp(21px, 3.2vw, 46px);
+}
+dialog::backdrop {
+  background: #040c13a8;
+  backdrop-filter: blur(10px) saturate(0.69);
+}
+.bar button {
+  font:
+    300 1.7rem 'Inter Variable',
+    sans-serif;
+  border: 1px solid #ccebf484;
+  border-radius: 50%;
+  transition: background 0.24s;
+}
+.bar button:hover,
+.controls button:hover {
+  background: #144060;
+}
+dialog:not(.experiment) .bar h2 {
+  letter-spacing: -0.015em;
+  font-size: min(5vw, 7.3dvh);
+}
+[role='tablist'] {
+  gap: 1.91em;
+  margin: 0.75em 0 1.38em;
+}
+[role='tab'],
+.controls button {
+  font-size: clamp(0.8rem, 1.07vw, 1.1rem);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+[role='tab'] {
+  padding: 0 0.1em;
+  transition:
+    color 0.3s,
+    border-color 0.3s;
+}
+[role='tab']:hover {
+  color: var(--ice);
+}
+.art {
+  border-radius: 16px;
+}
+.art img {
+  object-position: var(--crop, center);
+}
+dialog[data-project='1'] {
+  --crop: 26% 61%;
+}
+dialog[data-project='0'] {
+  --crop: 65% 61%;
+}
+dialog[data-project='2'] {
+  --crop: 74% 41%;
+}
+dialog[data-project='3'] {
+  --crop: 28% 39%;
+}
+dialog figcaption {
+  margin-top: 1em;
+  line-height: 1.4;
+}
+.inside h3 {
+  font-size: clamp(1.9rem, 3.3vw, 3.44rem);
+  letter-spacing: -0.012em;
+}
+.inside > p {
+  color: #dae9ef;
+}
+dialog:not(.experiment) .controls {
+  margin-bottom: 0.8em;
+}
+dialog:not(.experiment) .controls button {
+  border: 1px solid #aabec585;
+  border-radius: 50px;
+  padding: 0 0.9em;
+}
+@media (min-width: 901px) and (min-height: 551px) {
+  dialog:not(.experiment, .expanded) .inside[aria-labelledby='tab0'] {
+    display: grid;
+    grid-template-columns: 1.42fr 1fr;
+    grid-template-rows: auto auto 1fr;
+    align-content: start;
+    gap: 0 2.1vw;
+  }
+  dialog:not(.experiment) .inside[aria-labelledby='tab0'] figure {
+    grid-row: 1 / span 3;
+  }
+  .inside[aria-labelledby='tab0'] h3 {
+    margin: 0;
+  }
+  .inside[aria-labelledby='tab0'] p + p {
+    margin-top: 0;
+  }
+  .inside[aria-labelledby='tab0'] .art img {
+    height: 39dvh;
+    min-height: 212px;
+  }
+}
+@media (max-width: 700px) {
+  dialog:not(.experiment) .bar h2 {
+    font-size: min(8.8vw, 5.1dvh);
+    line-height: 1.07;
+    max-width: 78%;
+  }
+  dialog {
+    max-width: 100%;
+    padding: 1.5rem 1rem max(25px, env(safe-area-inset-bottom));
+  }
+  dialog .bar {
+    align-items: start;
+  }
+  dialog:not(.expanded) .art img {
+    height: clamp(152px, 29dvh, 270px);
+  }
+  [role='tablist'] {
+    gap: 0.3em;
+    margin: 0.8rem 0.2rem;
+  }
+  [role='tab'] {
+    font-size: clamp(0.78rem, 3.5vw, 1rem);
+  }
+  .inside h3 {
+    font-size: 1.84rem;
+  }
+  .inside p {
+    font-size: 0.93rem;
+  }
+}
+@media (pointer: fine) {
+  .cursor {
+    width: 28px;
+    height: 28px;
+    inset: -14px auto auto -14px;
+    background: radial-gradient(circle, var(--blue) 11%, transparent 15%);
+    border: 1px solid #3499e8b3;
+    box-shadow:
+      inset 1px 2px 4px #b2defc55,
+      0 1px 2px #00478544;
+    transition: scale 0.22s;
+  }
+  .cursor:after {
+    content: '';
+    position: absolute;
+    inset: 1px 4px 10px;
+    border-top: 1px solid #fff8;
+    border-radius: 50%;
+  }
+  body:active .cursor {
+    box-shadow: 0 0 0 6px #2686ee38;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    transition: none !important;
+  }
+  .exhibit:is(:hover, :focus-visible) img {
+    transform: none;
   }
 }
