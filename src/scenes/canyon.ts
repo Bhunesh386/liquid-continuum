@@ -1,18 +1,59 @@
+import { relief } from '../render/relief'
+import { sky, ice } from './weather'
 import * as T from 'three'
 import { key, ease, random, type Pose } from '../timeline'
 import { batch, crystal, environment, model, thread } from './common'
 const height = (x: number, z: number) =>
-  0.11 * Math.sin(x * 0.6 + z * 0.91) + 0.065 * Math.cos(z * 1.5 + x)
+  0.065 * Math.sin(x * 0.6 + z * 0.91) + 0.044 * Math.cos(z * 1.5 + x)
 const route = (s: number) => new T.Vector3(1.7 * (1 - Math.cos(s / 17)), 0, -s)
 export async function canyon(signal: AbortSignal) {
-  const [body, tire, prism] = await Promise.all(
-    ['chassis', 'wheel', 'crystal'].map((n) => model(n, signal)),
-  )
+  const [body, tire, prism, terrain] = await Promise.all([
+    model('chassis', signal),
+    model('wheel', signal),
+    model('crystal', signal),
+    relief(signal),
+  ])
   const scene = environment(0x79b5d5, 0xd4f3ff, 0.023)
   const { mesh, camera } = scene
+  const travel = { value: 0 }
+  sky(mesh, terrain)
   const rng = random(84)
   const rover = new T.Group()
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true })
+  paint.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 local;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n local=position;',
+      )
+    shader.fragmentShader =
+      'varying vec3 local;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      #ifdef USE_INSTANCING
+        float r=length(local.yz);
+        float a=atan(local.y,local.z);
+        float bolt=length(vec2(r-.245,sin(a*4.)*.063));
+        outgoingLight*=.58+.29*smoothstep(.0,.025,abs(r-.287))+.11*sin(116.*r);
+        outgoingLight*=1.-.86*(1.-smoothstep(.029,.032,bolt));
+        outgoingLight+=vec3(.34,.43,.52)*(1.-smoothstep(.012,.018,bolt));
+        if(r>.411)outgoingLight+=vec3(.04,.062,.076)*step(.7,sin(32.*a+26.*r));
+      #else
+        if(local.y>.43&&local.y<1.08&&diffuseColor.b<.12){
+          outgoingLight+=vec3(.022,.105,.17)*smoothstep(.38,1.06,local.y);
+          outgoingLight+=vec3(.081,.179,.253)*smoothstep(.73,.99,sin(local.y*3.+local.z*1.57+local.x*1.9));
+        }
+        if(abs(local.x)>1.01){
+          float gap=min(abs(local.z+.41),abs(local.z-.39));
+          outgoingLight*=.68+.32*smoothstep(.0,.024,gap);
+          if(abs(local.y-.18)<.031&&gap<.17) outgoingLight*=.13;
+        }
+      #endif
+      #include <opaque_fragment>`,
+      )
+  }
   const hull = new T.Mesh(body, paint)
   hull.position.y = 1.04
   rover.add(hull)
@@ -27,7 +68,7 @@ export async function canyon(signal: AbortSignal) {
     new T.BoxGeometry(0.35, 0.12, 0.06),
     4,
     (o, i) => {
-      o.position.set(i % 2 ? 0.68 : -0.68, 1.1, i < 2 ? -1.95 : 1.95)
+      o.position.set(i % 2 ? 0.68 : -0.68, 1.23, i < 2 ? -2.02 : 1.95)
       return i < 2 ? 0x36efff : 0xff472e
     },
     new T.MeshBasicMaterial(),
@@ -45,54 +86,91 @@ export async function canyon(signal: AbortSignal) {
     }
     return 0x16334a
   })
-  const ground = new T.PlaneGeometry(42, 116, 48, 110).rotateX(-Math.PI / 2).translate(0, 0, -24)
+  // Roof rails, glass dividers, struts and cooling fins, all in one batch.
+  const trim: [number, number, number, number, number, number, number][] = []
+  for (const side of [-1, 1]) {
+    const alloy = 0x859db0,
+      black = 0x102230
+    trim.push(
+      [side * 0.74, 2.45, -0.3, 0.055, 0.07, 2.36, black],
+      [side * 0.74, 1.48, -1.373, 0.064, 0.63, 0.07, alloy],
+    )
+    for (const z of [-1.12, -0.4, 0.21, 0.55])
+      trim.push([side * 0.907, 1.814, z, 0.048, 0.63, 0.062, alloy])
+    for (const z of [-1.36, 0, 1.36]) {
+      trim.push(
+        [side * 1.222, 1.286, z, 0.655, 0.084, 1.02, black],
+        [side * 1.23, 1.352, z, 0.64, 0.06, 0.91, alloy],
+      )
+    }
+    for (let j = 0; j < 7; j++)
+      trim.push([side * 0.885, 1.52 + j * 0.045, 1.16, 0.06, 0.022, 0.714, alloy])
+    for (let j = 0; j < 5; j++)
+      trim.push([side * (0.062 + j * 0.123), 1.09, -1.952, 0.068, 0.22, 0.08, black])
+    for (const z of [-0.85, -0.57, -0.29, -0.01, 0.27])
+      trim.push([0, 2.426, z, 1.48, 0.04, 0.062, alloy])
+  }
+  batch(rover, new T.BoxGeometry(), trim.length, (o, i) => {
+    const [x, y, z, w, h, d, color] = trim[i]
+    o.position.set(x, y, z)
+    o.scale.set(w, h, d)
+    return color
+  })
+  const beams = batch(
+    rover,
+    new T.PlaneGeometry(1.46, 1.46),
+    2,
+    (o, i) => {
+      o.position.set(i ? 0.69 : -0.69, 1.249, -2.036)
+      o.rotation.y = Math.PI
+      return 0xffffff
+    },
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 v;void main(){float d=length((v-.5)*vec2(.8,1.22));gl_FragColor=vec4(.23,.85,1.,exp(-d*11.)*1.78+1.-smoothstep(.035,.061,d));}`,
+    }),
+  )
+  beams.renderOrder = 4
+  const ground = new T.PlaneGeometry(42, 134, 40, 90).rotateX(-Math.PI / 2).translate(0, 0, -24)
   const a = ground.attributes.position
   for (let i = 0; i < a.count; i++) {
     const x = a.getX(i),
       z = a.getZ(i)
-    a.setY(i, height(x, z) + Math.max(0, Math.abs(x) - 6) * (0.2 + rng() * 0.4))
+    a.setY(i, height(x, z) + Math.max(0, Math.abs(x) - 10.5) * (0.2 + rng() * 0.4))
   }
   ground.computeVertexNormals()
-  mesh.add(new T.Mesh(ground, new T.MeshStandardMaterial({ color: 0xc4dded, flatShading: true })))
+  mesh.add(new T.Mesh(ground, ice(terrain, travel, true)))
   const rock = new T.DodecahedronGeometry(1, 0)
   // A folded wall on each side avoids hundreds of overlapping cliff faces.
   for (const sign of [-1, 1]) {
-    const wall = new T.PlaneGeometry(1, 1, 146, 12)
+    const wall = new T.PlaneGeometry(1, 1, 134, 13)
     const pos = wall.attributes.position
-    const colors = []
+
     const field = random(sign + 9)
     for (let i = 0; i < pos.count; i++) {
       const t = pos.getX(i),
         u = pos.getY(i) + 0.5,
         z = t * 128 - 24
-      const crest = 12 + 4 * Math.sin(t * 32) + 3 * Math.cos(t * 79) + 1.7 * Math.cos(t * 286)
+      const crest = 10 + 4 * Math.sin(t * 32) + 3 * Math.cos(t * 79) + 1.7 * Math.cos(t * 286)
       const rib = 0.5 + 0.5 * Math.sin(t * 220 + u * 1.4)
-      const x = 10.2 + u * 5 + 2.5 * rib + 1.4 * Math.cos(t * 42) + field() * 0.8
+      const x = 11.5 + u * 3 + 3.7 * rib + 1.4 * Math.cos(t * 42) + field() * 1.47
       pos.setXYZ(i, x * sign, crest * u + field() - 0.8, z)
-      const snow = ease(u, 0.79, 1) + 0.42 * (1 - ease(u, 0, 0.21))
-      const c = new T.Color(0x0c4162)
-        .lerp(new T.Color(0x54c1d4), rib * 0.62 + field() * 0.16)
-        .lerp(new T.Color(0xdaf7ff), snow)
-      colors.push(...c.toArray())
     }
-    wall.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     wall.computeVertexNormals()
-    mesh.add(
-      new T.Mesh(
-        wall,
-        new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true, flatShading: true }),
-      ),
-    )
+    mesh.add(new T.Mesh(wall, ice(terrain, travel, false)))
   }
-  batch(mesh, rock, 108, (o, i) => {
-    o.position.set((i % 2 ? 1 : -1) * (6 + rng() * 12), 0.4, 20 - rng() * 92)
-    o.scale.setScalar(0.15 + rng() * 1.8)
+  batch(mesh, rock, 76, (o, i) => {
+    o.position.set((i % 2 ? 1 : -1) * (10.3 + rng() * 9), 0.4, 20 - rng() * 92)
+    o.scale.setScalar(0.12 + rng() * 0.95)
     o.scale.y *= 0.65
-    return 0x66869d
+    return 0x91b6c9
   })
-  batch(mesh, prism, 38, (o, i) => {
+  const gems = batch(mesh, prism, 38, (o, i) => {
     o.position.set(i === 0 ? 6.4 : 7 + rng() * 4, 0, i === 0 ? -32 : -32 + (rng() - 0.5) * 14)
-    o.scale.setScalar(i === 0 ? 2.1 : 0.4 + rng() * 1.8)
+    o.scale.setScalar(i === 0 ? 2.1 : 0.24 + rng() * 1.1)
     o.rotation.z = i === 0 ? 0 : (rng() - 0.5) * 0.7
     return i % 2 ? 0x249ede : 0x92ecff
   })
@@ -101,26 +179,34 @@ export async function canyon(signal: AbortSignal) {
   jewel.scale.setScalar(2.16)
   mesh.add(jewel)
   const fissure = new T.ShaderMaterial({
-    vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 v;void main(){
+    uniforms: { stone: { value: terrain } },
+    vertexShader: `varying vec3 v;varying vec3 N;
+    void main(){vec4 q=vec4(position,1.);
+    #ifdef USE_INSTANCING
+    q=instanceMatrix*q;
+    #endif
+    v=q.xyz; N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*q;}`,
+    fragmentShader: `uniform sampler2D stone;varying vec3 v;varying vec3 N;void main(){
  vec2 p=vec2(v.z+v.x*.3,v.y)*2.;
- float veins=0.;
+ float flake=texture2D(stone,p*.28).r; p+=flake*.071;float veins=0.;
  for(int i=0;i<4;i++){p=mat2(1.36,1.1,-1.1,1.36)*p;
  float d=abs(sin(p.y*.91+p.x*.7+.12*sin(7.*p.x)+.032*sin(18.*p.y)));
  veins+=.017/(.017+d);}
- gl_FragColor=vec4(mix(vec3(.01,.23,.36),vec3(.56,1.,1.),veins*1.6+.22*sin(p.x)),1.);}`,
+ gl_FragColor=vec4(mix(vec3(.01,.23,.36),vec3(.56,1.,1.),veins*.89+.53*flake+.18*N.x+.11*sin(p.x)),1.);}`,
   })
+  gems.material.dispose()
+  gems.material = fissure
   jewel.material.dispose()
   jewel.material = fissure
   const ribbon = new T.Mesh(
     thread(
       [
-        new T.Vector3(-2, 0, -5),
-        new T.Vector3(-5, 2, 0),
+        new T.Vector3(-2, -1, -10),
+        new T.Vector3(-5, 2, -2),
         new T.Vector3(-7, 8, -8),
-        new T.Vector3(11, 9, -13),
+        new T.Vector3(-11, 19, -11),
       ],
-      0.46,
+      0.268,
     ),
     crystal(),
   )
@@ -139,14 +225,6 @@ export async function canyon(signal: AbortSignal) {
   shade.scale.set(2.3, 2.9, 1)
   shade.position.y = 0.18
   rover.add(shade)
-  const tracks = batch(mesh, new T.BoxGeometry(0.58, 0.046, 0.14), 400, (o, i) => {
-    const v = route(Math.floor(i / 2) * 0.205)
-    v.x += i % 2 ? 1.22 : -1.22
-    v.y = height(v.x, v.z) + 0.013
-    o.position.copy(v)
-    o.rotation.y = i % 2 ? 0.22 : -0.22
-    return 0x7196ac
-  })
   const flakes = new T.BufferGeometry()
   flakes.setAttribute(
     'position',
@@ -155,12 +233,22 @@ export async function canyon(signal: AbortSignal) {
       3,
     ),
   )
-  const snow = new T.Points(flakes, new T.PointsMaterial({ size: 0.042, color: 0xffffff }))
+  const snow = new T.Points(
+    flakes,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { age: { value: 0 } },
+      vertexShader: `uniform float age;void main(){vec3 p=position;p.y=mod(p.y-age*1.1,18.)-7.;p.x+=sin(p.z+age)*.8;vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v; gl_PointSize=clamp(21./-v.z,1.,9.);}`,
+      fragmentShader: `void main(){gl_FragColor=vec4(.91,.98,1.,.82*(1.-smoothstep(.08,.5,length(gl_PointCoord-.5))));}`,
+    }),
+  )
   mesh.add(snow)
   function apply({ s, p }: Pose, w: number, m: boolean, time: number, level: number) {
-    const enter = s === 3 ? 1 - ease(p, 0.55, 1) : 0
+    const enter = s === 3 ? 1 - ease(p, 0.35, 1) : 0
     const t = s < 5 ? 0 : s === 5 ? p : 1
-    ribbon.scale.setScalar(1 - ease(t, 0, 0.19))
+    ribbon.visible = t < 0.19 && !m && enter < 0.9
+    ribbon.scale.setScalar((1 - ease(t, 0, 0.19)) * (1 - ease(enter, 0.1, 0.9)))
     const distance = key(t, 0, 5, 13, 21, 29, 39)
     const car = route(distance)
     rover.position.copy(car)
@@ -185,12 +273,14 @@ export async function canyon(signal: AbortSignal) {
     }
     wheels.instanceMatrix.needsUpdate = true
     tread.instanceMatrix.needsUpdate = true
-    tracks.count = Math.floor(distance / 0.205) * 2
-    snow.position.set(car.x, 5 - (time % 4), car.z)
+    travel.value = distance
+    snow.position.set(car.x, 3, car.z)
+    snow.material.uniforms.age.value = time
     flakes.setDrawRange(0, level ? 900 : 450)
-    const phi = key(t, 3.01, 0.88, 0.39, -1.57, -1.89, -1.9)
-    const r = key(t, m ? 9 : 13, 8, 6.4, m ? 9 : 6.6, 7, 6) + enter * 9
-    const target = car.clone().add(new T.Vector3(0, 1.7 + enter * 4, 0))
+    const phi = key(t, 2.75, 0.74, 0.22, -1.37, -1.99, -2.2)
+    const r =
+      key(t, m ? 13.4 : 16.5, m ? 11.8 : 8, m ? 9.35 : 6.35, m ? 9.28 : 6.35, 7, 6) + enter * 9
+    const target = car.clone().add(new T.Vector3(0, 3.08 - ease(t, 0, 0.21) * 1.83 + enter * 2, 0))
     const peel = ease(t, 0.65, 1)
     target.lerp(new T.Vector3(6.4, 2.6, -32), peel)
     camera.position
@@ -198,24 +288,31 @@ export async function canyon(signal: AbortSignal) {
       .add(
         new T.Vector3(
           Math.sin(phi) * r,
-          key(t, 3.7, 3, 1.32, 1.52, 2.6, 3) + enter * 10,
+          key(t, 2.76, 2.34, 1.16, 1.29, 2.35, 3) + enter * 23,
           Math.cos(phi) * r,
         ),
       )
     camera.position.lerp(new T.Vector3(4.2, 2.75, -31.03), peel)
     camera.aspect = w
-    camera.fov = (m ? 56 : 45) - peel * 9
+    camera.fov = (m ? 56 + 5 * ease(t, 0.08, 0.4) * (1 - peel) : 45) - peel * 9
     camera.lookAt(target)
     camera.setViewOffset(
       1000,
       1000,
       (m ? 0 : 238) * (1 - ease(t, 0, 0.2)),
-      m ? 170 * (1 - ease(t, 0, 0.2)) : 0,
+      m ? 176 * (1 - ease(t, 0, 0.2)) : 0,
       1000,
       1000,
     )
     camera.aspect = w
     camera.updateProjectionMatrix()
   }
-  return { ...scene, apply }
+  return {
+    ...scene,
+    apply,
+    dispose() {
+      terrain.dispose()
+      scene.dispose()
+    },
+  }
 }

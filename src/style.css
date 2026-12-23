@@ -1267,3 +1267,12 @@ footer b {
     top: 10vh;
   }
 }
+@media (min-width: 781px) {
+  #thawline .copy:before {
+    inset: -100vh -5vw -100vh -14vw;
+    background: linear-gradient(111deg, transparent 39%, #f5f5f2 46%);
+  }
+  #thawline h2 {
+    font-size: min(12.4vw, 22svh);
+  }
+}
