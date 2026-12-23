@@ -20,11 +20,11 @@ export function sky(mesh: T.Scene, relief: T.Texture, warm = false) {
      float n=field(p*.086)*.72+field(p*.25)*.28;
      float density=smoothstep(.31,.75,n);
      #ifdef SUNSET
-     float s=length(d-normalize(vec3(.42,.26,-1.)));
-     vec3 air=mix(vec3(1.,.861,.603),vec3(.13,.576,.778),smoothstep(0.,.53,d.y));
+     float s=length(d-normalize(vec3(-.42,.23,-1.)));
+     vec3 air=mix(vec3(1.,.861,.603),vec3(.13,.576,.778),smoothstep(-.08,.28,d.y));
      vec3 cloud=mix(vec3(.46,.635,.692),vec3(1.,.958,.803),smoothstep(.33,.64,n));
      vec3 c=mix(air,cloud,max(density,smoothstep(0.,.23,-d.y)));
-     c+=vec3(1.,.67,.29)*(.55*exp(-s*2.8)+1.1*exp(-s*18.)+1.-smoothstep(.021,.024,s));
+     c+=vec3(1.,.67,.29)*(.31*exp(-s*2.8)+1.1*exp(-s*18.)+1.-smoothstep(.021,.024,s));
      #else
      vec3 c=mix(vec3(.84,.946,1.),vec3(.055,.238,.37),smoothstep(0.,.54,h));
      c=mix(c,vec3(.96,.99,1.),density*.74);

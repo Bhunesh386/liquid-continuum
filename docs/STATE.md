@@ -10,6 +10,8 @@
 
 - Orchestrator. Tapered branching, additive signals, silver loop and nodal lens. Corrected the mobile control perimeter after comparing live frames with V3. Chromium holds at both widths, aperture approach and TypeScript checked.
 
+- Verdant Skies. Validated the Sculta tower, added a stepped citadel, aqueduct, procedural tree canopies and cliff relief, cloud layers, waterfall sheets and spray. Checked portrait and wide holds and waterfall approach. Adjusted mist after observing the approach.
+
 ## V9.2 · historical baseline
 
 Branch feat/liquid-continuum. Current gate G4 FAIL for release. No deployment or merge. Last working build is the G4 commit containing this file, retrievable with `git log -1 --format=%H -- docs/STATE.md`. Previous runnable checkpoint 12e7e42. Final dist/index.html SHA-256 8a6f7a650503926ed61274db8d0b28167d38e31fb2260ade601963b731a10f84.

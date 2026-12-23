@@ -1289,3 +1289,16 @@ footer b {
     margin-bottom: 2svh;
   }
 }
+@media (min-width: 781px) {
+  #ai .explore {
+    bottom: 0.7svh;
+    right: 2vw;
+    font-size: clamp(0.78rem, 1.07vw, 1.4rem);
+  }
+  #verdant h2 {
+    font-size: min(7.65vw, 13vh);
+  }
+  #verdant .copy {
+    max-width: 55vw;
+  }
+}
