@@ -81,8 +81,9 @@ function measure() {
   for (const el of document.querySelectorAll<HTMLElement>('h1 span')) {
     el.style.transform = 'none'
     const ratio = Math.min(
-      1.42,
-      (innerWidth * (el.textContent === 'BHUNESH' ? 0.73 : 0.69)) / el.offsetWidth,
+      1.84,
+      (innerWidth * (innerWidth <= 700 ? 0.89 : el.textContent === 'BHUNESH' ? 0.74 : 0.7)) /
+        el.offsetWidth,
     )
     el.style.transform = 'scaleX(' + ratio + ')'
   }

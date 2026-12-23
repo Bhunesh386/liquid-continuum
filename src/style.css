@@ -484,7 +484,7 @@ b {
   width: fit-content;
   padding: 0.2em;
 }
-html[data-scene=earth]:not(.loaded) #earth,
+html[data-scene='earth']:not(.loaded) #earth,
 html[data-scene]:not(.film) #earth {
   background: #080a0c url(/fallbacks/earth.webp) center/cover;
 }
@@ -625,15 +625,15 @@ html:not(.film) h1 span {
   filter: none;
 }
 html[data-scene]:not(.film) #thawline,
-html[data-scene=thawline]:not(.loaded) #thawline {
+html[data-scene='thawline']:not(.loaded) #thawline {
   background: url(/fallbacks/thawline.webp) center/cover;
 }
 html[data-scene]:not(.film) #ai,
-html[data-scene=ai]:not(.loaded) #ai {
+html[data-scene='ai']:not(.loaded) #ai {
   background: #080a0c url(/fallbacks/ai.webp) center/cover;
 }
 html[data-scene]:not(.film) #verdant,
-html[data-scene=verdant]:not(.loaded) #verdant {
+html[data-scene='verdant']:not(.loaded) #verdant {
   background: #183847 url(/fallbacks/verdant.webp) center/cover;
 }
 #lab {
@@ -948,11 +948,11 @@ html[data-scene=verdant]:not(.loaded) #verdant {
   mask-image: linear-gradient(110deg, transparent 30%, black);
 }
 html[data-scene]:not(.film) #about,
-html[data-scene=about]:not(.loaded) #about {
+html[data-scene='about']:not(.loaded) #about {
   background: url(/fallbacks/about.webp) left center/contain no-repeat;
 }
 html[data-scene]:not(.film) #contact,
-html[data-scene=contact]:not(.loaded) #contact {
+html[data-scene='contact']:not(.loaded) #contact {
   background: #080a0c url(/fallbacks/contact.webp) center/contain no-repeat;
 }
 html[data-scene]:not(.film) #about div {
@@ -1120,5 +1120,65 @@ html[data-scene]:not(.film) #about {
   }
   #contact h2 {
     font-size: 14vw;
+  }
+}
+
+/* Porcelain cyclorama and the broad contact penumbra beneath the suspended fold. */
+.film.loaded #hero {
+  background:
+    radial-gradient(ellipse 24% 1.9% at 33% 93%, #233c561b, transparent),
+    radial-gradient(ellipse 42% 6% at 40% 94%, #7393a51a, transparent),
+    radial-gradient(ellipse at 46% 39%, #fff9, transparent 77%);
+}
+h1 {
+  font-size: min(20.8vw, 32.6svh);
+  line-height: 0.914;
+  letter-spacing: -0.015em;
+  -webkit-text-stroke: 0.018em;
+}
+header {
+  padding-top: max(2svh, env(safe-area-inset-top));
+}
+.mark {
+  font-size: clamp(2rem, 3.2vw, 4rem);
+  -webkit-text-stroke: 0.025em;
+}
+nav {
+  gap: 3.5vw;
+}
+nav a {
+  position: relative;
+}
+nav a:after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  background: currentColor;
+  height: 2px;
+  left: 0;
+  right: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.26s;
+}
+nav a:is(:hover, :focus-visible):after {
+  transform: scaleX(1);
+}
+footer b {
+  font-weight: 300;
+}
+@media (max-width: 700px) {
+  h1 {
+    font-size: min(24.8vw, 22svh);
+    line-height: 0.9;
+    margin-bottom: 28svh;
+  }
+  .film.loaded #hero {
+    background:
+      radial-gradient(ellipse 34% 1.4% at 35% 74%, #233c5626, transparent),
+      radial-gradient(ellipse at 55% 35%, #fffa, transparent);
+  }
+  #hero footer {
+    bottom: 6svh;
   }
 }

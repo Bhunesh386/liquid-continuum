@@ -1,3 +1,4 @@
+import { silver } from './silver'
 import * as T from 'three'
 import { ease, key, mix, type Pose } from '../timeline'
 import type { Input } from './input'
@@ -25,6 +26,8 @@ function nameMap() {
         box.top + box.height / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
       )
       ctx.scale(box.width / m.width, 1)
+      ctx.lineWidth = parseFloat(css.webkitTextStrokeWidth)
+      ctx.strokeText(text, 0, 0)
       ctx.fillText(text, 0, 0)
       ctx.restore()
     })
@@ -36,6 +39,8 @@ export function sculpture() {
   const group = new T.Group(),
     type = nameMap()
   const u = {
+    sceneMap: { value: null as T.Texture | null },
+    transmit: { value: 0 },
     ink: { value: type.texture },
     size: { value: new T.Vector2() },
     touch: { value: new T.Vector4() },
@@ -50,8 +55,8 @@ export function sculpture() {
     uniforms: u,
     transparent: true,
     vertexShader: `
- varying vec3 world;varying vec3 norm;varying vec2 coord;
- uniform vec2 size;uniform vec4 touch;uniform float wave,stretch,clock;
+ varying float thickness;varying vec3 world;varying vec3 norm;varying vec2 coord;
+ attribute float radius; uniform vec2 size;uniform vec4 touch;uniform float wave,stretch,clock;
  void main(){
  vec3 v=(modelMatrix*vec4(position,1.)).xyz;
  vec2 delta=touch.xy-v.xy;
@@ -60,34 +65,29 @@ export function sculpture() {
  v.xy+=delta*hover*.78*touch.z;
  v.xy+=delta/(r+.01)*sin(r*51.-wave*25.)*exp(-r*6.)*.024*(1.-smoothstep(.0,.6,wave));
  v.y+=stretch*.7*v.x/size.x+.003*sin(v.x*5.+clock);
- world=v;coord=uv;norm=normalMatrix*normal;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+ thickness=radius;world=v;coord=uv;norm=normalMatrix*normal;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
  }`,
     fragmentShader: `
- varying vec3 world;varying vec2 coord;varying vec3 norm;
+ varying float thickness;varying vec3 world;varying vec2 coord;varying vec3 norm;
  uniform sampler2D ink; uniform float night,letters,alpha,clock;
  uniform vec2 size; uniform vec4 touch;
- float streak(float t,float a,float b){return 1.-smoothstep(0.,b,abs(t-a));}
+ uniform sampler2D sceneMap;uniform float transmit;
+ ${silver}
  void main(){
  vec2 uv=world.xy/size+.5;
- vec3 n=normalize(norm+.045*sin(world.yxz*17.+coord.x*43.+clock));
- vec3 r=reflect(vec3(0.,0.,-1.),n);
- float fres=pow(1.-abs(n.z),2.);
- float f=r.y+.25*r.x+.18*sin(r.z*6.+world.x*3.)+.08*sin(17.*r.y+world.x*4.);
- float panel=streak(f,.78,.34)+streak(f,-.49,.23)+streak(f,.02,.06);
- float shine=streak(f,.64,.067)+streak(f,-.61,.044)+streak(f,-.17,.031)+streak(f,.22,.02);
- vec3 env=mix(vec3(.035,.075,.13),vec3(.8,.92,.99),.5+.47*sin(f*8.+1.));
- env=mix(env,vec3(.0,.49,.86),streak(f,.34,.26)+streak(f,-.86,.2));
- env+=panel*.54+shine*.84;
- vec2 bend=n.xy*(.055+.06*fres)/size;
+ vec3 n=normalize(norm+.018*sin(world.yxz*8.+coord.x*23.+clock*.66));
+ vec3 inner=refract(vec3(0.,0.,-1.),n,.68493);
  vec2 lens=touch.xy-world.xy;
- float magnify=touch.z*(1.-smoothstep(.02,.078,length(lens)));
- float glyph=texture2D(ink,uv-bend+lens*magnify*.55/size).a*letters;
- float front=texture2D(ink,uv).a*letters*smoothstep(.01,.12,-world.z);
- vec3 base=mix(vec3(.87,.949,.99),vec3(.014,.09,.15),night);
- base=mix(base,vec3(.015,.06,.11),glyph);
- vec3 col=mix(base,env,clamp(.21+fres*1.8+abs(sin(f*5.))*.32+shine+panel*.34,.0,1.));
- col+=vec3(.3,.72,1.)*streak(f,.43,.052);
- gl_FragColor=vec4(col,alpha*(1.-front)*min(1.,.66+fres+shine+panel*.22+letters*.24));
+ float magnify=touch.z*(1.-smoothstep(.015,.118,length(lens)));
+ vec2 bend=inner.xy*(thickness*3.4)/size;
+ vec2 sampleAt=uv+bend+lens*magnify*.56/size;
+ vec3 face=vec3(texture2D(ink,sampleAt-.018*bend).a,texture2D(ink,sampleAt).a,texture2D(ink,sampleAt+.022*bend).a);
+ float front=texture2D(ink,uv).a*letters*smoothstep(.015,.11,-world.z+thickness);
+ vec3 base=mix(vec3(.955,.969,.971),vec3(.016,.037,.058),night);
+ if(transmit>0.)base=mix(base,texture2D(sceneMap,sampleAt).rgb,transmit);
+ base=mix(base,vec3(.012,.021,.028),face*letters);
+ vec3 col=silverGlass(n,base,world.xy,night);
+ gl_FragColor=vec4(col,alpha*(1.-front));
  }`,
   })
   const tube = new T.Mesh(new T.BufferGeometry(), material)
@@ -99,22 +99,49 @@ export function sculpture() {
     return obj
   })
   let last = ''
+  // Screen-space knots, depth and section radius. The fold doubles back across
+  // the second line. Its throat needs less volume than the two outer shoulders.
   const anchors = [
-    [-0.402, -0.065, 0.06],
-    [-0.32, 0.015, 0.11],
-    [-0.15, 0.015, 0.15],
-    [0.065, 0.02, 0.13],
-    [0.28, 0.09, 0.12],
-    [0.397, 0.2, 0.08],
-    [0.39, 0.321, 0.025],
-    [0.32, 0.37, -0.04],
-    [0.204, 0.299, -0.12],
-    [0.129, 0.143, -0.15],
-    [0.039, -0.04, -0.14],
-    [-0.058, -0.175, -0.05],
-    [-0.207, -0.274, 0.09],
-    [-0.339, -0.283, 0.15],
-    [-0.401, -0.204, 0.13],
+    [-0.35, -0.111, 0.17, 0.057],
+    [-0.29, 0.012, 0.2, 0.034],
+    [-0.17, 0.025, 0.19, 0.014],
+    [0, 0.012, 0.18, 0.013],
+    [0.155, 0.02, 0.18, 0.008],
+    [0.305, 0.106, 0.16, 0.015],
+    [0.385, 0.227, 0.11, 0.051],
+    [0.369, 0.362, 0.02, 0.032],
+    [0.287, 0.396, -0.08, 0.021],
+    [0.184, 0.32, -0.18, 0.047],
+    [0.145, 0.102, -0.21, 0.044],
+    [-0.07, -0.073, -0.19, 0.024],
+    [-0.065, -0.174, 0.116, 0.03],
+    [0.062, -0.201, 0.14, 0.027],
+    [0.09, -0.29, 0.135, 0.012],
+    [-0.016, -0.285, 0.13, 0.022],
+    [-0.16, -0.338, 0.17, 0.057],
+    [-0.277, -0.311, 0.19, 0.049],
+    [-0.383, -0.248, 0.18, 0.043],
+  ]
+  const portrait = [
+    [-0.38, -0.065, 0.13, 0.078],
+    [-0.28, 0.01, 0.16, 0.062],
+    [-0.16, 0.014, 0.18, 0.034],
+    [0.01, 0.011, 0.21, 0.018],
+    [0.18, 0.057, 0.19, 0.009],
+    [0.33, 0.139, 0.11, 0.014],
+    [0.393, 0.225, 0.08, 0.06],
+    [0.32, 0.291, -0.07, 0.044],
+    [0.22, 0.296, -0.14, 0.025],
+    [0.145, 0.253, -0.16, 0.061],
+    [0.063, 0.151, -0.17, 0.058],
+    [0.017, 0.058, -0.16, 0.03],
+    [-0.031, -0.026, -0.12, 0.018],
+    [-0.08, -0.107, 0.04, 0.026],
+    [-0.102, -0.163, 0.14, 0.062],
+    [-0.218, -0.212, 0.15, 0.069],
+    [-0.33, -0.212, 0.16, 0.052],
+    [-0.403, -0.178, 0.15, 0.041],
+    [-0.412, -0.123, 0.15, 0.034],
   ]
   function apply(
     pose: Pose,
@@ -144,16 +171,17 @@ export function sculpture() {
     if (last === id) return
     last = id
     const size = Math.min(width * 0.85, 2.6)
-    const points = anchors.map(([x, y, z], i) => {
-      const a = (-i / anchors.length) * tau + Math.PI * 0.91
+    const knots = m && !contact ? portrait : anchors
+    const points = knots.map(([x, y, z], i) => {
+      const a = (-i / anchors.length) * tau + Math.PI * 1.24
       const rx = 0.464 * Math.cos(a),
         ry = 0.198 * Math.sin(a) + rx * 0.39
       const xx = mix(x, rx, ring),
         yy = mix(y, ry, ring)
       return new T.Vector3(
         (xx * scale - key(open, 0, 0.06, 0.22, 0.03, 0, 0)) * width * ease(intro, 0, 0.24),
-        (mix(Math.sin(i * 0.45) * 0.035, yy, form) * scale * (m ? 0.99 : 2.03) +
-          (m && !contact ? 0.065 : 0) -
+        (mix(Math.sin(i * 0.45) * 0.035, yy, form) * scale * (m ? mix(1.86, 1.45, ring) : 2.03) +
+          (m && !contact ? 0.035 * (1 - ring) : 0) -
           ring * 0.32 -
           (contact ? 0 : d * 1.9)) *
           (contact ? (m ? 0.45 : 0.68) : 1),
@@ -161,17 +189,37 @@ export function sculpture() {
       )
     })
     const path = new T.CatmullRomCurve3(points, true)
-    const segments = level ? 208 : 112,
-      radial = level ? 40 : 22
+    const segments = m ? 192 : level ? 314 : 160,
+      radial = m ? 42 : level ? 58 : 32
     const g = new T.TubeGeometry(path, segments, 1, radial, true)
     const attr = g.attributes.position
+    const radii = new T.BufferAttribute(new Float32Array(attr.count), 1)
+    g.setAttribute('radius', radii)
+    const profile = new T.SplineCurve(
+      [...knots.slice(-1), ...knots, knots[0], knots[1]].map((k, i) => new T.Vector2(i, k[3])),
+    )
+    // Invert arc length so taper and folds stay aligned during the orbit.
+    const lengths = path.getLengths(anchors.length * 32)
+    let cursor = 1
     for (let i = 0; i <= segments; i++) {
       const t = i / segments,
         center = path.getPointAt(t),
         b = path.getTangentAt(t)
+      const distance = t * lengths[lengths.length - 1]
+      while (cursor < lengths.length - 1 && lengths[cursor] < distance) cursor++
+      const knot =
+        (cursor -
+          1 +
+          (distance - lengths[cursor - 1]) /
+            Math.max(0.000001, lengths[cursor] - lengths[cursor - 1])) /
+        32
       const radius =
         size *
-        (0.033 + 0.015 * Math.sin(4 * Math.PI * t + 2.7) + 0.004 * Math.sin(t * tau * 5)) *
+        mix(
+          profile.getPoint((knot + 1) / (anchors.length + 2)).y,
+          0.033 + 0.014 * Math.sin(t * tau * 2 + 0.45),
+          ring,
+        ) *
         scale *
         (1 - ring * 0.34) *
         (contact ? 0.8 : 1)
@@ -180,21 +228,32 @@ export function sculpture() {
         const v = new T.Vector3().fromBufferAttribute(attr, k).sub(center)
         const shape =
           1 +
-          0.115 * Math.sin((j / radial) * tau * 2 + t * tau * 5) +
-          0.015 * Math.cos(t * 33 + (j / radial) * tau * 3)
+          0.107 * Math.sin((j / radial) * tau * 2 + t * tau * 5) +
+          0.024 * Math.cos(t * tau * 4 + (j / radial) * tau * 3)
         v.multiplyScalar(radius * shape)
           .applyAxisAngle(b, t * tau)
           .add(center)
+        radii.setX(k, radius)
         attr.setXYZ(k, v.x, v.y, v.z)
       }
     }
     g.computeVertexNormals()
+    const n = g.attributes.normal
+    function weld(a: number, b: number) {
+      const v = new T.Vector3()
+        .fromBufferAttribute(n, a)
+        .add(new T.Vector3().fromBufferAttribute(n, b))
+        .normalize()
+      for (const i of [a, b]) n.setXYZ(i, v.x, v.y, v.z)
+    }
+    for (let j = 0; j <= radial; j++) weld(j, segments * (radial + 1) + j)
+    for (let i = 0; i <= segments; i++) weld(i * (radial + 1), i * (radial + 1) + radial)
     tube.geometry.dispose()
     tube.geometry = g
     tube.visible = intro > 0.07
     const positions = [
-      [-0.31, 0.36, 0.021],
-      [0.165, -0.36, 0.014],
+      [-0.303, 0.365, 0.016],
+      [0.165, -0.34, 0.014],
       [0.103, -0.411, 0.006],
       [0.365, 0.045, 0.008],
     ]
@@ -202,7 +261,11 @@ export function sculpture() {
       const [x, y, r] = positions[i]
       const drop = i === 0 && intro < 0.35
       obj.visible = drop || (!contact && intro > 0.7 && open < 0.38)
-      obj.position.set(drop ? 0 : x * width, drop ? 0 : y * (m ? 1.16 : 2), 0.23)
+      obj.position.set(
+        drop ? 0 : (m && i === 0 ? -0.416 : x) * width,
+        drop ? 0 : y * (m ? 1.52 : 2),
+        0.23,
+      )
       obj.rotation.z = 0.55
       obj.scale.setScalar(
         drop
@@ -213,5 +276,13 @@ export function sculpture() {
       obj.scale.y *= 0.74
     })
   }
-  return { group, apply, sync: type.sync }
+  return {
+    group,
+    apply,
+    sync: type.sync,
+    transmission(texture: T.Texture | null, amount: number) {
+      u.sceneMap.value = texture
+      u.transmit.value = amount
+    },
+  }
 }

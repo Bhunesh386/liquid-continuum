@@ -1,5 +1,11 @@
 # Liquid Continuum continuation · 23 December 2026
 
+## V10.1 · visual continuation from b4958a7
+
+- Studio pass. Separate portrait and wide spline profiles, tapered sections, seam-normal welding, Fresnel and dual-interface studio lighting. Matched the refracted letter mask to the stroked headline. Checked live desktop and portrait holds in Chromium and ran typecheck.
+
+## V9.2 · historical baseline
+
 Branch feat/liquid-continuum. Current gate G4 FAIL for release. No deployment or merge. Last working build is the G4 commit containing this file, retrievable with `git log -1 --format=%H -- docs/STATE.md`. Previous runnable checkpoint 12e7e42. Final dist/index.html SHA-256 8a6f7a650503926ed61274db8d0b28167d38e31fb2260ade601963b731a10f84.
 
 ## Checkpoints
