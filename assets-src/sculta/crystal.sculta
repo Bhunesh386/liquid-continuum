@@ -1,0 +1,2 @@
+prism = cyl(0.58,3,segs=6,z0=0) | mat("ice",color=(0.3,0.77,1))
+tip = cone(0.58,0,0.85,segs=6,z0=3) | mat("ice",color=(0.3,0.77,1))

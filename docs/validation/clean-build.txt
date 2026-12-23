@@ -1,0 +1,83 @@
+
+added 78 packages in 37s
+
+> liquid-continuum@0.1.0 assets
+> node scripts/assets.mjs
+
+prune: Removed types... Accessor (12)
+prune: Removed types... Accessor (8)
+chassis 15248 10248 [ 'visor', 'porcelain', 'pack', 'roof' ]
+prune: Removed types... Accessor (9)
+prune: Removed types... Accessor (6)
+wheel 15136 8340 [ 'axle', 'aluminium', 'rubber' ]
+prune: Removed types... Accessor (6)
+prune: Removed types... Accessor (4)
+crystal 3596 3744 [ 'ice' ]
+prune: Removed types... Accessor (6)
+prune: Removed types... Accessor (4)
+tower 4992 4216 [ 'copper', 'sandstone' ]
+
+> liquid-continuum@0.1.0 test
+> vitest run tests/unit
+
+
+ RUN  v5.1.2 /workspace/liquid-continuum/.cache/clean
+
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  23:46:59
+   Duration  5.36s (transform 44%, import 40%, tests 13%, worker 1%, environment 1%)
+
+    Isolate  2 workers spawned · ~1.10s startup each (spawn + environment, per file)
+             at least ~1.10s faster with isolate: false — reuses workers across files instead of one per file
+
+
+> liquid-continuum@0.1.0 build
+> npm run typecheck && node scripts/licenses.mjs && vite build
+
+
+> liquid-continuum@0.1.0 typecheck
+> tsc --noEmit
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                6.01 kB │ gzip:     1.74 kB
+dist/assets/inter-vietnamese-wght-normal-DhWuCktV.woff2       10.30 kB
+dist/assets/inter-greek-ext-wght-normal-B3KD7d9_.woff2        11.33 kB
+dist/assets/anton-latin-400-normal-AUNGEG_V.woff              15.63 kB
+dist/assets/anton-latin-400-normal-Byf51wtH.woff2             18.61 kB
+dist/assets/inter-cyrillic-wght-normal-2agz58b6.woff2         18.78 kB
+dist/assets/inter-greek-wght-normal-Cya7PFu9.woff2            18.90 kB
+dist/assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2     25.98 kB
+dist/assets/inter-latin-wght-normal-B-_oQOMI.woff2            48.36 kB
+dist/assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2        85.16 kB
+dist/assets/index-l2UUzRTk.css                                17.56 kB │ gzip:     5.41 kB
+dist/assets/particles-BrHLGzlc.js                              0.55 kB │ gzip:     0.39 kB
+dist/assets/particles-DBvFn5HU.js                              0.83 kB │ gzip:     0.53 kB
+dist/assets/gravity-BO1NGRDo.js                                1.06 kB │ gzip:     0.67 kB
+dist/assets/signature-DNyXY6Zr.js                              1.08 kB │ gzip:     0.68 kB
+dist/assets/physics-DAuGYSgK.js                                1.43 kB │ gzip:     0.86 kB
+dist/assets/fluid-2SiOL3rW.js                                  1.52 kB │ gzip:     0.86 kB
+dist/assets/neural-DEZyNYHj.js                                 1.62 kB │ gzip:     0.97 kB
+dist/assets/islands-DJV25Ctg.js                                2.36 kB │ gzip:     1.27 kB
+dist/assets/orbit-ClqKCfWP.js                                  3.03 kB │ gzip:     1.62 kB
+dist/assets/host-Dyb_fnYY.js                                   4.07 kB │ gzip:     1.92 kB
+dist/assets/optical--crnXfCG.js                                4.62 kB │ gzip:     2.42 kB
+dist/assets/canyon-hjjMm1bK.js                                 4.89 kB │ gzip:     2.46 kB
+dist/assets/common-DIb1yuNb.js                                79.00 kB │ gzip:    22.88 kB
+dist/assets/index-MwuWFEfi.js                                 88.66 kB │ gzip:    35.57 kB
+dist/assets/three.core-DULo0Hky.js                           244.35 kB │ gzip:    63.80 kB
+dist/assets/stage-BHK-stPH.js                                367.97 kB │ gzip:    89.99 kB
+dist/assets/rapier-GdXqBJ6l.js                             3,405.40 kB │ gzip: 1,301.52 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.72s
+Rebuilt assets match

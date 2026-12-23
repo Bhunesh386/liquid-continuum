@@ -1,0 +1,239 @@
+import { Session } from './session'
+import { exhibits, shuffle } from '../labs/catalog'
+import type { WebGLRenderer } from 'three'
+import { gsap } from 'gsap'
+import type { Position } from '../timeline'
+type Snapshot = { pos: Position; y: number; revision: number }
+type Host = {
+  gpu: () => WebGLRenderer | undefined
+  freeze: () => Snapshot
+  resume: (s: Snapshot) => void
+  reduce: () => boolean
+}
+const descriptions = [
+  [
+    'Orbital approach',
+    'Blue Marble imagery curves into a sunlit horizon.',
+    'NASA imagery from May 2004. This illustration uses historical data and simulated light.',
+  ],
+  [
+    'Across the glacier',
+    'Six wheels follow the canyon floor into a field of crystals.',
+    'The portfolio links wheel rotation and snow tracks to a single route.',
+  ],
+  [
+    'Inside the network',
+    'Pulses of light trace a path between glass junctions.',
+    'The strands illustrate connections. No requests are sent to an AI provider.',
+  ],
+  [
+    'Above the falls',
+    'A chain of suspended islands rises above the mist.',
+    'Seeded geometry gives each island a repeatable silhouette.',
+  ],
+]
+export function overlays(host: Host) {
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('aria-labelledby', 'modal-title')
+  document.body.append(dialog)
+  const memory = descriptions.map(() => ({ tab: 0, slide: 0, scroll: 0 }))
+  let opener: HTMLElement,
+    snapshot: Snapshot,
+    expanded = false,
+    closing = false,
+    index = -1
+  let tick = (_dt: number) => {},
+    cleanup = () => {}
+  const body = () => dialog.querySelector<HTMLElement>('.inside')!
+  function transition(open: boolean, complete: () => void) {
+    gsap.killTweensOf(dialog)
+    if (host.reduce()) {
+      complete()
+      return
+    }
+    const a = opener.getBoundingClientRect(),
+      b = dialog.getBoundingClientRect()
+    const blob = {
+      x: a.x + a.width / 2 - b.x - b.width / 2,
+      y: a.y + a.height / 2 - b.y - b.height / 2,
+      scale: 0.055,
+      borderRadius: '50%',
+      opacity: 0.12,
+    }
+    const full = { x: 0, y: 0, scale: 1, borderRadius: '32px', opacity: 1 }
+    try {
+      if (open) gsap.set(dialog, blob)
+      gsap.to(dialog, {
+        ...(open ? full : blob),
+        duration: open ? 0.85 : 0.6,
+        ease: open ? 'expo.out' : 'power3.in',
+        onComplete: complete,
+      })
+    } catch {
+      complete()
+    }
+  }
+  function show(button: HTMLElement, title: string, html: string) {
+    opener = button
+    snapshot = host.freeze()
+    dialog.innerHTML = `<div class="bar"><h2 id="modal-title">${title}</h2><button autofocus aria-label="Close" data-op="close">×</button></div>${html}`
+    document.documentElement.classList.add('locked')
+    dialog.showModal()
+    transition(true, () => {})
+  }
+  function finish() {
+    dialog.close()
+    dialog.replaceChildren()
+    dialog.removeAttribute('style')
+    delete dialog.dataset.project
+    document.documentElement.classList.remove('locked')
+    host.resume(snapshot)
+    opener.focus({ preventScroll: true })
+    closing = false
+    index = -1
+  }
+  function close() {
+    if (closing) return
+    if (expanded) {
+      expanded = false
+      render()
+      dialog.querySelector<HTMLButtonElement>('[data-op="expand"]')?.focus()
+      return
+    }
+    closing = true
+    if (index >= 0) memory[index].scroll = body().scrollTop
+    cleanup()
+    tick = () => {}
+    transition(false, finish)
+  }
+  function interrupt() {
+    if (!dialog.open) return
+    gsap.killTweensOf(dialog)
+    expanded = false
+    if (!closing) cleanup()
+    tick = () => {}
+    finish()
+  }
+  function render() {
+    const m = memory[index],
+      desc = descriptions[index]
+    const tabs = dialog.querySelectorAll<HTMLButtonElement>('[role=tab]')
+    tabs.forEach((b, i) => {
+      b.ariaSelected = String(i === m.tab)
+      b.tabIndex = i === m.tab ? 0 : -1
+    })
+    body().setAttribute('aria-labelledby', 'tab' + m.tab)
+    const media = `<figure><div class="art ${m.slide ? 'detail' : ''}"><img alt="${desc[1]}" src="/fallbacks/${['earth', 'thawline', 'ai', 'verdant'][index]}.webp"></div><figcaption>Illustrative concept · ${m.slide ? 'Detail' : 'Wide view'} · Original project media pending</figcaption></figure>`
+    body().innerHTML = [
+      `${media}<h3>${desc[0]}</h3><p>${desc[1]}</p><p>Project contribution, features and status await confirmation.</p>`,
+      `<h3>Inside the illustration</h3><p>${desc[2]}</p><p>Built for this portfolio with Three.js and WebGL2. Project technologies, design decisions, challenges and limitations await verification.</p>`,
+      `<div class="controls"><button data-op="prev">← Previous</button><span aria-live="polite">${m.slide + 1} / 2</span><button data-op="next">Next →</button><button data-op="expand">${expanded ? 'Back to gallery' : 'Expand'}</button></div>${media}`,
+    ][m.tab]
+    dialog.classList.toggle('expanded', expanded)
+  }
+  function project(button: HTMLButtonElement, i: number) {
+    index = i
+    dialog.dataset.project = String(i)
+    const m = memory[i]
+    show(
+      button,
+      button.closest('section')!.querySelector('h2')!.textContent!,
+      `<div role="tablist" aria-label="Project details">${['Overview', 'Engineering', 'Gallery'].map((t, j) => `<button id="tab${j}" role="tab" aria-controls="inside" data-tab="${j}">${t}</button>`).join('')}</div><div class="inside" id="inside" role="tabpanel" tabindex="0"></div>`,
+    )
+    render()
+    body().scrollTop = m.scroll
+  }
+  dialog.oncancel = (e) => {
+    e.preventDefault()
+    close()
+  }
+  dialog.onclick = (e) => {
+    const button = (e.target as Element).closest('button')
+    if (!button || closing) return
+    const { op, tab } = button.dataset
+    if (op === 'close') {
+      close()
+      return
+    }
+    if (index < 0) return
+    const m = memory[index]
+    if (tab) {
+      m.tab = +tab
+      expanded = false
+    } else if (op === 'expand') expanded = !expanded
+    else if (op) m.slide = 1 - m.slide
+    else return
+    render()
+    body().scrollTop = 0
+    if (op) dialog.querySelector<HTMLElement>('[data-op=' + op + ']')?.focus()
+  }
+  dialog.onkeydown = (e) => {
+    const el = e.target as HTMLElement
+    if (el.dataset.tab && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) {
+      const next =
+        e.key === 'Home'
+          ? 0
+          : e.key === 'End'
+            ? 2
+            : (+el.dataset.tab + (e.key === 'ArrowRight' ? 1 : 2)) % 3
+      const target = dialog.querySelector<HTMLButtonElement>('#tab' + next)!
+      e.preventDefault()
+      target.focus()
+      target.click()
+    }
+  }
+  document.querySelectorAll<HTMLButtonElement>('.explore').forEach((b, i) => {
+    b.hidden = false
+    b.onclick = () => project(b, i)
+  })
+  let deck: number[] = []
+  const generation = new Session()
+  function experiment(button: HTMLElement, id: number) {
+    const current = generation.begin()
+    dialog.classList.add('experiment')
+    show(button, exhibits[id], '<div class="inside"></div>')
+    cleanup = () => {
+      generation.cancel()
+      dialog.classList.remove('experiment')
+    }
+    import('../labs/host')
+      .then(({ mount }) => {
+        if (!current()) return
+        const lab = mount(body(), id, host.reduce(), host.gpu())
+        tick = lab.tick
+        cleanup = () => {
+          generation.cancel()
+          lab.dispose()
+          dialog.classList.remove('experiment')
+        }
+      })
+      .catch(() => {
+        if (current()) body().textContent = 'Experiment unavailable. Close and retry.'
+      })
+  }
+  const gallery = document.querySelector('#gallery')!
+  exhibits.forEach((name, i) => {
+    const el = document.createElement('button')
+    el.className = 'exhibit'
+    el.innerHTML = `<img loading="lazy" src="/fallbacks/lab${i}.webp" alt=""><span>0${i + 1} — ${name} →</span>`
+    el.onclick = () => experiment(el, i)
+    gallery.append(el)
+  })
+  const surprise = document.querySelector<HTMLButtonElement>('#surprise')!
+  surprise.onclick = () => {
+    if (!deck.length) deck = shuffle(8)
+    experiment(surprise, deck.pop()!)
+  }
+  return {
+    interrupt,
+    get restoring() {
+      return closing
+    },
+    get open() {
+      return dialog.open
+    },
+    tick(dt: number) {
+      tick(dt)
+    },
+  }
+}

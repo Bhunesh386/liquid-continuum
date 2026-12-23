@@ -1,0 +1,5 @@
+tower = cone(0.48,0.37,2.5,segs=10,z0=0) | mat("sandstone",color=(0.92,0.73,0.43))
+spire = cone(0.55,0.02,1.46,segs=10,z0=2.5) | mat("copper",color=(0.03,0.24,0.21))
+gallery = cyl(0.48,0.13,segs=10,z0=2.28) | mat("gallery",color=(0.65,0.43,0.17))
+base = cyl(0.56,0.37,segs=10,z0=0) | mat("stone",color=(0.55,0.52,0.38))
+finial = cone(0.065,0.006,0.54,segs=6,z0=3.76) | mat("gold",color=(1,0.74,0.17))

@@ -1,0 +1,90 @@
+{
+  "errors": [],
+  "samples": [
+    {
+      "width": 1280,
+      "height": 720,
+      "run": 1,
+      "cls": 0,
+      "domContentLoaded": 1612,
+      "lcp": 2120,
+      "firstFrameSubmitted": 2882.5,
+      "settledObserved": 4793.799999999814,
+      "bytes": 622534
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "run": 2,
+      "cls": 0,
+      "domContentLoaded": 1078.8999999999069,
+      "lcp": 1504,
+      "firstFrameSubmitted": 2467.3000000002794,
+      "settledObserved": 4172.300000000279,
+      "bytes": 622534
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "run": 3,
+      "cls": 0,
+      "domContentLoaded": 1398.5,
+      "lcp": 1844,
+      "firstFrameSubmitted": 3206.7000000001863,
+      "settledObserved": 5262,
+      "bytes": 622534
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "run": 1,
+      "cls": 0,
+      "domContentLoaded": 1856.6999999997206,
+      "lcp": 2580,
+      "firstFrameSubmitted": 3666.7999999998137,
+      "settledObserved": 5202.199999999721,
+      "bytes": 619177
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "run": 2,
+      "cls": 0,
+      "domContentLoaded": 2128.7000000001863,
+      "lcp": 2820,
+      "firstFrameSubmitted": 4634.100000000093,
+      "settledObserved": 6844.5,
+      "bytes": 619177
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "run": 3,
+      "cls": 0,
+      "domContentLoaded": 1335.7000000001863,
+      "lcp": 1612,
+      "firstFrameSubmitted": 2508.600000000093,
+      "settledObserved": 4096.600000000093,
+      "bytes": 619177
+    }
+  ],
+  "gzip": {
+    "canyon-Dj_dtDtN.js": 2457,
+    "common-DIb1yuNb.js": 22734,
+    "fluid-Bp8cDs0R.js": 859,
+    "gravity-ZqQZb3fi.js": 672,
+    "host-DefA4Qpm.js": 1931,
+    "index-CCCz8w8F.js": 35284,
+    "islands-NdV0J236.js": 1272,
+    "neural-BdGDpvJK.js": 975,
+    "optical-DktpAX0e.js": 2419,
+    "orbit-DB8-wVU6.js": 1619,
+    "particles-BzgBqabN.js": 399,
+    "particles-DwGGVwBl.js": 534,
+    "physics-Bbo_LmDU.js": 870,
+    "rapier-GdXqBJ6l.js": 1282604,
+    "signature-D6sLiODn.js": 687,
+    "stage-DALM5ol3.js": 89279,
+    "three.core-DULo0Hky.js": 63376
+  }
+}

@@ -1,0 +1,329 @@
+{
+  "errors": [],
+  "results": [
+    {
+      "id": "earth",
+      "index": 0,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 4270272,
+          "geometries": 2,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 4602960,
+          "geometries": 2,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 4646576,
+          "geometries": 2,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "thawline",
+      "index": 1,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 5586244,
+          "geometries": 14,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 5618712,
+          "geometries": 14,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 5700564,
+          "geometries": 14,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "index": 2,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 6841604,
+          "geometries": 6,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 6859204,
+          "geometries": 6,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 6884216,
+          "geometries": 6,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "verdant",
+      "index": 3,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 5942152,
+          "geometries": 9,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 5948160,
+          "geometries": 9,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 5975748,
+          "geometries": 9,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "lab",
+      "index": 4,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 5791212,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 5863640,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 5915164,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "lab",
+      "index": 5,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 5939436,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 5948440,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 5949448,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "lab",
+      "index": 6,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 5962584,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 5974972,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 5991988,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "lab",
+      "index": 7,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 5962296,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 6014952,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 6028992,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "lab",
+      "index": 8,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 6051208,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 6061592,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 6075500,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "lab",
+      "index": 9,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 6097152,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 6124688,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 6137152,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "lab",
+      "index": 10,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 6142832,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 6166500,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 6172160,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "id": "lab",
+      "index": 11,
+      "samples": [
+        {
+          "cycle": 1,
+          "heap": 10263572,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 5,
+          "heap": 10330252,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        },
+        {
+          "cycle": 10,
+          "heap": 10339924,
+          "geometries": 1,
+          "textures": 2,
+          "diff": 0
+        }
+      ]
+    }
+  ]
+}

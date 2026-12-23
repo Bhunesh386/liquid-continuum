@@ -1,0 +1,88 @@
+import * as T from 'three'
+import { ease } from '../timeline'
+
+// All windows are local to existing scroll segments. Outside a window the
+// destination renders directly, without an intermediate framebuffer.
+export const crossings: Record<number, [string, string, number, number]> = {
+  3: ['orbit', 'canyon', 0.461, 0.695],
+  6: ['canyon', 'neural', 0.24, 0.711],
+  8: ['neural', 'islands', 0.216, 0.668],
+  10: ['islands', 'particles', 0.394, 0.762],
+  12: ['particles', 'signature', 0.312, 0.802],
+  16: ['signature', '', 0.34, 0.79],
+}
+
+export function crossing() {
+  const uniforms = {
+    destination: { value: null as T.Texture | null },
+    progress: { value: 0 },
+    sceneId: { value: 0 },
+    aspect: { value: 1 },
+    focus: { value: new T.Vector2() },
+  }
+  const surface = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader: `
+    varying vec2 v;
+    uniform sampler2D destination;
+    uniform float progress,sceneId,aspect;
+    uniform vec2 focus;
+    float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float cloud(vec2 p){
+     vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+     return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+    }
+    void main(){
+      float t=progress,envelope=4.*t*(1.-t);
+      vec2 uv=v;
+      vec2 xy=(v-focus)*vec2(aspect,1.);
+      float d=length(xy),mask=t;
+      vec3 glint=vec3(0.);
+      if(sceneId==8.){
+        float radius=.01+t*(length(vec2(aspect,1.))*.636+.05);
+        float edge=d-radius;
+        float rim=exp(-abs(edge)*63.);
+        float bend=clamp(d/radius,0.,1.);
+        uv=focus+(v-focus)*(1.-envelope*(.34-.23*bend*bend+.19*rim));
+        mask=1.-smoothstep(-.018,.018,edge);
+        glint=(vec3(.52,.83,1.)*rim+vec3(.18,.48,.67)*exp(-abs(edge+.046)*142.))*envelope;
+      }else{
+        vec2 p=xy*vec2(4.,3.)+t*.21;
+        if(sceneId==10.)p*=vec2(3.8,.76);
+        float grain=cloud(p)*.52+cloud(p*3.)*.29+cloud(p*9.)*.14+cloud(p*23.)*.05;
+        float cut=t+(grain-.5)*envelope;
+        if(sceneId==6.){
+          float vein=abs(sin(xy.x*11.+xy.y*7.+grain*2.6));
+          cut+=envelope*(.22-.26*d-.14*vein);
+          glint=vec3(.02,.31,.41)*exp(-vein*19.)*envelope;
+        }
+        mask=smoothstep(.04,.97,cut);
+        if(sceneId==3.)glint=vec3(.76,.901,.97)*pow(envelope,3.)*(.29+.48*grain);
+        uv+=envelope*(grain-.5)*.029;
+      }
+      vec4 img=texture2D(destination,uv);
+      if(sceneId==10.)img.rgb+=vec3(.003,.012,.018);
+      gl_FragColor=vec4(img.rgb+glint,clamp(mask+glint.g*.38,0.,1.));
+    }`,
+    }),
+  )
+  surface.frustumCulled = false
+  return {
+    surface,
+    configure(texture: T.Texture, s: number, p: number, w: number) {
+      uniforms.sceneId.value = s
+      uniforms.aspect.value = w
+      uniforms.progress.value = p
+      uniforms.destination.value = texture
+      const m = w < 0.95,
+        reach = 1 - ease(p, 0, 0.68)
+      uniforms.focus.value.set(0.5 + (m ? 0.043 : 0.194) * reach, 0.5 + (m ? 0.23 : 0.095) * reach)
+    },
+  }
+}

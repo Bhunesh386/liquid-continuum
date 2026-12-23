@@ -1,0 +1,50 @@
+# Liquid Continuum continuation · 23 December 2026
+
+## V10.1 · visual continuation from b4958a7
+
+- Studio pass. Separate portrait and wide spline profiles, tapered sections, seam-normal welding, Fresnel and dual-interface studio lighting. Matched the refracted letter mask to the stroked headline. Checked live desktop and portrait holds in Chromium and ran typecheck.
+
+- Orbit pass. Refracted render-buffer sampling on High and Balanced, procedural tiled relief (node scripts/relief.ts), cyclone, night lights and orbital paths. Verified 40% aperture framing, settled sunrise, portrait and desktop; typecheck passed.
+
+- THAWLINE. Expanded the Sculta chassis and wheel sources, rebuilt and validated the models, added procedural frost, fractured surfaces, tread impressions and weather. Reviewed approach, rear, side and macro shots. Corrected a portrait camera intersection with a snowbank and rechecked the route. Typecheck passed.
+
+- Orchestrator. Tapered branching, additive signals, silver loop and nodal lens. Corrected the mobile control perimeter after comparing live frames with V3. Chromium holds at both widths, aperture approach and TypeScript checked.
+
+- Verdant Skies. Validated the Sculta tower, added a stepped citadel, aqueduct, procedural tree canopies and cliff relief, cloud layers, waterfall sheets and spray. Checked portrait and wide holds and waterfall approach. Adjusted mist after observing the approach.
+
+- Replaced static interstitial veils with a scroll-driven compositing pass using live adjacent scenes. Checked descent, ice-to-neural branches, the refractive fantasy aperture and waterfall breakup in both aspects. Typecheck passed. Crossing peaks observed at 39,838 triangles for portal and islands combined.
+
+- About through Contact. Shared whorl coordinates guide droplets into the ridges, then split into seven strands before returning to the studio loop. Checked desktop and mobile holds and intermediate frames. Rebuilt the fallback illustrations. The mobile capability preview now follows the selected entry.
+
+- Lab. Reworked all eight live drawings including an optical spline, layered stellar distribution, orbit lines, fine generative wire, sheared dye, alpine relief, line shader and Rapier boxes with matching colliders. Regenerated all eight previews in the browser. Glass and parametric mesh counts fit their separate Lab caps.
+
+- Panel pass. Four views use art-directed image crops, a two-column desktop view and full-height portrait sheets. Updated reflective controls, touch states and pointer lens. Inspected each panel at 1120 and 390 pixels and the full Lab scroll. Removed a repeated particle burst halfway through the gallery.
+
+- Matrix corrections. Adjusted opening curvature and damping, moved the tracking camera behind the vehicle as it peels off, realigned portrait tablet layouts, and narrowed navigation gaps after the 320 px test. The initial matrix caught overlapping point fields at 1,179 and 1,660 on mobile. Shared the mobile point budget across scenes and added count and direction checks to the 360-frame harness.
+
+## V9.2 · historical baseline
+
+Branch feat/liquid-continuum. Current gate G4 FAIL for release. No deployment or merge. Last working build is the G4 commit containing this file, retrievable with `git log -1 --format=%H -- docs/STATE.md`. Previous runnable checkpoint 12e7e42. Final dist/index.html SHA-256 8a6f7a650503926ed61274db8d0b28167d38e31fb2260ade601963b731a10f84.
+
+## Checkpoints
+
+- G0 CONDITIONAL. Reproducible shell and toolchain at 8194b35 after correcting an initial invalid Inter import. Node 24.22.3, npm 11.19.1, Python 3.12.14, Git, Vite and strict TypeScript. Official Sculta 0.4.7 npm CLI runs via WASM. Strict hull, wheel, crystal and tower export twice with matching bytes, named PBR materials, validator and Meshopt decode. All four imported in Chromium. Graphifyy 0.9.132 from uv and Context7 ctx7 0.13.8 installed locally. Graphify help worked, no index needed. Context7 query failed, used package declarations. Restricted task network supports GitHub and package managers. Clean directory npm ci --offline with cache, asset comparison, 9 unit checks and build passed. Setup-time networking and a fresh Cloud restart remain unverified.
+- G1 CONDITIONAL at 4b10047. Native schedule, deterministic poses, intro, glass, orbit, mobile, dialog, quality and fallback. Owner visual approval and physical performance outstanding.
+- G2 CONDITIONAL at 817ef43. Four procedural project environments, six-wheel tracking, aperture and waterfall handoffs, four internal cards. Illustrations and crop views replace unavailable gallery media. Material and transition fidelity below the concept references.
+- G3 CONDITIONAL at 12e7e42. All eight working experiments, About, seven capabilities, disabled contact destinations and immediate home. Alternative CPU and 2D algorithms detailed in decisions/implementation.md. No address was put on the page.
+- G4 FAIL for release. Fixed normalized vertex clipping, gallery focus causing a 373px return error, two accessible-name mismatches, leaked scene clear color, heavy cliff overdraw, initial font shifts and unnecessary fallback requests. Production build passed. 9/9 Vitest and 9/9 Playwright Chromium, followed by 5/5 targeted Chromium retests after font preload and fallback CSS changes. axe reported no serious or critical violations in the tested states. Browser smoke in Firefox fallback and WebKit passed. No physical acceptance or certification.
+
+## Measurements
+
+The 900-second sweep at 12e7e42 sampled 6,129 submitted frames on Chromium 156, Debian, SwiftShader, 800 × 450, Auto, 2 CPU quota. Median 14.99 FPS, p95 interval 316.7ms, 61.32% over 50ms. Last submitted sample at 896.785s. Other checks competed for CPU. This misses the Cloud timing thresholds. No hardware conclusion. The full soak was not repeated after G4 fixes. All 120 open/close cycles completed with correct focus and ≤1px scroll error after remediation. Renderer counters stabilized within repeated runs, but heap samples increased slightly and Rapier loaded additional WASM. Leak freedom unproven. The final matrix recorded 180 screenshots and 72 matching forward/reverse positions including seam probes. No approved pixel baselines.
+
+Three cold contexts per size under local gzip and CSP. Median transfers 622,534 bytes desktop and 619,177 bytes portrait. Median CLS 0 in both samples after preloading fonts, versus 0.121 desktop before. Median DOMContentLoaded 1.40s / 1.86s and first submitted frame 2.88s / 3.67s. These are proxies. Median settled observation 4.79s / 5.20s. Lazy Rapier chunk about 1.28 MB compressed. See validation/metrics.json, validation/acceptance.md and validation/README.md.
+
+## Single release checklist
+
+- Supply PORTFOLIO_CONTENT.md, absent from the checkout. Verify final bio, capability descriptions and every project's summary, status, personal contribution, features, architecture, stack, decisions, challenges, limitations and destinations.
+- Obtain rights-cleared original screenshots or recordings, provenance, captions and accessible descriptions. Replace concept-only galleries. Confirm address and GitHub URL before enabling Start a Project, Copy Email and View GitHub. Verify both clipboard outcomes against actual UI.
+- Review optical masking, highlights, camera continuity, rover route, silhouette, cliffs, fantasy structures, Lab simulations and portrait framing against V3/V4. Resolve or explicitly accept documented approximations. Recheck all V7 resource budgets after optimization.
+- Run M01–M15 on current laptop, Galaxy A55 and physical iPhone Safari plus Edge and human screen reader checks. Confirm hosting limits, headers and licensing before separate G5 authorization.
+
+Next action is to profile the G4 build on the reference devices using the private workflow in validation/README.md. Prioritize canyon, neural and waterfall draw time and the 50ms tail, then rerun the soak. Keep unverified content disabled until supplied.

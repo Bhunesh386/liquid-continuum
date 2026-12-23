@@ -1,0 +1,205 @@
+import { crossing, crossings } from './crossing'
+import * as T from 'three'
+import { sculpture } from './optics'
+import { ease, type Pose } from '../timeline'
+import type { Input } from './input'
+export interface Pack {
+  apply(pose: Pose, aspect: number, mobile: boolean, time: number, level: number): void
+  dispose(): void
+  mesh: T.Object3D
+  camera?: T.Camera
+}
+const factories: Record<string, (signal: AbortSignal) => Promise<Pack>> = {
+  signature: () => import('../scenes/signature').then((m) => m.signature()),
+  canyon: (signal) => import('../scenes/canyon').then((m) => m.canyon(signal)),
+  neural: () => import('../scenes/neural').then((m) => m.neural()),
+  islands: (signal) => import('../scenes/islands').then((m) => m.islands(signal)),
+  particles: () => import('../scenes/particles').then((m) => m.particles()),
+  orbit: (signal) => import('../scenes/orbit').then((m) => m.orbit(signal)),
+}
+export function stage(canvas: HTMLCanvasElement, fail: () => void) {
+  const blend = crossing()
+  const holds = [
+    '',
+    'orbit',
+    'orbit',
+    '',
+    'canyon',
+    'canyon',
+    '',
+    'neural',
+    '',
+    'islands',
+    '',
+    '',
+    '',
+    'signature',
+    'signature',
+    'signature',
+    '',
+    '',
+  ]
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: false,
+    powerPreference: 'high-performance',
+  })
+  renderer.autoClear = false
+  renderer.info.autoReset = false
+  renderer.debug.onShaderError = (gl, prog, vs, fs) => {
+    console.error(gl.getProgramInfoLog(prog), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs))
+    fail()
+  }
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 10)
+  camera.position.z = 4
+  const glass = sculpture()
+  let transmission: T.WebGLRenderTarget | undefined
+  function captureTransmission(level: number, m: boolean) {
+    if (!level) {
+      transmission?.dispose()
+      transmission = undefined
+      return null
+    }
+    const scale = Math.min(
+      level === 2 ? 0.75 : 0.5,
+      (m ? 1024 : 1920) / Math.max(canvas.width, canvas.height),
+    )
+    const w = Math.max(1, Math.floor(canvas.width * scale)),
+      h = Math.max(1, Math.floor(canvas.height * scale))
+    transmission ??= new T.WebGLRenderTarget(w, h, { depthBuffer: false })
+    transmission.setSize(w, h)
+    // Downsample the rendered planet without a GPU readback or a second scene pass.
+    const gl = renderer.getContext() as WebGL2RenderingContext
+    renderer.setRenderTarget(transmission)
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
+    gl.blitFramebuffer(
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+      0,
+      0,
+      w,
+      h,
+      gl.COLOR_BUFFER_BIT,
+      gl.LINEAR,
+    )
+    renderer.setRenderTarget(null)
+    return transmission.texture
+  }
+  const packs = new Map<string, Pack>()
+  const pending = new Map<string, AbortController>()
+  let size = ''
+  function load(id: string) {
+    if (!id || packs.has(id) || pending.has(id)) return
+    const controller = new AbortController()
+    pending.set(id, controller)
+    factories[id](controller.signal)
+      .then((pack) => {
+        if (controller.signal.aborted) pack.dispose()
+        else packs.set(id, pack)
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) {
+          console.error(e)
+          fail()
+        }
+      })
+      .finally(() => {
+        if (pending.get(id) === controller) pending.delete(id)
+      })
+  }
+  function release(id: string) {
+    pending.get(id)?.abort()
+    pending.delete(id)
+    packs.get(id)?.dispose()
+    packs.delete(id)
+  }
+  function frame(pose: Pose, intro: number, time: number, input: Input, level: number) {
+    const { s, p } = pose,
+      w = innerWidth / innerHeight,
+      m = w < 0.95
+    const dpr = Math.min(devicePixelRatio, [1, 1.5, 1.85][level])
+    const next = [innerWidth, innerHeight, dpr].join()
+    if (size !== next) {
+      size = next
+      renderer.setPixelRatio(dpr)
+      renderer.setSize(innerWidth, innerHeight, false)
+      camera.left = -w
+      camera.right = w
+      camera.updateProjectionMatrix()
+      glass.sync()
+    }
+    const pair = crossings[s]
+    const x = pair ? ease(p, pair[2], pair[3]) : 0
+    const id = pair ? pair[x === 1 ? 1 : 0] : holds[s]
+    const incoming = pair && x > 0 && x < 1 ? pair[1] : ''
+    // Keep both sides of a crossing available for immediate scroll reversal.
+    const near = pair ? (pair.slice(0, 2) as string[]) : [id]
+    if (!pair) {
+      const next = crossings[s + 1],
+        prior = crossings[s - 1]
+      if (s === 0 && p > 0.18) near.push('orbit')
+      if (next && p > 0.35) near.push(next[1])
+      if (prior && p <= 0.35) near.push(prior[0])
+    }
+    for (const n of new Set([...pending.keys(), ...packs.keys()])) if (!near.includes(n)) release(n)
+    for (const n of near) load(n)
+    const pack = packs.get(id),
+      other = packs.get(incoming)
+    if ((id && !pack) || (incoming && !other)) return false
+    renderer.info.reset()
+    renderer.setClearColor(0, 0)
+    renderer.clear()
+    function draw(pack: Pack) {
+      pack.apply(pose, w, m, time, level)
+      renderer.render(pack.mesh, pack.camera ?? camera)
+    }
+    const paper = new T.Color(0xf5f5f2),
+      ink = new T.Color(0x080a0c)
+    const base =
+      s === 12
+        ? ink.lerp(paper, ease(p, 0.21, 0.85))
+        : s === 16
+          ? paper.lerp(ink, ease(p, 0.13, 0.72))
+          : s === 10
+            ? ink
+            : null
+    document.documentElement.style.setProperty('--sky', base ? '#' + base.getHexString() : '')
+    const composite = other && s !== 12
+    if (composite) {
+      draw(other)
+      const destination = captureTransmission(level === 2 ? 2 : 1, m)!
+      blend.configure(destination, s, x, w)
+      renderer.clear()
+    }
+    if (pack) draw(pack)
+    if (composite) renderer.render(blend.surface, camera)
+    else if (other) draw(other)
+    const lens = composite
+      ? null
+      : captureTransmission(
+          id === 'orbit' && pose.orbit > 0.29 && pose.descent < 0.46 ? level : 0,
+          m,
+        )
+    glass.transmission(lens, lens ? ease(pose.orbit, 0.29, 0.45) : 0)
+    if (s <= 2 || (s === 3 && p < 0.46) || s === 17 || (s === 16 && p > 0.33)) {
+      glass.apply(pose, w, m, intro, time, input, level)
+      renderer.clearDepth()
+      renderer.render(glass.group, camera)
+    }
+    canvas.dataset.pack = id || 'studio'
+    return true
+  }
+  return {
+    frame,
+    sync: glass.sync,
+    renderer,
+    reset() {
+      for (const id of [...pending.keys(), ...packs.keys()]) release(id)
+      captureTransmission(0, false)
+      size = ''
+    },
+  }
+}
