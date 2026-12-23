@@ -585,7 +585,9 @@ html:not(.film) h1 span {
   }
   #ai .explore,
   #verdant .explore {
-    position: static;
+    position: relative;
+    bottom: auto;
+    right: auto;
   }
 }
 #mask {
@@ -1098,7 +1100,9 @@ html[data-scene]:not(.film) #about {
   }
   #ai .explore,
   #verdant .explore {
-    position: static;
+    position: relative;
+    bottom: auto;
+    right: auto;
     margin-block: 1em;
   }
   #thawline h2 {
@@ -1274,5 +1278,14 @@ footer b {
   }
   #thawline h2 {
     font-size: min(12.4vw, 22svh);
+  }
+}
+@media (min-width: 781px) {
+  #ai h2 {
+    font-size: min(11.7vw, 18vh);
+    line-height: 0.96;
+  }
+  #ai .copy {
+    margin-bottom: 2svh;
   }
 }

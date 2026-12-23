@@ -1,3 +1,4 @@
+import { silver } from '../render/silver'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
@@ -81,13 +82,25 @@ export function thread(points: T.Vector3[], radius: number, segments = 64) {
 export function crystal() {
   return new T.ShaderMaterial({
     transparent: true,
-    side: T.DoubleSide,
-    vertexShader: `varying vec3 N;varying vec3 P;void main(){N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 N;varying vec3 P;void main(){
- vec3 n=normalize(N);float v=n.y*.7+n.x*.5+.055*sin(P.z*2.+P.x*2.);
- float f=.5+.5*cos(v*12.);
- vec3 c=mix(vec3(.0,.15,.26),vec3(.42,.86,1.),f);
- c+=pow(.5+.5*cos(v*23.),18.)+pow(.5+.5*cos(v*37.),23.);
- gl_FragColor=vec4(c,.63+.36*(1.-abs(n.z)));}`,
+    uniforms: { fade: { value: 1 }, phase: { value: 0 }, night: { value: 1 } },
+    vertexShader: `varying vec3 N,P;varying float along;
+   void main(){
+    vec4 p=vec4(position,1.);
+    #ifdef USE_INSTANCING
+      p=instanceMatrix*p;
+    #endif
+    N=normalMatrix*normal;P=p.xyz;along=uv.x;
+    gl_Position=projectionMatrix*modelViewMatrix*p;
+   }`,
+    fragmentShader: `varying vec3 N,P;varying float along;uniform float fade,phase,night;
+   ${silver}
+   void main(){
+    vec3 n=normalize(N+.021*sin(4.*P.zxy+P.yzx*1.4));
+    vec3 base=mix(vec3(.62,.834,.95),vec3(.018,.099,.154),night);
+    vec3 col=silverGlass(n,base,P.xy*.32,night);
+    float pulse=pow(max(0.,cos(along*19.-phase)),14.);
+    col+=vec3(.083,.43,.64)*pulse*pow(1.-abs(n.z),.7);
+    gl_FragColor=vec4(col*1.21,fade*(.74+.25*(1.-abs(n.z))));
+   }`,
   })
 }

@@ -8,6 +8,8 @@
 
 - THAWLINE. Expanded the Sculta chassis and wheel sources, rebuilt and validated the models, added procedural frost, fractured surfaces, tread impressions and weather. Reviewed approach, rear, side and macro shots. Corrected a portrait camera intersection with a snowbank and rechecked the route. Typecheck passed.
 
+- Orchestrator. Tapered branching, additive signals, silver loop and nodal lens. Corrected the mobile control perimeter after comparing live frames with V3. Chromium holds at both widths, aperture approach and TypeScript checked.
+
 ## V9.2 · historical baseline
 
 Branch feat/liquid-continuum. Current gate G4 FAIL for release. No deployment or merge. Last working build is the G4 commit containing this file, retrievable with `git log -1 --format=%H -- docs/STATE.md`. Previous runnable checkpoint 12e7e42. Final dist/index.html SHA-256 8a6f7a650503926ed61274db8d0b28167d38e31fb2260ade601963b731a10f84.
