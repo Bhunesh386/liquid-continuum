@@ -156,8 +156,8 @@ export function sculpture() {
       contact = s >= 16
     const open = contact ? 0 : o,
       form = ease(intro, 0.14, 0.51)
-    const scale = key(open, 1, 1.13, 2.12, 1.34, 1.09, 1)
-    const ring = ease(open, 0.05, 0.58)
+    const scale = key(open, 1, 1.22, 1.52, 1.37, 1.14, 1)
+    const ring = ease(open, 0.04, 0.42)
     const width = w * 2
     u.size.value.set(width, 2)
     u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, 0)
@@ -166,7 +166,7 @@ export function sculpture() {
     u.clock.value = time
     u.night.value = contact ? 1 : ease(open, 0.21, 0.46)
     u.letters.value = contact ? 0 : ease(intro, 0.49, 0.77) * (1 - ease(open, 0, 0.2))
-    u.alpha.value = contact ? (s === 16 ? ease(p, 0.52, 0.9) : 1) : 1 - ease(d, 0.13, 0.53)
+    u.alpha.value = contact ? (s === 16 ? ease(p, 0.52, 0.9) : 1) : 1 - ease(d, 0.13, 0.46)
     const id = [w, m, intro, open, d, level, contact].join('/')
     if (last === id) return
     last = id
@@ -175,14 +175,14 @@ export function sculpture() {
     const points = knots.map(([x, y, z], i) => {
       const a = (-i / anchors.length) * tau + Math.PI * 1.24
       const rx = 0.464 * Math.cos(a),
-        ry = 0.198 * Math.sin(a) + rx * 0.39
+        ry = (m ? 0.174 : 0.181) * Math.sin(a) + rx * (m ? 0.23 : 0.395)
       const xx = mix(x, rx, ring),
         yy = mix(y, ry, ring)
       return new T.Vector3(
-        (xx * scale - key(open, 0, 0.06, 0.22, 0.03, 0, 0)) * width * ease(intro, 0, 0.24),
+        (xx * scale - key(open, 0, -0.035, 0.012, 0.015, 0, 0)) * width * ease(intro, 0, 0.24),
         (mix(Math.sin(i * 0.45) * 0.035, yy, form) * scale * (m ? mix(1.86, 1.45, ring) : 2.03) +
           (m && !contact ? 0.035 * (1 - ring) : 0) -
-          ring * 0.32 -
+          ease(open, 0.52, 1) * (m ? 0.46 : 0.26) -
           (contact ? 0 : d * 1.9)) *
           (contact ? (m ? 0.45 : 0.68) : 1),
         z * form,
@@ -217,11 +217,11 @@ export function sculpture() {
         size *
         mix(
           profile.getPoint((knot + 1) / (anchors.length + 2)).y,
-          0.033 + 0.014 * Math.sin(t * tau * 2 + 0.45),
+          0.032 + 0.019 * Math.sin(t * tau * 2 + 0.45),
           ring,
         ) *
         scale *
-        (1 - ring * 0.34) *
+        (1 - ring * 0.21) *
         (contact ? 0.8 : 1)
       for (let j = 0; j <= radial; j++) {
         const k = i * (radial + 1) + j

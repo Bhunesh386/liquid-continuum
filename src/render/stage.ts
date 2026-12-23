@@ -44,6 +44,40 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 10)
   camera.position.z = 4
   const glass = sculpture()
+  let transmission: T.WebGLRenderTarget | undefined
+  function captureTransmission(level: number, m: boolean) {
+    if (!level) {
+      transmission?.dispose()
+      transmission = undefined
+      return null
+    }
+    const scale = Math.min(
+      level === 2 ? 0.75 : 0.5,
+      (m ? 1024 : 1920) / Math.max(canvas.width, canvas.height),
+    )
+    const w = Math.max(1, Math.floor(canvas.width * scale)),
+      h = Math.max(1, Math.floor(canvas.height * scale))
+    transmission ??= new T.WebGLRenderTarget(w, h, { depthBuffer: false })
+    transmission.setSize(w, h)
+    // Downsample the rendered planet without a GPU readback or a second scene pass.
+    const gl = renderer.getContext() as WebGL2RenderingContext
+    renderer.setRenderTarget(transmission)
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
+    gl.blitFramebuffer(
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+      0,
+      0,
+      w,
+      h,
+      gl.COLOR_BUFFER_BIT,
+      gl.LINEAR,
+    )
+    renderer.setRenderTarget(null)
+    return transmission.texture
+  }
   const packs = new Map<string, Pack>()
   const pending = new Map<string, AbortController>()
   let size = ''
@@ -129,6 +163,11 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       pack.apply(pose, w, m, time, level)
       renderer.render(pack.mesh, pack.camera ?? camera)
     }
+    const lens = captureTransmission(
+      id === 'orbit' && pose.orbit > 0.1 && pose.descent < 0.53 ? level : 0,
+      m,
+    )
+    glass.transmission(lens, lens ? ease(pose.orbit, 0.16, 0.44) : 0)
     if (s <= 2 || (s === 3 && p < 0.53) || s >= 16) {
       glass.apply(pose, w, m, intro, time, input, level)
       renderer.clearDepth()
@@ -143,6 +182,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     renderer,
     reset() {
       for (const id of [...pending.keys(), ...packs.keys()]) release(id)
+      captureTransmission(0, false)
       size = ''
     },
   }

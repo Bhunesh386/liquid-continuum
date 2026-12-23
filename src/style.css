@@ -1182,3 +1182,88 @@ footer b {
     bottom: 6svh;
   }
 }
+
+/* A grazing edge around the liquid controls, with a quiet center for the label. */
+.explore,
+.liquid {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid #e3f9ffb0;
+  border-radius: 55% 39% 46% 42% / 66% 48% 58% 43%;
+  box-shadow:
+    inset 2px 2px 3px #fff8,
+    inset -3px -4px 9px #5fbbfa70,
+    0 6px 18px #04122229;
+  transition:
+    background-color 0.28s,
+    box-shadow 0.28s,
+    border-radius 0.45s;
+}
+.explore:before,
+.liquid:before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  padding: 5px 9px 6px 10px;
+  background: conic-gradient(
+    from 20deg,
+    #ceeaff,
+    #0b4568 9%,
+    #fff 12%,
+    #43b8ff 17%,
+    #142837 22%,
+    #fff 27%,
+    #4991b8 32%,
+    #f5feff 39%,
+    #398bcf 45%,
+    #0a365a 50%,
+    white 54%,
+    #1b5172 60%,
+    #098aff 65%,
+    #ccf5ff 69%,
+    #20547d 73%,
+    #fff 81%,
+    #11354c 90%,
+    #ceeaff
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  z-index: -1;
+}
+.explore:is(:hover, :focus-visible),
+.liquid:is(:hover, :focus-visible) {
+  border-radius: 38% 55% 37% 54% / 45% 65% 40% 59%;
+  box-shadow:
+    inset 3px 5px 8px #b4eaff80,
+    inset -7px -5px 12px #199cffcc,
+    0 5px 17px #173a5650;
+}
+:is(.explore, .liquid, nav a, .exhibit):active {
+  scale: 0.96;
+}
+#earth .copy > p:last-of-type,
+#ai .copy > p:last-of-type,
+#verdant .copy > p:last-of-type {
+  background: linear-gradient(90deg, #030b119c, transparent);
+  padding: 0;
+  text-shadow:
+    0 1px 4px #000,
+    0 2px 10px #000;
+}
+@media (min-width: 781px) {
+  #earth {
+    padding-top: max(10svh, 76px);
+  }
+  #earth h2 {
+    font-size: min(9vw, 14vh);
+  }
+  .number {
+    line-height: 1;
+  }
+  #earth .explore {
+    top: 10vh;
+  }
+}

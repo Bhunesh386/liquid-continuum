@@ -4,6 +4,8 @@
 
 - Studio pass. Separate portrait and wide spline profiles, tapered sections, seam-normal welding, Fresnel and dual-interface studio lighting. Matched the refracted letter mask to the stroked headline. Checked live desktop and portrait holds in Chromium and ran typecheck.
 
+- Orbit pass. Refracted render-buffer sampling on High and Balanced, procedural tiled relief (node scripts/relief.ts), cyclone, night lights and orbital paths. Verified 40% aperture framing, settled sunrise, portrait and desktop; typecheck passed.
+
 ## V9.2 · historical baseline
 
 Branch feat/liquid-continuum. Current gate G4 FAIL for release. No deployment or merge. Last working build is the G4 commit containing this file, retrievable with `git log -1 --format=%H -- docs/STATE.md`. Previous runnable checkpoint 12e7e42. Final dist/index.html SHA-256 8a6f7a650503926ed61274db8d0b28167d38e31fb2260ade601963b731a10f84.
