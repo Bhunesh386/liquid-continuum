@@ -1266,3 +1266,114 @@ footer b {
     max-width: 55vw;
   }
 }
+.film.loaded #about {
+  background: radial-gradient(ellipse 24% 3% at 22% 95%, #1f536d40, transparent 95%);
+}
+#skills [aria-pressed='true']:after {
+  content: '↗';
+  font:
+    600 0.81em 'Inter Variable',
+    sans-serif;
+  color: var(--blue);
+  margin-left: auto;
+}
+#skills button {
+  transition:
+    color 0.3s,
+    padding 0.33s;
+}
+#skills button[aria-pressed='true'] {
+  padding-left: 0.21em;
+}
+#skills span {
+  min-width: 1.4em;
+}
+#preview img {
+  border-radius: 49% 2% 3% 44% / 43% 3% 4% 52%;
+  border: 2px solid #bcd7e4;
+  object-position: 30% 50%;
+}
+#contact .actions,
+#contact > p {
+  background: transparent;
+}
+#contact .actions {
+  gap: 2vw;
+}
+#contact .actions button + button {
+  border-left: 1px solid #ffffff75;
+  padding-left: 2vw;
+}
+#contact {
+  background-image: radial-gradient(ellipse 22% 3% at 23% 84%, #70dfff44, transparent);
+}
+@media (min-width: 781px) and (min-height: 621px) {
+  #contact h2 {
+    font-size: min(14.4vw, 18.3svh);
+    line-height: 0.94;
+    margin: 0.015em 0 0.21em;
+    letter-spacing: -0.025em;
+  }
+  #contact {
+    padding-top: 10vh;
+  }
+}
+@media (max-width: 700px) {
+  #skills [aria-pressed='true']:after {
+    position: absolute;
+    right: 0;
+  }
+  #skills button {
+    position: relative;
+  }
+  #capabilities {
+    padding-top: 9svh;
+  }
+  #skills {
+    margin-top: 1rem;
+  }
+  #preview {
+    display: block;
+    margin: 1.1rem 0;
+  }
+  #preview img {
+    aspect-ratio: 2.54;
+    object-position: center;
+  }
+  #preview figcaption {
+    margin-top: 0.5rem;
+  }
+  #preview p {
+    display: none;
+  }
+  .film.loaded #about {
+    background: radial-gradient(ellipse 33% 1.5% at 50% 48%, #305b742b, transparent);
+  }
+}
+#skills [aria-pressed='true']:after {
+  content: '';
+  flex-shrink: 0;
+  width: 0.39em;
+  height: 0.39em;
+  background: linear-gradient(-45deg, transparent 44%, var(--blue) 45% 55%, transparent 56%);
+  border-top: 0.051em solid var(--blue);
+  border-right: 0.051em solid var(--blue);
+}
+#contact .actions button,
+#contact > p {
+  background-color: #080a0cc7;
+}
+#contact .actions button + button {
+  border-color: #61717c;
+}
+#contact .actions {
+  isolation: isolate;
+}
+#contact > p {
+  text-shadow: 0 1px 6px black;
+}
+@media (min-width: 781px) and (min-height: 621px) {
+  #contact .actions {
+    margin-top: 2.6svh;
+  }
+}

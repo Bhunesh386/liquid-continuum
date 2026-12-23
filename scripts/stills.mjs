@@ -8,6 +8,8 @@ await page.evaluate(() => {
   const style = document.createElement('style')
   style.textContent = 'header,main,.cursor{opacity:0!important}'
   document.head.append(style)
+  document.documentElement.dataset.art = "only"
+  window.dispatchEvent(new Event("resize"))
 })
 for (const hash of process.argv.slice(2)) {
   await page.evaluate((h) => (location.hash = h), hash)

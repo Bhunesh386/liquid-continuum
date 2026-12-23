@@ -14,6 +14,8 @@
 
 - Replaced static interstitial veils with a scroll-driven compositing pass using live adjacent scenes. Checked descent, ice-to-neural branches, the refractive fantasy aperture and waterfall breakup in both aspects. Typecheck passed. Crossing peaks observed at 39,838 triangles for portal and islands combined.
 
+- About through Contact. Shared whorl coordinates guide droplets into the ridges, then split into seven strands before returning to the studio loop. Checked desktop and mobile holds and intermediate frames. Rebuilt the fallback illustrations. The mobile capability preview now follows the selected entry.
+
 ## V9.2 · historical baseline
 
 Branch feat/liquid-continuum. Current gate G4 FAIL for release. No deployment or merge. Last working build is the G4 commit containing this file, retrievable with `git log -1 --format=%H -- docs/STATE.md`. Previous runnable checkpoint 12e7e42. Final dist/index.html SHA-256 8a6f7a650503926ed61274db8d0b28167d38e31fb2260ade601963b731a10f84.

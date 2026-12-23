@@ -12,7 +12,7 @@ function nameMap() {
   function sync() {
     canvas.width = innerWidth
     canvas.height = innerHeight
-    if (!document.fonts.check('100px Anton')) return
+    if (document.documentElement.dataset.art || !document.fonts.check('100px Anton')) return
     document.querySelectorAll('h1 span').forEach((el) => {
       const box = el.getBoundingClientRect(),
         css = getComputedStyle(el)
@@ -166,8 +166,9 @@ export function sculpture() {
     u.clock.value = time
     u.night.value = contact ? 1 : ease(open, 0.21, 0.46)
     u.letters.value = contact ? 0 : ease(intro, 0.49, 0.77) * (1 - ease(open, 0, 0.2))
-    u.alpha.value = contact ? (s === 16 ? ease(p, 0.52, 0.9) : 1) : 1 - ease(d, 0.13, 0.46)
-    const id = [w, m, intro, open, d, level, contact].join('/')
+    u.alpha.value = contact ? (s === 16 ? ease(p, 0.39, 0.8) : 1) : 1 - ease(d, 0.13, 0.46)
+    const gather = s === 16 ? 1 - ease(p, 0.39, 0.87) : 0
+    const id = [w, m, intro, open, d, level, contact, gather].join('/')
     if (last === id) return
     last = id
     const size = Math.min(width * 0.85, 2.6)
@@ -176,15 +177,16 @@ export function sculpture() {
       const a = (-i / anchors.length) * tau + Math.PI * 1.24
       const rx = 0.464 * Math.cos(a),
         ry = (m ? 0.174 : 0.181) * Math.sin(a) + rx * (m ? 0.23 : 0.395)
-      const xx = mix(x, rx, ring),
-        yy = mix(y, ry, ring)
+      const xx = mix(x, rx, ring) * (1 + gather * 0.49),
+        yy = mix(y, ry, ring) + gather * 0.083 * Math.cos(a * 3)
       return new T.Vector3(
         (xx * scale - key(open, 0, -0.035, 0.012, 0.015, 0, 0)) * width * ease(intro, 0, 0.24),
         (mix(Math.sin(i * 0.45) * 0.035, yy, form) * scale * (m ? mix(1.86, 1.45, ring) : 2.03) +
           (m && !contact ? 0.035 * (1 - ring) : 0) -
           ease(open, 0.52, 1) * (m ? 0.46 : 0.303) -
           (contact ? 0 : d * 1.9)) *
-          (contact ? (m ? 0.45 : 0.68) : 1),
+          (contact ? (m ? 0.414 : 0.69) : 1) +
+          (contact ? (m ? -0.045 : 0.132) : 0),
         z * form,
       )
     })
@@ -222,7 +224,7 @@ export function sculpture() {
         ) *
         scale *
         (1 - ring * 0.21) *
-        (contact ? 0.8 : 1)
+        (contact ? 1.08 : 1)
       for (let j = 0; j <= radial; j++) {
         const k = i * (radial + 1) + j
         const v = new T.Vector3().fromBufferAttribute(attr, k).sub(center)
