@@ -43,8 +43,15 @@ export function create(c: Controls): Lab {
     reset() {
       clear()
       x0 = y0 = 0.5
-      paint(0.4, 0.6, 24, -35)
-      paint(0.6, 0.4, -24, 35)
+      for (let i = 0; i < 18; i++) {
+        const a = i * 0.53
+        paint(
+          0.18 + i * 0.037,
+          0.52 + 0.148 * Math.sin(a),
+          42 * Math.cos(a * 2),
+          38 * Math.sin(a * 1.6),
+        )
+      }
     },
     act(drag) {
       if (c.mode) {
@@ -89,8 +96,9 @@ export function create(c: Controls): Lab {
     },
     draw() {
       for (let k = 0; k < len; k++) {
-        const f = d[k] ** 0.55
-        image.data.set([f * f * 228, 210 * f, 255 * Math.sqrt(f), 255], 4 * k)
+        const shear = Math.hypot(u[k] - (u[k - 1] || 0), v[k] - (v[k - n] || 0))
+        const f = d[k] ** 0.59 * (0.74 + 0.29 * Math.sin(17 * d[k] + 0.27 * shear) + 0.072 * shear)
+        image.data.set([f * f * 215, 228 * f, 243 * Math.sqrt(f), 255], 4 * k)
       }
       g.putImageData(image, 0, 0)
       c.ctx.drawImage(surface, 0, 0, c.canvas.width, c.canvas.height)

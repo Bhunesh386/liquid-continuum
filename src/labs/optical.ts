@@ -1,3 +1,4 @@
+import { silver } from '../render/silver'
 import * as T from 'three'
 import { random } from '../timeline'
 import type { Controls, Lab } from './catalog'
@@ -53,7 +54,7 @@ export function create(c: Controls, index: number, gpu?: T.WebGLRenderer): Lab {
   const mat = new T.ShaderMaterial({
     uniforms,
     side: T.DoubleSide,
-    vertexShader: `uniform vec2 cursor,center;uniform float power,time,wave;varying vec3 pos;
+    vertexShader: `uniform vec2 cursor,center;uniform float power,time,wave;varying vec3 pos,N;varying vec2 v;
  void main(){vec3 p=position;
  ${
    index === 0
@@ -65,16 +66,32 @@ export function create(c: Controls, index: number, gpu?: T.WebGLRenderer): Lab {
        ? `p.z=power*(.32*sin(p.x*4.+time)+.26*cos(p.y*5.+time+p.x*.71));`
        : ''
  }
- pos=(modelViewMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*vec4(pos,1.);}`,
-    fragmentShader: `varying vec3 pos;uniform vec2 cursor;uniform float light,mode;
- void main(){vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
- vec3 r=reflect(normalize(pos),n);
- float v=sin(6.*r.x+2.*r.y+sin(pos.x*2.))*.5+.5;
- vec3 tint=mode<.5?vec3(.08,.6,.97):mode<1.5?vec3(.85,.89,.94):vec3(.0,.21,1.);
- vec3 col=tint*(.1+.86*v*v)+.8*pow(abs(r.y),6.);
- col+=light*pow(max(0.,dot(r,normalize(vec3(cursor-pos.xy,2.)))),12.);
- col+=pow(.5+.5*sin(r.z*24.+r.y*3.),18.)*.8;
- gl_FragColor=vec4(col,1.);}`,
+ v=uv;N=normalMatrix*normal;pos=(modelViewMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*vec4(pos,1.);}`,
+    fragmentShader: `varying vec3 pos,N;varying vec2 v;uniform vec2 cursor;uniform float light,mode;
+ uniform float time,power;
+ ${silver}
+ void main(){
+ vec3 n=normalize(N);
+ if(!gl_FrontFacing)n=-n;
+ ${
+   index === 6
+     ? `
+   float shift=.137*power*(sin(v.x*6.8+time)+.68*cos(v.x*9.4-time+v.y*3.));
+   float f=(v.y+shift)*39.;
+   float line=1.-smoothstep(.039,.07+fwidth(f),abs(fract(f)-.5));
+   float z=exp(-length(pos.xy-cursor)*.38)*light;
+   vec3 tint=mode<.5?vec3(.07,.61,.97):mode<1.5?vec3(.72,.86,.93):vec3(.003,.23,.98);
+   vec3 col=mix(tint,vec3(.89,1.,1.),.39*pow(.5+.5*sin(2.6*pos.x+shift*4.+time),3.));
+   gl_FragColor=vec4(col*line*(.42+z),1.);`
+     : `
+   vec3 base=vec3(.022,.086,.131);
+   vec3 col=silverGlass(n,base,pos.xy*.34,.93);
+   vec3 r=reflect(normalize(pos),n);
+   col+=light*pow(max(0.,dot(r,normalize(vec3(cursor-pos.xy,2.)))),18.);
+   gl_FragColor=vec4(col*1.17,.91);`
+ }
+ }`,
+    transparent: true,
   })
   const shape = new T.Mesh<T.BufferGeometry, T.Material>(new T.BufferGeometry(), mat)
   scene.add(shape)
@@ -99,21 +116,32 @@ export function create(c: Controls, index: number, gpu?: T.WebGLRenderer): Lab {
     if (last === id) return
     last = id
     shape.geometry.dispose()
-    if (index === 0)
-      shape.geometry = new T.TorusKnotGeometry(
-        1.39,
-        0.12 + v.Thickness * 0.004,
-        mobile ? 160 : 280,
-        mobile ? 12 : 24,
-        2,
-        3,
+    if (index === 0) {
+      const path = new T.CatmullRomCurve3(
+        Array.from({ length: 120 }, (_, i) => {
+          const t = (i * Math.PI) / 60
+          return new T.Vector3(
+            (mobile ? 1.9 : 2.81) * Math.sin(t),
+            1.13 * Math.sin(t * 2) + 0.54 * Math.sin(t),
+            0.61 * Math.cos(t),
+          )
+        }),
+        true,
       )
+      shape.geometry = new T.TubeGeometry(
+        path,
+        mobile ? 184 : 256,
+        0.123 + v.Thickness * 0.005,
+        mobile ? 20 : 36,
+        true,
+      )
+    }
     if (index === 3) {
-      const p = Math.round(v.Symmetry * 0.05) + 2,
+      const p = Math.round(v.Symmetry * 0.05) + 2.038,
         q = Math.round(v.Frequency * 0.09) + 1
       const path = new T.CatmullRomCurve3(
         Array.from({ length: 300 }, (_, i) => {
-          const t = (i * Math.PI) / 150,
+          const t = (i * Math.PI) / 15,
             d = 1.28 + 0.62 * Math.cos(q * t + c.seed)
           return new T.Vector3(
             Math.cos(t * p) * d,
@@ -123,19 +151,19 @@ export function create(c: Controls, index: number, gpu?: T.WebGLRenderer): Lab {
         }),
         true,
       )
-      shape.geometry = new T.TubeGeometry(path, mobile ? 448 : 720, 0.056, mobile ? 8 : 14, true)
+      shape.geometry = new T.TubeGeometry(path, mobile ? 1200 : 1980, 0.012, mobile ? 4 : 6, true)
     }
     if (index === 5) {
-      const plane = new T.PlaneGeometry(4.9, 4.9, n - 1, n - 1),
+      const plane = new T.PlaneGeometry(5.3, 5.3, n - 1, n - 1),
         colors = []
       heights = landscape(n, c.seed, v.Roughness)
       for (let j = 0; j < n * n; j++) {
-        const z = heights[j] * v.Elevation * 0.018 - 0.65,
+        const z = heights[j] * v.Elevation * 0.021 - 0.81,
           water = v.Water * 0.018 - 0.7
         plane.attributes.position.setZ(j, Math.max(z, water))
         colors.push(
           ...new T.Color(
-            z <= water ? 0x026f99 : z > 0.9 ? 0xf4ffff : z > 0.62 ? 0x9c997f : 0x619246,
+            z <= water ? 0x026f99 : z > 0.71 ? 0xf4ffff : z > 0.44 ? 0x9c997f : 0x6a862b,
           ).toArray(),
         )
       }
@@ -211,6 +239,7 @@ export function create(c: Controls, index: number, gpu?: T.WebGLRenderer): Lab {
       uniforms.power.value = (v.Distortion ?? 0) * 0.016 * (index === 0 ? bend : 1)
       uniforms.mode.value = c.mode
       uniforms.light.value = (v.Light ?? 60) * 0.028
+      shape.scale.setScalar(index === 3 ? 1.16 : 1)
       shape.rotation.set(
         index === 5 ? -0.91 : index === 3 ? 0.6 : 0,
         index === 0 ? time * 0.28 : 0,

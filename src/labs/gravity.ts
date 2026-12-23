@@ -49,16 +49,35 @@ export function create(c: Controls): Lab {
       kick(bodies, dt * 0.5)
     },
     draw() {
+      const sun = bodies[0]
+      g.save()
+      g.translate(sun.x * w, sun.y * h)
+      g.rotate(0.33)
+      for (let i = 0; i < 8; i++) {
+        g.beginPath()
+        g.ellipse(0, 0, w * (0.112 + i * 0.044), h * (0.086 + 0.031 * i), 0.03 * i, 0, 7)
+        g.strokeStyle = i % 3 ? '#78c9ff4d' : '#c9f6ffad'
+        g.stroke()
+      }
+      g.restore()
       for (const a of bodies) {
         g.beginPath()
         a.trail.forEach(([x, y]) => g.lineTo(x * w, y * h))
         g.strokeStyle = '#49b4ff'
         g.stroke()
         g.beginPath()
-        g.arc(a.x * w, a.y * h, 5 + 6 * Math.sqrt(a.m), 0, 7)
+        const x = a.x * w,
+          y = a.y * h,
+          r = a === sun ? 44 : 15
+        g.arc(x, y, r, 0, 7)
         g.shadowColor = '#72c7ff'
         g.shadowBlur = 16
-        g.fillStyle = '#effaff'
+        const gradient = g.createRadialGradient(x - r * 0.36, y - r * 0.41, 0, x, y, r)
+        gradient.addColorStop(0, '#ffffff')
+        gradient.addColorStop(0.46, a === sun ? '#ffeed8' : '#68b9de')
+        gradient.addColorStop(0.92, a === sun ? '#ffc889' : '#0c2536')
+        gradient.addColorStop(1, '#f5ffff')
+        g.fillStyle = gradient
         g.fill()
       }
     },

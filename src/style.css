@@ -1377,3 +1377,82 @@ footer b {
     margin-top: 2.6svh;
   }
 }
+#lab {
+  background-color: #010609;
+}
+.film.loaded #lab {
+  background-color: transparent;
+}
+#lab:before {
+  background-image: url(/fallbacks/lab0.webp);
+  background-repeat: no-repeat;
+  right: -6%;
+  width: 54%;
+  top: 5svh;
+  transform: rotate(-9deg);
+  mask-image: radial-gradient(ellipse, #000 41%, transparent 73%);
+}
+#lab h2 {
+  font-size: min(7.42vw, 12.5svh);
+  max-width: 7.8em;
+  line-height: 0.99;
+  letter-spacing: -0.018em;
+  text-shadow: 0 2px 9px black;
+}
+#gallery {
+  padding-top: 1vw;
+  gap: 4vw 2vw;
+  grid-template-columns: 1fr 1fr;
+}
+.exhibit:nth-child(n) {
+  padding: 0;
+  margin: 0;
+  transform: none;
+  position: relative;
+}
+.exhibit img {
+  object-fit: contain;
+  transition:
+    transform 0.6s cubic-bezier(0.23, 0.8, 0.26, 1),
+    filter 0.36s;
+}
+.exhibit:nth-child(8) img {
+  mask-image: radial-gradient(ellipse at 50% 65%, black 32%, transparent 73%);
+}
+.exhibit span {
+  padding-left: 6%;
+  font-weight: 500;
+  letter-spacing: 0.035em;
+}
+.exhibit:is(:hover, :focus-visible) img {
+  transform: translateY(-2%) scale(1.052);
+  filter: brightness(1.23);
+}
+.exhibit:nth-child(even) {
+  top: -4vw;
+}
+.exhibit:nth-child(2) {
+  top: -6vw;
+}
+#lab .liquid {
+  margin: 1.1em 0.4em;
+}
+@media (max-width: 700px) {
+  #lab h2 {
+    font-size: 13.1vw;
+    max-width: 6.4em;
+  }
+  #lab:before {
+    width: 58vw;
+    top: 27svh;
+    right: -7%;
+  }
+  #gallery {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+  .exhibit:nth-child(n) {
+    top: 0;
+  }
+}

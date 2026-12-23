@@ -12,6 +12,7 @@ function nameMap() {
   function sync() {
     canvas.width = innerWidth
     canvas.height = innerHeight
+    texture.needsUpdate = true
     if (document.documentElement.dataset.art || !document.fonts.check('100px Anton')) return
     document.querySelectorAll('h1 span').forEach((el) => {
       const box = el.getBoundingClientRect(),

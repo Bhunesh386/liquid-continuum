@@ -16,6 +16,8 @@
 
 - About through Contact. Shared whorl coordinates guide droplets into the ridges, then split into seven strands before returning to the studio loop. Checked desktop and mobile holds and intermediate frames. Rebuilt the fallback illustrations. The mobile capability preview now follows the selected entry.
 
+- Lab. Reworked all eight live drawings including an optical spline, layered stellar distribution, orbit lines, fine generative wire, sheared dye, alpine relief, line shader and Rapier boxes with matching colliders. Regenerated all eight previews in the browser. Glass and parametric mesh counts fit their separate Lab caps.
+
 ## V9.2 · historical baseline
 
 Branch feat/liquid-continuum. Current gate G4 FAIL for release. No deployment or merge. Last working build is the G4 commit containing this file, retrievable with `git log -1 --format=%H -- docs/STATE.md`. Previous runnable checkpoint 12e7e42. Final dist/index.html SHA-256 8a6f7a650503926ed61274db8d0b28167d38e31fb2260ade601963b731a10f84.

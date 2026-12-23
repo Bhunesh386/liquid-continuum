@@ -12,7 +12,7 @@ for (let i = 0; i < 8; i++) {
     .nth(i)
     .evaluate((b) => b.click())
   await p.waitForSelector('dialog canvas[data-ready]')
-  await p.waitForTimeout(950)
+  await p.waitForTimeout(i === 7 ? 325 : 950)
   await p.locator('#toggle').click()
   const png = await p.locator('dialog canvas').evaluate((c) => c.toDataURL().split(',')[1])
   fs.writeFileSync('.cache/lab.png', Buffer.from(png, 'base64'))

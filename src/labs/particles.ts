@@ -14,9 +14,9 @@ export function create(c: Controls): Lab {
       const r = random(142)
       for (let i = 0; i < a.length; i += 4) {
         const d = 0.48 * r() ** 0.7,
-          t = d * 11 + (i % 12) * 0.52 + r() * 0.45
-        a[i] = 0.5 + (d * Math.cos(t) * h) / w
-        a[i + 1] = 0.5 + d * Math.sin(t)
+          t = d * 12 + (i % 12) * 0.524 + (r() + r() - 1) * 0.82 + (r() < 0.24 ? r() * 5 : 0)
+        a[i] = 0.5 + (d * Math.cos(t) * w) / w
+        a[i + 1] = 0.5 + d * Math.sin(t) * 0.74 - d * 0.34 * Math.cos(t)
         a[i + 2] = a[i + 3] = 0
       }
     },
@@ -44,12 +44,25 @@ export function create(c: Controls): Lab {
       d.fill(0)
       for (let i = 0; i < a.length; i += 4) {
         const k = 4 * (Math.floor(a[i] * w) + w * Math.floor(a[i + 1] * h))
-        d[k] += 99
+        d[k] += 175
         d[k + 1] += 176
         d[k + 2] = 255
-        d[k + 3] += 199
+        d[k + 3] += 102 + (i % 37) * 5
       }
       g.putImageData(data, 0, 0)
+      g.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < a.length; i += 404) {
+        const x = a[i] * w,
+          y = a[i + 1] * h
+        g.fillStyle = '#bcecff'
+        g.fillRect(x, y, 2.1, 2.1)
+      }
+      const flare = g.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, h * 0.19)
+      flare.addColorStop(0, '#f0fdff')
+      flare.addColorStop(0.12, '#9ce2ff96')
+      flare.addColorStop(1, '#0064ba00')
+      g.fillStyle = flare
+      g.fillRect(0, 0, w, h)
     },
   }
 }
