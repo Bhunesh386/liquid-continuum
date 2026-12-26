@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- Checked 21 drive frames including both flanks and the single departure into the fissure. Production build and the 1,001-point forward/reverse camera test passed for wide and portrait. Added wheel steering, body pitch and roll, distance-indexed spray and an ice macro push. Next grow the network from the ice before moving through the glass portal.
+
 - Replaced the additive descent dissolve with staged cloud occlusion, then descended into the valley with lateral travel. Build and fourteen browser frames passed, showing storm, cover, canyon and rover in order. Next implement continuous vehicle tracking through the ice close-up, then neural growth.
 
 - Added a shared mesh and shader aperture, scroll-driven flyby, separate star, cloud and sphere motion, grazing scatter and a foreground cloud deck. Production build and twelve orbital frames inspected. Advanced the rim opening to reduce a white gap. Next cover the Earth to canyon handoff in moving cloud banks, then track the rover.

@@ -1,12 +1,12 @@
+import { route, odometer, tracking } from './tracking'
 import { travel as glide } from '../motion'
 import { relief } from '../render/relief'
 import { sky, ice } from './weather'
 import * as T from 'three'
-import { key, ease, random, type Pose } from '../timeline'
+import { ease, random, type Pose } from '../timeline'
 import { batch, crystal, environment, model, thread } from './common'
 const height = (x: number, z: number) =>
   0.065 * Math.sin(x * 0.6 + z * 0.91) + 0.044 * Math.cos(z * 1.5 + x)
-const route = (s: number) => new T.Vector3(1.7 * (1 - Math.cos(s / 17)), 0, -s)
 export async function canyon(signal: AbortSignal) {
   const [body, tire, prism, terrain] = await Promise.all([
     model('chassis', signal),
@@ -55,9 +55,11 @@ export async function canyon(signal: AbortSignal) {
       #include <opaque_fragment>`,
       )
   }
+  const suspension = new T.Group()
+  rover.add(suspension)
   const hull = new T.Mesh(body, paint)
   hull.position.y = 1.04
-  rover.add(hull)
+  suspension.add(hull)
   const wheels = new T.InstancedMesh(tire, paint, 6)
   wheels.frustumCulled = false
   rover.add(wheels)
@@ -65,7 +67,7 @@ export async function canyon(signal: AbortSignal) {
   const tread = batch(rover, new T.BoxGeometry(0.61, 0.09, 0.13), 96, () => 0x132431)
   tread.frustumCulled = false
   batch(
-    rover,
+    suspension,
     new T.BoxGeometry(0.35, 0.12, 0.06),
     4,
     (o, i) => {
@@ -74,7 +76,7 @@ export async function canyon(signal: AbortSignal) {
     },
     new T.MeshBasicMaterial(),
   )
-  batch(rover, new T.BoxGeometry(), 8, (o, i) => {
+  batch(suspension, new T.BoxGeometry(), 8, (o, i) => {
     if (i < 6) {
       o.position.set((i % 2 ? 1 : -1) * 1.03, 0.95, 1.36 * (Math.floor(i / 2) - 1))
       o.scale.set(0.32, 0.25, 0.95)
@@ -111,14 +113,14 @@ export async function canyon(signal: AbortSignal) {
     for (const z of [-0.85, -0.57, -0.29, -0.01, 0.27])
       trim.push([0, 2.426, z, 1.48, 0.04, 0.062, alloy])
   }
-  batch(rover, new T.BoxGeometry(), trim.length, (o, i) => {
+  batch(suspension, new T.BoxGeometry(), trim.length, (o, i) => {
     const [x, y, z, w, h, d, color] = trim[i]
     o.position.set(x, y, z)
     o.scale.set(w, h, d)
     return color
   })
   const beams = batch(
-    rover,
+    suspension,
     new T.PlaneGeometry(1.46, 1.46),
     2,
     (o, i) => {
@@ -180,20 +182,21 @@ export async function canyon(signal: AbortSignal) {
   jewel.scale.setScalar(2.16)
   mesh.add(jewel)
   const fissure = new T.ShaderMaterial({
-    uniforms: { stone: { value: terrain } },
+    uniforms: { signal: { value: 0 }, stone: { value: terrain } },
     vertexShader: `varying vec3 v;varying vec3 N;
     void main(){vec4 q=vec4(position,1.);
     #ifdef USE_INSTANCING
     q=instanceMatrix*q;
     #endif
     v=q.xyz; N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*q;}`,
-    fragmentShader: `uniform sampler2D stone;varying vec3 v;varying vec3 N;void main(){
+    fragmentShader: `uniform sampler2D stone;uniform float signal;varying vec3 v;varying vec3 N;void main(){
  vec2 p=vec2(v.z+v.x*.3,v.y)*2.;
  float flake=texture2D(stone,p*.28).r; p+=flake*.071;float veins=0.;
  for(int i=0;i<4;i++){p=mat2(1.36,1.1,-1.1,1.36)*p;
  float d=abs(sin(p.y*.91+p.x*.7+.12*sin(7.*p.x)+.032*sin(18.*p.y)));
  veins+=.017/(.017+d);}
- gl_FragColor=vec4(mix(vec3(.01,.23,.36),vec3(.56,1.,1.),veins*.89+.53*flake+.18*N.x+.11*sin(p.x)),1.);}`,
+ float current=exp(-abs(v.y-1.1-3.1*signal)*5.)*signal;
+ gl_FragColor=vec4(vec3(.15,.8,1.)*veins*current*4.+mix(vec3(.01,.23,.36),vec3(.56,1.,1.),veins*.89+.53*flake+.18*N.x+.11*sin(p.x)),1.);}`,
   })
   gems.material.dispose()
   gems.material = fissure
@@ -245,31 +248,66 @@ export async function canyon(signal: AbortSignal) {
     }),
   )
   mesh.add(snow)
+  // Wheel spray is evaluated by distance, including its age and ballistic arc.
+  const powder = new T.Points(
+    flakes,
+    new T.ShaderMaterial({
+      uniforms: { distance: { value: 0 }, strength: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `uniform float distance,strength;varying float fade;
+      void main(){
+        float u=fract(position.x+distance*.184);
+        float side=sign(position.z);
+        vec3 p=vec3(side*(1.2+u*(.7+.064*position.y)),.18+(1.-u)*u*(2.+.14*position.x),1.64+u*5.4);
+        vec4 eye=modelViewMatrix*vec4(p,1.);
+        fade=strength*(1.-u)*.67;
+        gl_PointSize=clamp((28.+position.y*1.9)/max(.1,-eye.z),1.,25.);
+        gl_Position=projectionMatrix*eye;
+      }`,
+      fragmentShader: `varying float fade;void main(){gl_FragColor=vec4(.87,.967,1.,fade*(1.-smoothstep(.1,.5,length(gl_PointCoord-.5))));}`,
+    }),
+  )
+  powder.frustumCulled = false
+  rover.add(powder)
+  const wheel = new T.Object3D()
+  const pads = Array.from({ length: 16 }, (_, i) =>
+    new T.Matrix4()
+      .makeRotationX((Math.PI * i) / 8)
+      .multiply(new T.Matrix4().makeTranslation(0, 0.58, 0)),
+  )
+  const block = new T.Matrix4()
   function apply({ s, p }: Pose, w: number, m: boolean, time: number, level: number) {
     const enter = s === 3 ? 1 - glide(p, 0.39, 1, 0.28) : 0
     const t = s < 5 ? 0 : s === 5 ? p : 1
     ribbon.visible = t < 0.19 && !m && enter < 0.9
     ribbon.scale.setScalar((1 - ease(t, 0, 0.19)) * (1 - ease(enter, 0.1, 0.9)))
-    const distance = key(t, 0, 5, 13, 21, 29, 39)
+    const distance = odometer(t)
+    const macro = s === 6 ? glide(p, 0, 0.595, 0.14) : 0
+    fissure.uniforms.signal.value = macro
+    powder.visible = t > 0 && t < 1
+    powder.material.uniforms.distance.value = distance
+    powder.material.uniforms.strength.value = glide(t, 0, 0.14) * (1 - glide(t, 0.79, 1))
     const car = route(distance)
     rover.position.copy(car)
     rover.rotation.y = -0.1 * Math.sin(distance / 17)
-    hull.position.y = 1.04 + height(car.x, car.z) * 0.78
-    hull.rotation.x = (height(car.x, car.z + 1) - height(car.x, car.z - 1)) * -0.36
+    const pitch = (height(car.x, car.z - 1.36) - height(car.x, car.z + 1.36)) / 2.72
+    const roll = (height(car.x + 1.22, car.z) - height(car.x - 1.22, car.z)) / 2.44
+    suspension.position.y = height(car.x, car.z + 0.24) * 0.47 + 0.014 * Math.sin(distance * 3.4)
+    suspension.rotation.set(0.49 * pitch, 0, 0.46 * roll)
+    const steer = -0.016 * Math.cos(distance / 17)
+    // Second order arc-length correction for x'(d)=.1 sin(d/17).
+    const length = distance + 0.0025 * (distance - 8.5 * Math.sin((2 * distance) / 17))
     for (let i = 0; i < 6; i++) {
-      const wheel = new T.Object3D(),
-        x = i % 2 ? 1.22 : -1.22,
+      const x = i % 2 ? 1.22 : -1.22,
         z = (Math.floor(i / 2) - 1) * 1.36
-      wheel.position.set(x, height(car.x + x, car.z + z) + 0.605, z)
-      wheel.rotation.x = -distance / 0.605
+      const foot = new T.Vector3(x, 0, z).applyQuaternion(rover.quaternion).add(car)
+      wheel.position.set(x, height(foot.x, foot.z) + 0.605, z)
+      wheel.rotation.set(-(length + x * rover.rotation.y) / 0.605, i < 2 ? steer : 0, 0, 'YXZ')
       wheel.updateMatrix()
       wheels.setMatrixAt(i, wheel.matrix)
       for (let j = 0; j < 16; j++) {
-        const angle = (Math.PI * j) / 8
-        const block = new T.Matrix4()
-          .makeRotationX(angle)
-          .multiply(new T.Matrix4().makeTranslation(0, 0.58, 0))
-        tread.setMatrixAt(i * 16 + j, block.premultiply(wheel.matrix))
+        tread.setMatrixAt(i * 16 + j, block.multiplyMatrices(wheel.matrix, pads[j]))
       }
     }
     wheels.instanceMatrix.needsUpdate = true
@@ -278,43 +316,8 @@ export async function canyon(signal: AbortSignal) {
     snow.position.set(car.x, 3, car.z)
     snow.material.uniforms.age.value = time
     flakes.setDrawRange(0, level ? (m ? 680 : 900) : 450)
-    const phi = key(t, 2.75, 0.74, 0.22, -1.36, -0.21, 0.22)
-    const r =
-      key(t, m ? 13.4 : 16.5, m ? 11.8 : 8, m ? 9.35 : 6.35, m ? 9.28 : 6.35, 7, 6) + enter * 9
-    const target = car.clone().add(new T.Vector3(0, 3.08 - ease(t, 0, 0.21) * 1.83 + enter * 2, 0))
-    const peel = ease(t, 0.699, 1)
-    target.lerp(new T.Vector3(6.4, 2.6, -32), peel)
-    camera.position
-      .copy(car)
-      .add(
-        new T.Vector3(
-          Math.sin(phi) * r,
-          key(t, 2.76, 2.34, 1.16, 1.29, 2.35, 3) + enter * 23,
-          Math.cos(phi) * r,
-        ),
-      )
-    camera.position.lerp(new T.Vector3(4.2, 2.75, -31.03), peel)
-    // Track aft until the rover has cleared the near side of the fissure.
-    const lift = 4 * peel * (1 - peel)
-    camera.position.y += 1.25 * lift
-    camera.position.z += 2.2 * lift
-    camera.position.x -= enter * (m ? 6 : 9)
-    camera.position.z += enter * 14
-    target.z += enter * 3
-    camera.aspect = w
-    camera.fov = (m ? 56 + 5 * ease(t, 0.08, 0.4) * (1 - peel) : 45) - peel * 9
-    camera.lookAt(target)
-    camera.rotateZ(-0.118 * enter)
-    camera.setViewOffset(
-      1000,
-      1000,
-      (m ? 0 : 238) * (1 - ease(t, 0, 0.2)),
-      m ? 176 * (1 - ease(t, 0, 0.2)) : 0,
-      1000,
-      1000,
-    )
-    camera.aspect = w
-    camera.updateProjectionMatrix()
+    if (powder.visible) flakes.setDrawRange(0, m ? 480 : 900)
+    tracking(camera, w, m, car, t, enter, macro)
   }
   return {
     ...scene,
