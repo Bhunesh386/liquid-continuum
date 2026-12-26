@@ -18,6 +18,7 @@ export function crossing() {
     progress: { value: 0 },
     sceneId: { value: 0 },
     aspect: { value: 1 },
+    lens: { value: 0 },
     focus: { value: new T.Vector2() },
   }
   const surface = new T.Mesh(
@@ -31,7 +32,7 @@ export function crossing() {
       fragmentShader: `
     varying vec2 v;
     uniform sampler2D destination;
-    uniform float progress,sceneId,aspect;
+    uniform float progress,sceneId,aspect,lens;
     uniform vec2 focus;
     float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float cloud(vec2 p){
@@ -45,7 +46,7 @@ export function crossing() {
       float d=length(xy),mask=t;
       vec3 glint=vec3(0.);
       if(sceneId==8.){
-        float radius=.01+t*(length(vec2(aspect,1.))*.636+.05);
+        float radius=lens*smoothstep(0.,.125,t)+t*t*t*length(vec2(aspect,1.))*.51+.0001;
         float edge=d-radius;
         float rim=exp(-abs(edge)*63.);
         float bend=clamp(d/radius,0.,1.);
@@ -58,9 +59,11 @@ export function crossing() {
         float grain=cloud(p)*.52+cloud(p*3.)*.29+cloud(p*9.)*.14+cloud(p*23.)*.05;
         float cut=t+(grain-.5)*envelope;
         if(sceneId==6.){
-          float vein=abs(sin(xy.x*11.+xy.y*7.+grain*2.6));
-          cut+=envelope*(.22-.26*d-.14*vein);
-          glint=vec3(.02,.31,.41)*exp(-vein*19.)*envelope;
+          vec2 ray=(v-.5)*vec2(aspect,1.);
+          float vein=abs(sin(atan(ray.y,ray.x)*4.5+grain*3.1+length(ray)*2.));
+          cut+=envelope*(.4-.52*length(ray)-.21*vein);
+          glint=vec3(.09,.56,.7)*exp(-vein*19.)*envelope;
+          uv+=ray*envelope*.117*grain;
         }
         mask=smoothstep(.04,.97,cut);
         if(sceneId==3.){
@@ -87,6 +90,10 @@ export function crossing() {
   surface.frustumCulled = false
   return {
     surface,
+    track(center: T.Vector3) {
+      uniforms.focus.value.set(center.x, center.y)
+      uniforms.lens.value = center.z
+    },
     configure(texture: T.Texture, s: number, p: number, w: number) {
       uniforms.sceneId.value = s
       uniforms.aspect.value = w

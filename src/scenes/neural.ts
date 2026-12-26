@@ -1,6 +1,8 @@
+import { travel } from '../motion'
+import { rail, frameShot } from '../render/camera'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { ease, key, random, type Pose } from '../timeline'
+import { random, type Pose } from '../timeline'
 import { batch, environment, crystal } from './common'
 
 export async function neural() {
@@ -33,8 +35,11 @@ export async function neural() {
     const curve = new T.CatmullRomCurve3([start, mid, end])
     const tube = new T.TubeGeometry(curve, depth > 1 ? 6 : 3, radius, 4)
     const attr = tube.attributes.position
+    const order = new Float32Array(attr.count)
+    tube.setAttribute('order', new T.BufferAttribute(order, 1))
     for (let i = 0; i < attr.count; i++) {
       const t = tube.attributes.uv.getX(i)
+      order[i] = 4 - depth + t
       const v = new T.Vector3().fromBufferAttribute(attr, i).lerp(curve.getPointAt(t), t * 0.64)
       attr.setXYZ(i, v.x, v.y, v.z)
     }
@@ -56,24 +61,24 @@ export async function neural() {
       twigs.push(tip, end)
     }
   }
-  grove.add(
-    new T.LineSegments(
-      new T.BufferGeometry().setFromPoints(twigs),
-      new T.LineBasicMaterial({ color: 0x9bdaff, transparent: true, opacity: 0.42 }),
-    ),
-  )
-  const mat = crystal()
+  const tips = new T.LineBasicMaterial({ color: 0xc0eeff, transparent: true })
+  grove.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(twigs), tips))
+  const mat = crystal(),
+    growth = { value: 0 }
   const branches = new T.Mesh(
     mergeGeometries(wires),
     new T.ShaderMaterial({
-      uniforms: { phase: mat.uniforms.phase },
-      vertexShader: `varying vec3 N,P;void main(){N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 N,P;uniform float phase;
+      uniforms: { growth, phase: mat.uniforms.phase },
+      vertexShader: `attribute float order;varying float arrival;varying vec3 N,P;void main(){arrival=order;N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying float arrival; varying vec3 N,P;uniform float phase,growth;
     void main(){
-      float light=pow(max(0.,cos(length(P)*4.-phase)),22.);
+      if(growth<arrival)discard;
+      float light=pow(max(0.,cos(arrival*2.8-phase)),16.)+exp(-abs(growth-arrival)*8.);
+      float frost=1.-smoothstep(.0,1.3,growth-arrival);
       float glint=pow(abs(normalize(N).y),3.);
       vec3 c=mix(vec3(.088,.34,.52),vec3(.87,.988,1.),glint);
-      c+=vec3(.135,.59,.98)*light;
+      c=mix(c,vec3(.38,.84,.98),frost)+vec3(.39,.81,1.)*light;
+      c+=vec3(.29,.47,.61)*pow(1.-abs(normalize(N).z),3.);
       gl_FragColor=vec4(c*(1.-smoothstep(.96,3.4,abs(P.z))*.75),1.);
     }`,
     }),
@@ -81,7 +86,7 @@ export async function neural() {
   wires.forEach((g) => g.dispose())
   grove.add(branches)
   const beads = nodes.filter((_, i) => weights[i] >= 2)
-  batch(
+  const spheres = batch(
     grove,
     new T.SphereGeometry(0.065, 7, 4),
     beads.length,
@@ -92,16 +97,23 @@ export async function neural() {
     },
     mat,
   )
+  const base = Array.from({ length: spheres.count }, (_, i) => {
+    const matrix = new T.Matrix4()
+    spheres.getMatrixAt(i, matrix)
+    return matrix
+  })
+  const ranks = weights.filter((v) => v >= 2)
   const sparks = new T.BufferGeometry().setFromPoints(nodes)
   sparks.setAttribute('weight', new T.Float32BufferAttribute(weights, 1))
   const pointMaterial = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
-    uniforms: { phase: mat.uniforms.phase, resolution: { value: 1 } },
-    vertexShader: `attribute float weight;uniform float phase,resolution;varying float intensity;
+    uniforms: { growth, phase: mat.uniforms.phase, resolution: { value: 1 } },
+    vertexShader: `attribute float weight;uniform float phase,resolution,growth;varying float intensity;
     void main(){vec4 p=modelViewMatrix*vec4(position,1.);
-      intensity=.45+.55*pow(max(0.,cos(length(position)*4.-phase)),6.);
+      float order=5.-weight;
+      intensity=smoothstep(order-.17,order+.21,growth)*(.45+.55*pow(max(0.,cos(order*2.8-phase)),6.));
       gl_Position=projectionMatrix*p;
       gl_PointSize=clamp(resolution*(.092+weight*weight*.04)*(intensity+.5)/-p.z,3.,112.);
     }`,
@@ -149,21 +161,64 @@ export async function neural() {
   portal.position.copy(origin)
   portal.position.z = 0.69
   mesh.add(portal)
+  const tracks = [false, true].map((m) => {
+    const home: [number, number, number] = m ? [1.24, -1.74, 9.7] : [0, 0, 7]
+    return {
+      emerge: rail([1.91, 0.46, 1.33], [1.22, 0.73, 2.14], [0.56, 0.91, 3.84], home),
+      approach: rail(
+        home,
+        [m ? 1.55 : 0.48, m ? -0.55 : 0.16, m ? 7 : 5.6],
+        [1.73, 0.86, 3.75],
+        [1.52, 0.59, 2.05],
+      ),
+    }
+  })
+  let previous = -1
+  const axis = new T.Vector3(),
+    transform = new T.Matrix4()
+  const focus = new T.Vector3()
   function apply({ s, p }: Pose, w: number, m: boolean, time: number) {
     const opening = s === 8 ? p : 0,
-      ice = s === 6 ? 1 - ease(p, 0.24, 0.98) : 0
-    const pull = key(opening, 0, 0.36, 0.89, 1, 1, 1)
-    camera.position.set(m ? 1.24 : 0, m ? -1.74 : 0, m ? 9.7 : 7)
-    camera.position.lerp(new T.Vector3(origin.x, origin.y, 1.45), pull)
-    camera.position.z -= ice * 3.4
-    camera.aspect = w
-    camera.fov = m ? 54 : 45
-    camera.updateProjectionMatrix()
-    portal.scale.setScalar(0.113 + ease(opening, 0.035, 0.52) * 0.73)
-    grove.scale.setScalar(1 - ice * 0.62)
-    grove.rotation.z = 0.35 * ice - 0.14 * pull
-    mat.uniforms.phase.value = time * 2.7 + pull * 12
+      thaw = s === 6 ? p : 1
+    const pull = travel(opening, 0, 0.674, 0.13),
+      reveal = travel(thaw, 0.263, 1, -0.12)
+    const rig = tracks[+m],
+      eye = s === 6 ? rig.emerge(reveal) : rig.approach(pull)
+    const look = travel(opening, 0, 0.53, 0.38) + 1 - travel(thaw, 0.35, 1)
+    focus.set(m ? 1.24 : 0, m ? -1.74 : 0, 0).lerp(origin, look)
+    frameShot(
+      camera,
+      w,
+      eye,
+      focus,
+      (m ? 54 : 45) + 4 * (1 - reveal) - 3 * pull,
+      0.118 * (1 - reveal) - 0.077 * Math.sin(pull * Math.PI),
+    )
+    growth.value = 0.27 + 6.32 * travel(thaw, 0.27, 0.798, 0.18)
+    if (previous !== growth.value) {
+      previous = growth.value
+      base.forEach((matrix, i) => {
+        const amount = travel(growth.value, 4.88 - ranks[i], 5.42 - ranks[i])
+        spheres.setMatrixAt(i, transform.copy(matrix).scale(axis.setScalar(amount)))
+      })
+      spheres.instanceMatrix.needsUpdate = true
+    }
+    tips.opacity = 0.54 * travel(thaw, 0.583, 0.81)
+    portal.scale.setScalar(0.113 + travel(opening, 0.052, 0.55) * 0.73)
+    grove.rotation.z = 0.31 * (1 - reveal) - 0.127 * pull + 0.021 * Math.sin(time * 0.47)
+    grove.rotation.y = -0.29 * (1 - reveal) + 0.173 * pull
+    mat.uniforms.phase.value = time * 2.7 + pull * 12 - 14 * (1 - reveal)
+    mat.uniforms.fade.value = travel(thaw, 0.42, 0.79)
     pointMaterial.uniforms.resolution.value = innerHeight
   }
-  return { ...scene, apply }
+  function lens() {
+    const point = portal.position.clone().project(camera)
+    return new T.Vector3(
+      0.5 + 0.5 * point.x,
+      0.5 + 0.5 * point.y,
+      (portal.scale.x * 0.5 * camera.projectionMatrix.elements[5]) /
+        portal.position.distanceTo(camera.position),
+    )
+  }
+  return { ...scene, apply, lens }
 }

@@ -8,6 +8,7 @@ export interface Pack {
   dispose(): void
   mesh: T.Object3D
   camera?: T.Camera
+  lens?(): T.Vector3
 }
 const factories: Record<string, (signal: AbortSignal) => Promise<Pack>> = {
   signature: () => import('../scenes/signature').then((m) => m.signature()),
@@ -175,8 +176,10 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       renderer.clear()
     }
     if (pack) draw(pack)
-    if (composite) renderer.render(blend.surface, camera)
-    else if (other) draw(other)
+    if (composite) {
+      if (pack?.lens) blend.track(pack.lens())
+      renderer.render(blend.surface, camera)
+    } else if (other) draw(other)
     const lens = composite
       ? null
       : captureTransmission(
