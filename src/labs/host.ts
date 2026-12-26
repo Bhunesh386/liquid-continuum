@@ -31,6 +31,9 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     y: 0.5,
     down: false,
   }
+  let ring = 1,
+    tapX = 0,
+    tapY = 0
   let lab: Lab | undefined,
     live = true,
     acc = 0,
@@ -53,6 +56,11 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
       c.x = (c.x + 0.23) % 1
       c.y = (c.y + 0.27) % 1
     }
+    if (!drag && !paused) {
+      ring = 0
+      tapX = c.x
+      tapY = c.y
+    }
     lab.act(drag)
     dirty = true
   }
@@ -73,6 +81,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
   }
   button('reset').onclick = () => {
     c.x = c.y = 0.5
+    ring = 1
     c.seed = 17
     c.down = false
     setMode(0)
@@ -172,6 +181,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
       if (!paused) {
         acc = Math.min(0.05, acc + dt)
         while (acc >= 1 / 60) {
+          ring = Math.min(1, ring + 1 / 32)
           lab.step(1 / 60)
           acc -= 1 / 60
           dirty = true
@@ -183,6 +193,19 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
       ctx.save()
       lab.draw()
       ctx.restore()
+      if (ring < 1 && !paused) {
+        ctx.beginPath()
+        ctx.arc(
+          tapX * canvas.width,
+          tapY * canvas.height,
+          11 + 74 * (1 - (1 - ring) ** 3),
+          0,
+          Math.PI * 2,
+        )
+        ctx.strokeStyle = `rgba(162,230,255,${(1 - ring) ** 2})`
+        ctx.lineWidth = 1.6
+        ctx.stroke()
+      }
       if (document.activeElement === canvas) {
         ctx.beginPath()
         ctx.arc(c.x * canvas.width, c.y * canvas.height, 11, 0, 7)

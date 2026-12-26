@@ -81,6 +81,7 @@ export function sculpture() {
     ink: { value: type.texture },
     size: { value: new T.Vector2() },
     touch: { value: new T.Vector4() },
+    origin: { value: new T.Vector2() },
     wave: { value: 0 },
     stretch: { value: 0 },
     letters: { value: 1 },
@@ -93,18 +94,19 @@ export function sculpture() {
     transparent: true,
     vertexShader: `
  varying float thickness;varying vec3 world;varying vec3 norm;varying vec2 coord;
- attribute float radius; uniform vec2 size;uniform vec4 touch;uniform float wave,stretch,clock;
+ attribute float radius; uniform vec2 size,origin;uniform vec4 touch;uniform float wave,stretch,clock;
  void main(){
  vec3 v=(modelMatrix*vec4(position,1.)).xyz;
  vec2 delta=touch.xy-v.xy;
  float r=length(delta), reach=size.x*.115;
  float hover=1.-smoothstep(0.,reach,r);
  v.xy+=delta*hover*.78*touch.z;
+ vec2 ripple=origin-v.xy;r=length(ripple);
  float pulse=exp(-pow(abs(r-wave*.84)*13.,2.))*(1.-smoothstep(.05,.68,wave));
- v.xy+=delta/(r+.01)*sin(r*51.-wave*40.)*pulse*.021;
+ v.xy+=ripple/(r+.01)*sin(r*51.-wave*40.)*pulse*.021;
  v+=normal*radius*(.029*sin(18.84956*uv.x-clock*1.13)+.023*sin(31.416*uv.x+clock*.81));
  v.y+=stretch*.7*v.x/size.x+.003*sin(v.x*5.+clock);
- thickness=radius;world=v;coord=uv;norm=normalMatrix*normal+vec3(delta*hover*touch.z*.82+delta*pulse*.45,0.);gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+ thickness=radius;world=v;coord=uv;norm=normalMatrix*normal+vec3(delta*hover*touch.z*.82+ripple*pulse*.45,0.);gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
  }`,
     fragmentShader: `
  varying float thickness;varying vec3 world;varying vec2 coord;varying vec3 norm;
@@ -188,6 +190,7 @@ export function sculpture() {
     const width = w * 2
     u.size.value.set(width, 2)
     u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, 0)
+    u.origin.value.set((input.rippleX - 0.5) * width, (input.rippleY - 0.5) * 2)
     u.wave.value = input.age
     u.stretch.value = input.speed
     u.clock.value = time

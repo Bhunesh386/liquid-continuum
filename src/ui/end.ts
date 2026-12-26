@@ -55,6 +55,7 @@ export function capabilities() {
   const list = document.querySelector('#skills')!,
     preview = document.querySelector<HTMLElement>('#preview')!
   function select(button: HTMLButtonElement, i: number) {
+    if (button.getAttribute('aria-pressed') === 'true') return
     const [, line, img, caption] = data[i]
     list
       .querySelectorAll('button')
@@ -62,9 +63,15 @@ export function capabilities() {
     preview.innerHTML = `<img src="/fallbacks/${img}.webp" alt=""><figcaption>${caption}</figcaption><p>${line}</p>`
     if (
       !matchMedia('(prefers-reduced-motion:reduce)').matches &&
-      !document.documentElement.classList.contains('paused')
+      document.documentElement.classList.contains('film')
     )
-      preview.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 250 })
+      preview.querySelector('img')!.animate(
+        [
+          { clipPath: 'ellipse(9% 6% at 32% 52%)', scale: '1.18' },
+          { clipPath: 'ellipse(82% 75% at 50% 50%)', scale: '1' },
+        ],
+        { duration: 445, easing: 'cubic-bezier(.22,.63,.29,1)' },
+      )
   }
   data.forEach(([name, line], i) => {
     const b = document.createElement('button')

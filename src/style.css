@@ -1729,3 +1729,14 @@ dialog:not(.experiment) .controls button {
 .film.loaded #hero footer {
   opacity: var(--last, 1);
 }
+
+.film .exhibit img {
+  translate: 0 var(--drift, 0%);
+}
+.film .exhibit:is(:hover, :focus-visible) img {
+  transform: translate(var(--pull-x, 0%), var(--pull-y, -2%)) scale(1.06);
+}
+.film #skills button {
+  opacity: var(--row, 1);
+  translate: calc((var(--row, 1) - 1) * 6vw) 0;
+}

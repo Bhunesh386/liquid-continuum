@@ -45,6 +45,8 @@ const direct = () => paused || quality.value === 'Static' || failed
 const viewport = document.createElement('div')
 viewport.id = 'measure'
 document.body.append(viewport)
+const exhibits = Array.from(document.querySelectorAll<HTMLElement>('.exhibit'))
+const skills = Array.from(document.querySelectorAll<HTMLElement>('#skills button'))
 const presentation = new Presentation()
 const modal = overlays({
   gpu: () => gpu?.renderer,
@@ -141,6 +143,21 @@ function paint(y = presentation.reset(scrollY)) {
     el.style.opacity = String(opacity)
     el.inert = opacity < 0.65
     const progress = pos.s === stable[page] ? pos.p : pos.s > stable[page] ? 1 : 0
+    if (page === 5)
+      exhibits.forEach((card, i) => {
+        const stagger = ease(progress, Math.max(0, (i - 2) / 9), Math.min(1, (i + 3) / 9))
+        card.style.setProperty('--drift', (0.5 - stagger) * (i % 2 ? 6 : 3) + '%')
+      })
+    if (page === 7)
+      skills.forEach((item, i) => {
+        const reveal =
+          pos.s === 14
+            ? ease(pos.p, 0.69 + i * 0.021, 0.858 + i * 0.021)
+            : pos.s === 16
+              ? 1 - ease(pos.p, 0.012 * i, 0.166 + 0.012 * i)
+              : 1
+        item.style.setProperty('--row', String(reveal))
+      })
     el.style.transform =
       'translateY(' +
       (-progress * travel + (1 - opacity) * (pos.s > stable[page] ? -40 : 40)) +

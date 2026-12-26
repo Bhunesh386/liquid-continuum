@@ -241,8 +241,12 @@ export function create(c: Controls, index: number, gpu?: T.WebGLRenderer): Lab {
       uniforms.light.value = (v.Light ?? 60) * 0.028
       shape.scale.setScalar(index === 3 ? 1.16 : 1)
       shape.rotation.set(
-        index === 5 ? -0.91 : index === 3 ? 0.6 : 0,
-        index === 0 ? time * 0.28 : 0,
+        index === 5 ? -0.91 : index === 3 ? 0.6 + 0.14 * Math.sin(0.51 * time) : 0,
+        index === 0
+          ? 0.29 * Math.sin(time * 0.61)
+          : index === 5
+            ? 0.065 * Math.sin(time * 0.23)
+            : 0,
         (v.Rotation || 0) * 0.06283 + (index === 3 ? time * 0.21 : 0),
       )
       const old = gpu.getRenderTarget(),

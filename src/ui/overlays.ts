@@ -46,29 +46,55 @@ export function overlays(host: Host) {
     cleanup = () => {}
   const body = () => dialog.querySelector<HTMLElement>('.inside')!
   function transition(open: boolean, complete: () => void) {
-    gsap.killTweensOf(dialog)
+    gsap.killTweensOf([dialog, body()])
     if (host.reduce()) {
       complete()
       return
     }
     const a = opener.getBoundingClientRect(),
       b = dialog.getBoundingClientRect()
+    const sheet = innerWidth <= 700
     const blob = {
-      x: a.x + a.width / 2 - b.x - b.width / 2,
-      y: a.y + a.height / 2 - b.y - b.height / 2,
-      scale: 0.055,
-      borderRadius: '50%',
-      opacity: 0.12,
+      x: sheet ? 0 : a.x + a.width / 2 - b.x - b.width / 2,
+      y: sheet ? innerHeight * 0.91 : a.y + a.height / 2 - b.y - b.height / 2,
+      scaleX: sheet ? 0.91 : Math.min(0.31, a.width / b.width),
+      scaleY: sheet ? 0.59 : 0.085,
+      borderRadius: '48%',
+      opacity: 0.17,
     }
-    const full = { x: 0, y: 0, scale: 1, borderRadius: '32px', opacity: 1 }
+    const corners = sheet ? '26px' : '32px'
     try {
-      if (open) gsap.set(dialog, blob)
-      gsap.to(dialog, {
-        ...(open ? full : blob),
-        duration: open ? 0.85 : 0.6,
-        ease: open ? 'expo.out' : 'power3.in',
-        onComplete: complete,
-      })
+      const seconds = dialog.classList.contains('experiment') ? 0.62 : 0.85
+      if (open) {
+        gsap.set(dialog, blob)
+        gsap
+          .timeline({ onComplete: complete })
+          .to(dialog, { x: 0, y: 0, opacity: 1, duration: seconds * 0.86, ease: 'power3.inOut' }, 0)
+          .to(
+            dialog,
+            {
+              scaleX: 1,
+              borderRadius: corners,
+              duration: seconds * 0.82,
+              ease: 'power2.inOut',
+            },
+            0,
+          )
+          .to(
+            dialog,
+            { scaleY: 1, duration: seconds * 0.91, ease: 'back.out(1.08)' },
+            seconds * 0.09,
+          )
+          .fromTo(
+            body(),
+            { opacity: 0, y: 24 },
+            { opacity: 1, y: 0, duration: seconds * 0.44, ease: 'power2.out' },
+            seconds * 0.56,
+          )
+      } else {
+        gsap.to(body(), { opacity: 0, duration: 0.19 })
+        gsap.to(dialog, { ...blob, duration: 0.53, ease: 'power2.inOut', onComplete: complete })
+      }
     } catch {
       complete()
     }
@@ -108,7 +134,7 @@ export function overlays(host: Host) {
   }
   function interrupt() {
     if (!dialog.open) return
-    gsap.killTweensOf(dialog)
+    gsap.killTweensOf([dialog, body()])
     expanded = false
     if (!closing) cleanup()
     tick = () => {}
@@ -164,6 +190,14 @@ export function overlays(host: Host) {
     else if (op) m.slide = 1 - m.slide
     else return
     render()
+    if (!host.reduce())
+      body().animate(
+        [
+          { clipPath: 'inset(0 0 60% 0)', opacity: 0.46 },
+          { clipPath: 'inset(0)', opacity: 1 },
+        ],
+        { duration: 238, easing: 'ease-out' },
+      )
     body().scrollTop = 0
     if (op) dialog.querySelector<HTMLElement>('[data-op=' + op + ']')?.focus()
   }
@@ -216,6 +250,12 @@ export function overlays(host: Host) {
     const el = document.createElement('button')
     el.className = 'exhibit'
     el.innerHTML = `<img loading="lazy" src="/fallbacks/lab${i}.webp" alt=""><span>0${i + 1} — ${name} →</span>`
+    el.onpointermove = (e) => {
+      if (host.reduce() || e.pointerType !== 'mouse') return
+      const box = el.getBoundingClientRect()
+      el.style.setProperty('--pull-x', ((e.clientX - box.left) / box.width - 0.5) * 7 + '%')
+      el.style.setProperty('--pull-y', ((e.clientY - box.top) / box.height - 0.5) * 8 + '%')
+    }
     el.onclick = () => experiment(el, i)
     gallery.append(el)
   })

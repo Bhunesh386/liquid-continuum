@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- Built and tested the project cards, mobile Lab and capability flows (3/3). Captured 32 detail views. Added separate modal motion for touch, tab masks, preview attraction, bounded pointer lag, independent ripple origin and feedback on all eight experiments. Next implement the cancelable Contact return, then verify portrait sequences.
+
 - Production build, 36 browser frames and final typecheck passed. The droplet refracts the live particle field, staggered stars feed shared whorl coordinates, and seven strands converge onto the Contact spline. Delayed wrapping the far arc to reduce bunching. Next refine interaction motion for panels, experiments, capabilities and the return action, then check portrait continuity.
 
 - Checked the build and 20 portal and falls frames. Added moving canopy, mist, streaks and refractive ribbon highlights. Corrected streaked grass on near-horizontal slopes and rechecked types. Next sculpt the waterfall droplet and stagger the fingerprint, strand and closing loop transformations.

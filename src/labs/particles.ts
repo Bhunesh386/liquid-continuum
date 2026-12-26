@@ -17,7 +17,9 @@ export function create(c: Controls): Lab {
           t = d * 12 + (i % 12) * 0.524 + (r() + r() - 1) * 0.82 + (r() < 0.24 ? r() * 5 : 0)
         a[i] = 0.5 + (d * Math.cos(t) * w) / w
         a[i + 1] = 0.5 + d * Math.sin(t) * 0.74 - d * 0.34 * Math.cos(t)
-        a[i + 2] = a[i + 3] = 0
+        const orbit = 0.076 / (1 + 2 * d)
+        a[i + 2] = -orbit * d * Math.sin(t)
+        a[i + 3] = orbit * d * (0.74 * Math.cos(t) + 0.34 * Math.sin(t))
       }
     },
     act() {
