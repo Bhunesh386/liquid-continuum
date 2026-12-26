@@ -137,7 +137,7 @@ export async function orbit(signal: AbortSignal) {
       const horizon = travel(o, 0.575, 1, 0.08),
         reveal = travel(o, 0.15, 0.385)
       const radius =
-        Math.exp(arc.z) * (m ? 1.03 : 2.06) * (0.39 + 0.61 * reveal) + dive * (m ? 2.8 : 5.7)
+        Math.exp(arc.z) * (m ? 0.91 : 2.06) * (0.39 + 0.61 * reveal) + dive * (m ? 2.8 : 5.7)
       const rim = aperture(o, m)
       const x =
         w * (0.5 + 0.174 * (1 - reveal) + rim.x * (1 - horizon) + 0.33 * horizon + 0.35 * dive)

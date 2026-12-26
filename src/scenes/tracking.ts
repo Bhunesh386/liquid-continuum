@@ -14,13 +14,13 @@ const rigs = [false, true].map((m) => {
   const r = m ? 13.4 : 16.5
   return rail(
     [Math.sin(2.75) * r, 2.76, Math.cos(2.75) * r],
-    [7.45, 3.04, -7.5],
-    [7.94, 2.75, 0.3],
-    [5.8, 1.92, m ? 7.4 : 5.7],
-    [2.3, 1.34, m ? 9 : 6.6],
-    [-3.7, 1.02, m ? 8.2 : 5.9],
-    [m ? -8.5 : -6.8, 1.31, 2.4],
-    [m ? -8.8 : -6.9, 1.35, -0.28],
+    [m ? 8.04 : 7.45, 3.04, -7.5],
+    [m ? 9.21 : 7.94, 2.75, 0.3],
+    [5.8, 1.92, m ? 8.6 : 5.7],
+    [2.3, 1.34, m ? 9.97 : 6.6],
+    [-3.7, 1.02, m ? 9.16 : 5.9],
+    [m ? -9.36 : -6.8, 1.31, 2.4],
+    [m ? -9.78 : -6.9, 1.35, -0.28],
   )
 })
 // Arc across the wake, let the car pass, then pick up the right wall.
@@ -39,7 +39,7 @@ export function tracking(
   const eye = rigs[+m](sweep).add(car)
   const lock = travel(t, 0, 0.285, 0.21),
     lead = travel(t, 0.55, 0.94)
-  const focus = car.clone().add(new Vector3(0, 3.08 - lock * 1.83, -0.54 * lock))
+  const focus = car.clone().add(new Vector3(0, 3.08 - lock * 1.83, (m ? -0.09 : -0.54) * lock))
   eye.x -= enter * (m ? 6 : 9)
   eye.z += enter * (14 + Math.cos(2.75) * 9)
   eye.y += enter * 23
@@ -55,8 +55,10 @@ export function tracking(
     w,
     eye,
     focus,
-    (m ? 56 : 45) + (m ? 5 : 2) * lock * (1 - release) - 9 * release,
-    bank,
+    (m ? 56 : 45) +
+      (m ? (11 + clamp((0.46 - w) * 58, 0, 6)) * travel(t, 0, 0.205) : 2 * lock) * (1 - release) -
+      9 * release,
+    m ? 0.56 * bank : bank,
     m ? 0 : 0.238 * (1 - lock),
     m ? 0.176 * (1 - lock) : 0,
   )

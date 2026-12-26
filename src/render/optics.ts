@@ -67,7 +67,7 @@ export function closingCurve(w: number, m: boolean) {
   return new T.CatmullRomCurve3(
     anchors.map(
       ([x, y, z]) =>
-        new T.Vector3(x * 2 * w, y * 2.03 * (m ? 0.414 : 0.69) + (m ? -0.045 : 0.132), z),
+        new T.Vector3(x * 2 * w, y * 2.03 * (m ? 0.328 : 0.69) + (m ? -0.031 : 0.132), z),
     ),
     true,
   )
@@ -222,8 +222,8 @@ export function sculpture() {
           (m && !contact ? 0.035 * (1 - ring) : 0) +
           rim.y -
           (contact ? 0 : travel(d, 0, 0.58) * 1.25)) *
-          (contact ? (m ? 0.414 : 0.69) : 1) +
-        (contact ? (m ? -0.045 : 0.132) : 0)
+          (contact ? (m ? 0.328 : 0.69) : 1) +
+        (contact ? (m ? -0.031 : 0.132) : 0)
       const blend = settle + 0.04 * recoil
       return new T.Vector3(
         mix(flowX, X, blend) + 0.021 * recoil * Math.sin(2 * a),

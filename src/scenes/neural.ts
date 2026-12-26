@@ -128,7 +128,7 @@ export async function neural() {
   grove.add(points)
   const path = new T.CatmullRomCurve3(
     [
-      [2.9, -4.3, 0],
+      [3.85, -5.34, 0],
       [-0.18, -2.33, 0.17],
       [-0.65, -0.05, 0.32],
       [0.37, 0.63, 0.18],
