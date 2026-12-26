@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- Production build and a ten-frame diagnostic return passed. The live sculpture approaches a white seam before the semantic jump. Input cancels travel and reduced motion still navigates immediately. Next inspect the mobile route against SB15, adjust framing, then run full validation and assemble footage.
+
 - Built and tested the project cards, mobile Lab and capability flows (3/3). Captured 32 detail views. Added separate modal motion for touch, tab masks, preview attraction, bounded pointer lag, independent ripple origin and feedback on all eight experiments. Next implement the cancelable Contact return, then verify portrait sequences.
 
 - Production build, 36 browser frames and final typecheck passed. The droplet refracts the live particle field, staggered stars feed shared whorl coordinates, and seven strands converge onto the Contact spline. Delayed wrapping the far arc to reduce bunching. Next refine interaction motion for panels, experiments, capabilities and the return action, then check portrait continuity.

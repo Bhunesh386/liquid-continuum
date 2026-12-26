@@ -25,6 +25,7 @@ const duration = [
   3.5,
   3,
   1.8,
+  0.9,
 ]
 const shots = process.env.SHOTS?.split(',').map(Number) ?? duration.map((_, i) => i - 1)
 mkdirSync(dir, { recursive: true })
@@ -56,7 +57,20 @@ try {
         u = process.env.REVERSE ? 1 - t : t
       const state = await p.evaluate(
         async ({ s, t, age }) => {
-          await window.seekShot(Math.max(0, s), s < 0 ? 0 : t, age, s < 0 ? t : 1)
+          if (s === 18) await window.seekShot(t < 0.59 ? 17 : 0, t < 0.59 ? 1 : 0, age, 1, t)
+          else await window.seekShot(Math.max(0, s), s < 0 ? 0 : t, age, s < 0 ? t : 1)
+          if (s === 15) {
+            const button =
+              document.querySelectorAll('#skills button')[Math.min(6, Math.floor(t * 7))]
+            if (button.getAttribute('aria-pressed') !== 'true') {
+              button.click()
+              await document.querySelector('#preview img').decode()
+              document
+                .querySelector('#preview img')
+                .getAnimations()
+                .forEach((a) => a.finish())
+            }
+          }
           const { stops, ...state } = window.continuum
           return state
         },

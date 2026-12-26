@@ -1,4 +1,4 @@
-import { Presentation } from './motion'
+import { Presentation, travel } from './motion'
 import { diagnostic, frozen, record } from './diagnostics'
 import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/inter/wght.css'
@@ -47,6 +47,27 @@ viewport.id = 'measure'
 document.body.append(viewport)
 const exhibits = Array.from(document.querySelectorAll<HTMLElement>('.exhibit'))
 const skills = Array.from(document.querySelectorAll<HTMLElement>('#skills button'))
+const seam = document.createElement('div')
+seam.className = 'seam'
+seam.ariaHidden = 'true'
+document.body.append(seam)
+let returning = -1
+function portal(t: number) {
+  const open = t < 0 ? 0 : travel(t, 0, 0.6) * (1 - travel(t, 0.62, 1))
+  canvas.style.transform = open
+    ? 'scale(' + (1 + open * 2.74) + ') rotate(' + -open * 9 + 'deg)'
+    : ''
+  canvas.style.transformOrigin = open ? '72% 38%' : ''
+  seam.style.opacity = String(open)
+  seam.style.clipPath = open ? 'circle(' + open * 115 + 'vmax at 72% 38%)' : ''
+}
+function cancelReturn() {
+  if (returning < 0) return
+  returning = -1
+  portal(-1)
+}
+for (const event of ['wheel', 'touchstart', 'keydown', 'pointerdown', 'resize'])
+  addEventListener(event, cancelReturn, { passive: true })
 const presentation = new Presentation()
 const modal = overlays({
   gpu: () => gpu?.renderer,
@@ -66,6 +87,7 @@ function positionY(at: Position) {
 function jump(hash: string, focus = true) {
   const i = names.indexOf(hash.slice(1))
   if (i < 0) return
+  cancelReturn()
   modal.interrupt()
   playing = false
   input.clear()
@@ -166,6 +188,7 @@ function paint(y = presentation.reset(scrollY)) {
   return state
 }
 function fallback() {
+  cancelReturn()
   failed = true
   retry.hidden = false
   playing = false
@@ -186,6 +209,7 @@ async function enhance() {
   }
 }
 function motion() {
+  cancelReturn()
   playing = false
   input.clear()
   root.classList.toggle('paused', paused)
@@ -214,7 +238,8 @@ let stillTime = 0,
   stillIntro = 1
 if (frozen)
   Object.assign(window, {
-    seekShot(s: number, p: number, time: number, intro = 1) {
+    seekShot(s: number, p: number, time: number, intro = 1, effect = -1) {
+      portal(effect)
       stillTime = time
       stillIntro = intro
       scrollTo(0, Math.round(pixel({ s, p }, a)))
@@ -242,6 +267,16 @@ function frame(now: number) {
     return
   }
   if (!gpu || (frozen && !dirty && root.classList.contains('loaded'))) return
+  if (returning >= 0) {
+    const next = Math.min(1, returning + delta / 0.89)
+    if (returning < 0.59 && next >= 0.59) {
+      history.pushState(null, '', '#hero')
+      jump('#hero')
+    }
+    returning = next
+    portal(returning)
+    if (returning === 1) cancelReturn()
+  }
   if (playing) {
     elapsed += delta
     if (elapsed >= 2.2) playing = false
@@ -296,6 +331,11 @@ addEventListener('click', (e) => {
   const link = target.closest<HTMLAnchorElement>('a[href^="#"]')
   if (link && names.includes(link.hash.slice(1))) {
     e.preventDefault()
+    if (link.closest('#contact') && link.hash === '#hero' && !direct() && !frozen) {
+      returning = 0
+      input.clear()
+      return
+    }
     if (location.hash !== link.hash) history.pushState(null, '', link.hash)
     jump(link.hash)
   }
