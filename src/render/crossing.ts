@@ -63,7 +63,19 @@ export function crossing() {
           glint=vec3(.02,.31,.41)*exp(-vein*19.)*envelope;
         }
         mask=smoothstep(.04,.97,cut);
-        if(sceneId==3.)glint=vec3(.76,.901,.97)*pow(envelope,3.)*(.29+.48*grain);
+        if(sceneId==3.){
+          // Descend through two advecting banks. Occlude both worlds before
+          // opening gaps onto the canyon, rather than blending their surfaces.
+          vec2 q=(v-.5)*vec2(aspect,1.);
+          vec2 wind=q/(.21+.45*t)+vec2(.47,-.66)*t;
+          float vapor=cloud(wind*4.)*.57+cloud(wind*11.+t)*.27+.16*grain;
+          float fog=smoothstep(.0,.46,t+.47*envelope*(vapor-.5));
+          float holes=smoothstep(.56,1.,t+envelope*(.62-vapor)*.67);
+          vec3 mist=mix(vec3(.52,.72,.84),vec3(.99,1.,1.),smoothstep(.05,.91,vapor));
+          vec3 canyon=texture2D(destination,v).rgb;
+          gl_FragColor=vec4(mix(mist,canyon,holes),fog);
+          return;
+        }
         uv+=envelope*(grain-.5)*.029;
       }
       vec4 img=texture2D(destination,uv);

@@ -1,3 +1,4 @@
+import { travel as glide } from '../motion'
 import { relief } from '../render/relief'
 import { sky, ice } from './weather'
 import * as T from 'three'
@@ -245,7 +246,7 @@ export async function canyon(signal: AbortSignal) {
   )
   mesh.add(snow)
   function apply({ s, p }: Pose, w: number, m: boolean, time: number, level: number) {
-    const enter = s === 3 ? 1 - ease(p, 0.35, 1) : 0
+    const enter = s === 3 ? 1 - glide(p, 0.39, 1, 0.28) : 0
     const t = s < 5 ? 0 : s === 5 ? p : 1
     ribbon.visible = t < 0.19 && !m && enter < 0.9
     ribbon.scale.setScalar((1 - ease(t, 0, 0.19)) * (1 - ease(enter, 0.1, 0.9)))
@@ -297,9 +298,13 @@ export async function canyon(signal: AbortSignal) {
     const lift = 4 * peel * (1 - peel)
     camera.position.y += 1.25 * lift
     camera.position.z += 2.2 * lift
+    camera.position.x -= enter * (m ? 6 : 9)
+    camera.position.z += enter * 14
+    target.z += enter * 3
     camera.aspect = w
     camera.fov = (m ? 56 + 5 * ease(t, 0.08, 0.4) * (1 - peel) : 45) - peel * 9
     camera.lookAt(target)
+    camera.rotateZ(-0.118 * enter)
     camera.setViewOffset(
       1000,
       1000,
