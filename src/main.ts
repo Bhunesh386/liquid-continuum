@@ -1,3 +1,4 @@
+import { Presentation } from './motion'
 import { diagnostic, frozen, record } from './diagnostics'
 import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/inter/wght.css'
@@ -44,11 +45,13 @@ const direct = () => paused || quality.value === 'Static' || failed
 const viewport = document.createElement('div')
 viewport.id = 'measure'
 document.body.append(viewport)
+const presentation = new Presentation()
 const modal = overlays({
   gpu: () => gpu?.renderer,
   freeze: () => ({ pos, y: scrollY, revision }),
   resume: (snap) => {
     window.scrollTo(0, snap.revision === revision ? snap.y : positionY(snap.pos))
+    presentation.reset(scrollY)
     dirty = true
   },
   reduce: direct,
@@ -103,7 +106,7 @@ function measure() {
   paint()
   gpu?.sync()
 }
-function paint() {
+function paint(y = presentation.reset(scrollY)) {
   if (direct()) {
     const page = Math.max(
       0,
@@ -117,7 +120,7 @@ function paint() {
         Math.min(1, (scrollY - el.offsetTop) / Math.max(1, el.offsetHeight - innerHeight)),
       ),
     }
-  } else pos = locate(scrollY, a)
+  } else pos = locate(y, a)
   const state = pose(pos),
     { page, opacity } = state
   if (page !== active) {
@@ -189,6 +192,20 @@ canvas.addEventListener('webglcontextlost', (e) => {
 })
 canvas.addEventListener('webglcontextrestored', () => void enhance())
 let raf = 0
+let stillTime = 0,
+  stillIntro = 1
+if (frozen)
+  Object.assign(window, {
+    seekShot(s: number, p: number, time: number, intro = 1) {
+      stillTime = time
+      stillIntro = intro
+      scrollTo(0, Math.round(pixel({ s, p }, a)))
+      dirty = true
+      return new Promise<void>((resolve) =>
+        window.addEventListener('continuum', () => resolve(), { once: true }),
+      )
+    },
+  })
 function frame(now: number) {
   raf = requestAnimationFrame(frame)
   const delta = previous ? (now - previous) / 1000 : 0
@@ -211,13 +228,16 @@ function frame(now: number) {
     elapsed += delta
     if (elapsed >= 2.2) playing = false
   }
-  const intro = playing ? elapsed / 2.2 : 1
-  if (elapsed <= 2.2 || elapsed !== 3) {
+  const intro = frozen ? stillIntro : playing ? elapsed / 2.2 : 1
+  if (frozen || elapsed !== 3) {
     root.style.setProperty('--first', String(ease(intro, 0.39, 0.65)))
     root.style.setProperty('--last', String(ease(intro, 0.58, 0.82)))
   }
   if (!playing) elapsed = 3
-  const state = dirty ? paint() : pose(pos)
+  const target = scrollY
+  const moving = presentation.y !== target
+  const y = frozen ? presentation.reset(target) : presentation.follow(target, delta)
+  const state = dirty || moving ? paint(y) : pose(pos)
   dirty = false
   age += dt
   input.tick(dt)
@@ -228,11 +248,11 @@ function frame(now: number) {
   try {
     const start = performance.now()
     if (frozen) input.clear()
-    const ok = gpu.frame(state, intro, frozen ? 0 : age, input, frozen ? 1 : tier)
+    const ok = gpu.frame(state, intro, frozen ? stillTime : age, input, frozen ? 1 : tier)
     if (ok && diagnostic) record(gpu.renderer, pos, a, tier, delta, performance.now() - start)
     if (!ok) dirty = true
     else if (!failed) root.classList.add('loaded')
-    if (ok && delta && quality.selectedIndex === 0) adaptive.sample(delta)
+    if (ok && !frozen && delta && quality.selectedIndex === 0) adaptive.sample(delta)
   } catch (e) {
     console.error(e)
     fallback()
