@@ -16,7 +16,7 @@ async function capture(label, y) {
   await p.evaluate((y) => scrollTo(0, y), Math.round(y))
   await p.waitForFunction(
     (y) =>
-      Math.abs(window.continuum.y - y) <= 1 &&
+      window.continuum.y === y && scrollY === y &&
       document.documentElement.classList.contains('loaded'),
     Math.round(y),
   )

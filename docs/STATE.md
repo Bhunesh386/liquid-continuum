@@ -1,4 +1,8 @@
-# Liquid Continuum continuation · 23 December 2026
+# Liquid Continuum continuation · 26 December 2026
+
+## V10.2 · newest checkpoint first
+
+- Recovered V10.1 through 34d144f (ten committed refinements) and preserved the three outstanding capture tools. Existing matrix has 360 records and zero reported errors. Node and shell syntax checks passed. Viewed the uploaded 50 s MP4 through Video Understanding. Remaining work starts with the V10.2 motion system. Next implement scroll presentation, arc length paths and the playback harness.
 
 ## V10.1 · visual continuation from b4958a7
 
