@@ -38,6 +38,40 @@ function nameMap() {
   }
   return { texture, sync }
 }
+// Screen-space knots, depth and section radius. The fold doubles back across
+// the second line. Its throat needs less volume than the two outer shoulders.
+const anchors = [
+  [-0.361, -0.132, 0.168, 0.068],
+  [-0.303, -0.015, 0.188, 0.036],
+  [-0.207, 0.027, 0.19, 0.021],
+  [-0.041, 0.014, 0.18, 0.012],
+  [0.116, 0.023, 0.186, 0.008],
+  [0.286, 0.116, 0.146, 0.012],
+  [0.388, 0.212, 0.102, 0.055],
+  [0.361, 0.339, 0.026, 0.047],
+  [0.283, 0.384, -0.087, 0.034],
+  [0.169, 0.279, -0.19, 0.057],
+  [0.17, 0.084, -0.21, 0.055],
+  [-0.115, -0.099, -0.163, 0.017],
+  [-0.193, -0.235, 0.148, 0.019],
+  [-0.036, -0.171, 0.193, 0.028],
+  [0.086, -0.212, 0.201, 0.031],
+  [0.081, -0.293, 0.156, 0.014],
+  [-0.019, -0.294, 0.11, 0.018],
+  [-0.166, -0.317, 0.144, 0.063],
+  [-0.324, -0.296, 0.167, 0.054],
+  [-0.395, -0.231, 0.175, 0.037],
+]
+// All seven loose filaments contract onto this same center line.
+export function closingCurve(w: number, m: boolean) {
+  return new T.CatmullRomCurve3(
+    anchors.map(
+      ([x, y, z]) =>
+        new T.Vector3(x * 2 * w, y * 2.03 * (m ? 0.414 : 0.69) + (m ? -0.045 : 0.132), z),
+    ),
+    true,
+  )
+}
 export function sculpture() {
   const group = new T.Group(),
     type = nameMap()
@@ -110,30 +144,6 @@ export function sculpture() {
     return obj
   })
   let last = ''
-  // Screen-space knots, depth and section radius. The fold doubles back across
-  // the second line. Its throat needs less volume than the two outer shoulders.
-  const anchors = [
-    [-0.361, -0.132, 0.168, 0.068],
-    [-0.303, -0.015, 0.188, 0.036],
-    [-0.207, 0.027, 0.19, 0.021],
-    [-0.041, 0.014, 0.18, 0.012],
-    [0.116, 0.023, 0.186, 0.008],
-    [0.286, 0.116, 0.146, 0.012],
-    [0.388, 0.212, 0.102, 0.055],
-    [0.361, 0.339, 0.026, 0.047],
-    [0.283, 0.384, -0.087, 0.034],
-    [0.169, 0.279, -0.19, 0.057],
-    [0.17, 0.084, -0.21, 0.055],
-    [-0.115, -0.099, -0.163, 0.017],
-    [-0.193, -0.235, 0.148, 0.019],
-    [-0.036, -0.171, 0.193, 0.028],
-    [0.086, -0.212, 0.201, 0.031],
-    [0.081, -0.293, 0.156, 0.014],
-    [-0.019, -0.294, 0.11, 0.018],
-    [-0.166, -0.317, 0.144, 0.063],
-    [-0.324, -0.296, 0.167, 0.054],
-    [-0.395, -0.231, 0.175, 0.037],
-  ]
   const portrait = [
     [-0.38, -0.065, 0.13, 0.078],
     [-0.28, 0.01, 0.16, 0.062],
@@ -183,8 +193,8 @@ export function sculpture() {
     u.clock.value = time
     u.night.value = contact ? 1 : ease(open, 0.21, 0.46)
     u.letters.value = contact ? 0 : ease(intro, 0.42, 0.65) * (1 - ease(open, 0.05, 0.33))
-    u.alpha.value = contact ? (s === 16 ? ease(p, 0.39, 0.8) : 1) : 1 - ease(d, 0.13, 0.46)
-    const gather = s === 16 ? 1 - ease(p, 0.39, 0.87) : 0
+    u.alpha.value = contact ? (s === 16 ? travel(p, 0.541, 0.748) : 1) : 1 - ease(d, 0.13, 0.46)
+    const gather = s === 16 ? 1 - travel(p, 0.53, 0.753) : 0
     const id = [w, m, intro, open, d, level, contact, gather].join('/')
     if (last === id) return
     last = id
@@ -195,8 +205,8 @@ export function sculpture() {
       const rx = 0.464 * Math.cos(a),
         ry = rim.radius * Math.sin(a) + rx * rim.slope
       const twist = Math.sin(2 * a)
-      const xx = mix(x, rx, ring) * (1 + gather * 0.49),
-        yy = mix(y, ry, ring) + gather * 0.083 * Math.cos(a * 3)
+      const xx = mix(x, rx, ring),
+        yy = mix(y, ry, ring)
       // A nearly closed spindle stretches sideways, twists in depth, then
       // relaxes from a symmetric figure eight into the asymmetric type fold.
       const silk = mix(0.014 * Math.cos(a), width * 0.418 * Math.cos(a), draw)
@@ -268,7 +278,7 @@ export function sculpture() {
         ) *
         scale *
         (1 - ring * 0.21) *
-        (contact ? 1.08 : 1)
+        (contact ? 1.08 - 0.71 * gather : 1)
       const radius = mix(
         mix(m ? 0.052 : 0.069, 0.035 + 0.047 * form + 0.015 * Math.cos(2 * t * tau), draw),
         targetRadius,

@@ -1,3 +1,4 @@
+import { travel } from '../motion'
 import * as T from 'three'
 import { random, ease, mix, type Pose } from '../timeline'
 import { ridge, rows } from './ridge'
@@ -20,21 +21,22 @@ export async function particles() {
     uniforms: { fade: { value: 0 }, scale: { value: 1 } },
     vertexShader: `attribute float magnitude;uniform float scale;void main(){
    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-   gl_PointSize=scale*(1.6+magnitude*9.);}
+   gl_PointSize=scale*(1.6+magnitude*9.)*(1.+position.z*.56);}
   `,
     fragmentShader: `uniform float fade;
-  void main(){float r=length(gl_PointCoord-.5);
+  void main(){vec2 q=gl_PointCoord-.5;
+   float r=length(q);
    vec3 c=mix(vec3(1.),vec3(.095,.548,.98),smoothstep(.0,.27,r));
-   gl_FragColor=vec4(c,fade*(1.-smoothstep(.05,.5,r)));}`,
+   c+=vec3(.46,.82,1.)*exp(-length(q+vec2(.14,.16))*17.);
+   gl_FragColor=vec4(c,fade*(1.-smoothstep(.05,.5,r)+.38*exp(-abs(r-.35)*35.)));}`,
   })
   const stars = new T.Points(geo, mat)
   stars.frustumCulled = false
   mesh.add(stars)
   return {
     mesh,
-    apply({ s, p }: Pose, w: number, m: boolean) {
-      const landing = s === 10,
-        collect = ease(p, 0.12, 0.54)
+    apply({ s, p }: Pose, w: number, m: boolean, time: number) {
+      const landing = s === 10
       const count = m ? (landing ? 720 : 980) : 1800
       geo.setDrawRange(0, count)
       mat.uniforms.scale.value = innerHeight / 545
@@ -43,22 +45,26 @@ export async function particles() {
         : ease(p, 0.01, 0.17) * (1 - ease(p, 0.46, 0.78))
       for (let i = 0; i < count; i++) {
         const [u, v, j] = seeds[i]
-        const a = 19 * u + p * 4 + (i % 3) * 2.09
+        const delay = 0.16 * j + 0.038 * Math.sin(i)
+        const collect = travel(p, 0.066 + delay, 0.51 + delay, 0.28)
+        const turn = travel(p, 0.446 + 0.096 * j, 0.927)
+        const a = 15 * u + (landing ? turn : collect) * 5.1 + (i % 3) * 2.094 + time * 0.076
+        const depth = 0.55 + 1.17 * j
+        const radial = depth * (v + 0.13 * Math.sin(u * 11 + p * 4))
         if (landing) {
-          const turn = ease(p, 0.51, 0.92)
           pos.setXYZ(
             i,
-            mix((u - 0.5) * w * 2.1, w * (0.25 + v * Math.cos(a) * 0.62), turn),
-            mix((v - 0.5) * 2.1, 0.32 * v * Math.sin(a) - 0.38, turn),
+            mix((u - 0.5) * w * 2.42 * depth, w * (0.25 + u * Math.cos(a) * 0.62), turn),
+            mix((v - 0.5) * 2.6 * depth - (p - 0.55) * 1.34, 0.41 * u * Math.sin(a) - 0.38, turn),
             j,
           )
         } else {
           const point = ridge(i % rows, u, w, m, ease(p, 0.36, 0.87))
           pos.setXYZ(
             i,
-            mix(w * v * Math.cos(a), point.x, collect),
-            mix(v * Math.sin(a), point.y, collect),
-            j,
+            mix(w * radial * Math.cos(a), point.x, collect),
+            mix(radial * Math.sin(a), point.y, collect),
+            mix(j, point.z, collect),
           )
         }
       }

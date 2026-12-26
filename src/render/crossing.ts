@@ -45,7 +45,20 @@ export function crossing() {
       vec2 xy=(v-focus)*vec2(aspect,1.);
       float d=length(xy),mask=t;
       vec3 glint=vec3(0.);
-      if(sceneId==8.){
+      if(sceneId==10.){
+        // A single bead suspended in the falling sheet becomes the pupil.
+        vec2 axis=vec2(.5+.067*envelope,.5+.107*envelope*(1.-2.*t));
+        vec2 q=(v-axis)*vec2(aspect,1.);
+        q.y*=1.-.28*envelope*(1.-t);
+        float r=.15*smoothstep(0.,.27,t)+pow(t,3.4)*length(vec2(aspect,1.))*.68;
+        float delta=length(q)-r;
+        float fresnel=exp(-abs(delta)*82.);
+        float shell=exp(-abs(delta+.023)*94.);
+        float warp=clamp(length(q)/max(.001,r),0.,1.);
+        uv=axis+(v-axis)*(1.+envelope*(.74-.89*warp*warp));
+        mask=(1.-smoothstep(-.012,.012,delta))*smoothstep(.0,.12,t);
+        glint=(vec3(.69,.93,1.)*fresnel+vec3(.18,.46,.58)*shell)*envelope;
+      }else if(sceneId==8.){
         float radius=lens*smoothstep(0.,.125,t)+t*t*t*length(vec2(aspect,1.))*.51+.0001;
         float edge=d-radius;
         float rim=exp(-abs(edge)*63.);
@@ -55,7 +68,7 @@ export function crossing() {
         glint=(vec3(.52,.83,1.)*rim+vec3(.18,.48,.67)*exp(-abs(edge+.046)*142.))*envelope;
       }else{
         vec2 p=xy*vec2(4.,3.)+t*.21;
-        if(sceneId==10.)p*=vec2(3.8,.76);
+
         float grain=cloud(p)*.52+cloud(p*3.)*.29+cloud(p*9.)*.14+cloud(p*23.)*.05;
         float cut=t+(grain-.5)*envelope;
         if(sceneId==6.){
