@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- Live interruption and focus restoration test passed. Balanced Chromium 156 SwiftShader sample (112 moving frames each) median 4.62 / 5.46 fps wide / portrait. These software results miss targets. The fingerprint was repeatedly constructing and disposing whole tube meshes. Next reuse its surface while preserving taper, check playback, then full validation and footage.
+
 - Reviewed 54 portrait frames against SB15. Adjusted camera clearance and field of view for the profile, softened roll, lowered Earth scale and gave Contact controls more space. Rebuilt and checked 20 mobile samples and the tracking test. The tightest oblique view still grazes the right edge. Next verify live interruption and return, measure browser timing, run the full suite once and record both routes.
 
 - Production build and a ten-frame diagnostic return passed. The live sculpture approaches a white seam before the semantic jump. Input cancels travel and reduced motion still navigates immediately. Next inspect the mobile route against SB15, adjust framing, then run full validation and assemble footage.
