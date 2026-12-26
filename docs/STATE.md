@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- b4bc8da passed Sculta validation of chassis, wheel, crystal and tower, production build, 21/21 unit and 10/10 Chromium tests. Gzipped JS totals 247,390 bytes excluding lazy Rapier, which triggers Vite’s chunk warning. No owner content changed. Next finish the single 360-image matrix, compare to the retained V10.1 frames and verify both offline walkthroughs (scripts/playback.mjs).
+
 - Replaced repeated strand geometry allocation with a persistent indexed surface and fixed an unintended pull on the five outer ridges. Inspected 21 frames through the whorl, dividers and optical return. Typecheck and production build passed. Next run the final asset/build, unit and Playwright suite, capture the matrix and both offline routes and verify timing.
 
 - Live interruption and focus restoration test passed. Balanced Chromium 156 SwiftShader sample (112 moving frames each) median 4.62 / 5.46 fps wide / portrait. These software results miss targets. The fingerprint was repeatedly constructing and disposing whole tube meshes. Next reuse its surface while preserving taper, check playback, then full validation and footage.
