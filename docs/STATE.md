@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- Rebuilt production and reran both navigation tests successfully. The 960×540 offline desktop walkthrough has 616 Chromium frames at 12 fps including the revised entry. Checked decoded frames, exact segment seeks to within 0.01 and the final return. The comparison viewer and screenshot zip stay outside public. Next verify the 390×844 encode and finish the isolated live timing sample.
+
 - Caught square tips and a crushed right lobe between keyframes in the desktop footage. Retimed the contour and inspected all 26 replacement opening frames. Typecheck and isolated build passed. The change is confined to the 2.2 second introduction. Next rebuild dist after the active recording loads its final dynamic chunk, verify entry and both encodes, then sample final browser timing.
 
 - Matrix passed at 360 frames, including 144 matching forward/reverse positions. 140 pairs were byte-identical, four showed small raster differences at the rover hold. Peaks were 47,708 triangles / 2,480 points wide and 39,838 / 980 portrait, at most 18 draws. Tested both viewer orientations and switching sequences. Next address the opening silhouette seen between landmarks, then complete offline encoding.
