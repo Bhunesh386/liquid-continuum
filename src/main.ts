@@ -137,6 +137,7 @@ function paint(y = presentation.reset(scrollY)) {
   if (!direct()) {
     const el = sections[page],
       travel = extra[page] || 0
+    if (page === 0) el.style.setProperty('--divide', String(ease(state.orbit, 0, 0.31)))
     el.style.opacity = String(opacity)
     el.inert = opacity < 0.65
     const progress = pos.s === stable[page] ? pos.p : pos.s > stable[page] ? 1 : 0

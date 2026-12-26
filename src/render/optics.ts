@@ -1,3 +1,4 @@
+import { travel } from '../motion'
 import { silver } from './silver'
 import * as T from 'three'
 import { ease, key, mix, type Pose } from '../timeline'
@@ -64,9 +65,11 @@ export function sculpture() {
  float r=length(delta), reach=size.x*.115;
  float hover=1.-smoothstep(0.,reach,r);
  v.xy+=delta*hover*.78*touch.z;
- v.xy+=delta/(r+.01)*sin(r*51.-wave*25.)*exp(-r*6.)*.024*(1.-smoothstep(.0,.6,wave));
+ float pulse=exp(-pow(abs(r-wave*.84)*13.,2.))*(1.-smoothstep(.05,.68,wave));
+ v.xy+=delta/(r+.01)*sin(r*51.-wave*40.)*pulse*.021;
+ v+=normal*radius*(.029*sin(18.84956*uv.x-clock*1.13)+.023*sin(31.416*uv.x+clock*.81));
  v.y+=stretch*.7*v.x/size.x+.003*sin(v.x*5.+clock);
- thickness=radius;world=v;coord=uv;norm=normalMatrix*normal;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+ thickness=radius;world=v;coord=uv;norm=normalMatrix*normal+vec3(delta*hover*touch.z*.82+delta*pulse*.45,0.);gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
  }`,
     fragmentShader: `
  varying float thickness;varying vec3 world;varying vec2 coord;varying vec3 norm;
@@ -76,11 +79,12 @@ export function sculpture() {
  ${silver}
  void main(){
  vec2 uv=world.xy/size+.5;
- vec3 n=normalize(norm+.018*sin(world.yxz*8.+coord.x*23.+clock*.66));
+ vec3 n=normalize(norm+.018*sin(world.yxz*8.+coord.x*25.13274+clock*.66));
  vec3 inner=refract(vec3(0.,0.,-1.),n,.68493);
  vec2 lens=touch.xy-world.xy;
  float magnify=touch.z*(1.-smoothstep(.015,.118,length(lens)));
- vec2 bend=inner.xy*(thickness*3.4)/size;
+ float depth=thickness*(2.45+1.48*max(0.,n.z));
+ vec2 bend=inner.xy*depth/size;
  vec2 sampleAt=uv+bend+lens*magnify*.56/size;
  vec3 face=vec3(texture2D(ink,sampleAt-.018*bend).a,texture2D(ink,sampleAt).a,texture2D(ink,sampleAt+.022*bend).a);
  float front=texture2D(ink,uv).a*letters*smoothstep(.045,.118,-world.z+.8*thickness);
@@ -95,6 +99,10 @@ export function sculpture() {
   const tube = new T.Mesh(new T.BufferGeometry(), material)
   group.add(tube)
   const bead = new T.SphereGeometry(1, 32, 18)
+  bead.setAttribute(
+    'radius',
+    new T.BufferAttribute(new Float32Array(bead.attributes.position.count).fill(0.021), 1),
+  )
   const drops = Array.from({ length: 4 }, () => {
     const obj = new T.Mesh(bead, material)
     group.add(obj)
@@ -159,9 +167,12 @@ export function sculpture() {
     const { orbit: o, descent: d, s, p } = pose,
       contact = s >= 16
     const open = contact ? 0 : o,
-      form = ease(intro, 0.14, 0.51)
-    const scale = key(open, 1, 1.073, 1.52, 1.37, 1.14, 1)
-    const ring = ease(open, 0.026, 0.249)
+      draw = travel(intro, 0.015, 0.356, 0.22),
+      form = travel(intro, 0.146, 0.555),
+      settle = travel(intro, 0.39, 0.847),
+      recoil = Math.sin((intro - 0.41) * 16) * form * (1 - settle)
+    const scale = 1 + 0.54 * travel(open, 0, 0.43, -0.22) - 0.54 * travel(open, 0.39, 0.97, 0.18)
+    const ring = travel(open, 0.048, 0.373, 0.25)
     const width = w * 2
     u.size.value.set(width, 2)
     u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, 0)
@@ -169,7 +180,7 @@ export function sculpture() {
     u.stretch.value = input.speed
     u.clock.value = time
     u.night.value = contact ? 1 : ease(open, 0.21, 0.46)
-    u.letters.value = contact ? 0 : ease(intro, 0.49, 0.77) * (1 - ease(open, 0.05, 0.33))
+    u.letters.value = contact ? 0 : ease(intro, 0.42, 0.65) * (1 - ease(open, 0.05, 0.33))
     u.alpha.value = contact ? (s === 16 ? ease(p, 0.39, 0.8) : 1) : 1 - ease(d, 0.13, 0.46)
     const gather = s === 16 ? 1 - ease(p, 0.39, 0.87) : 0
     const id = [w, m, intro, open, d, level, contact, gather].join('/')
@@ -179,28 +190,62 @@ export function sculpture() {
     const knots = m && !contact ? portrait : anchors
     const points = knots.map(([x, y, z], i) => {
       const a = (-i / knots.length) * tau + Math.PI * 1.081
+      const sweep = Math.sin(Math.PI * open) ** 2
       const rx = 0.464 * Math.cos(a),
-        ry = (m ? 0.174 : 0.181) * Math.sin(a) + rx * (m ? 0.23 : 0.395)
+        ry =
+          ((m ? 0.174 : 0.181) + 0.048 * sweep) * Math.sin(a) +
+          rx * ((m ? 0.23 : 0.395) - 0.23 * sweep)
+      const twist = Math.sin(2 * a)
       const xx = mix(x, rx, ring) * (1 + gather * 0.49),
         yy = mix(y, ry, ring) + gather * 0.083 * Math.cos(a * 3)
-      return new T.Vector3(
-        (xx * scale - key(open, 0, -0.035, 0.012, 0.015, 0, 0)) * width * ease(intro, 0, 0.24),
-        (mix(Math.sin(i * 0.45) * 0.035, yy, form) * scale * (m ? mix(1.86, 1.45, ring) : 2.03) +
+      // A nearly closed spindle stretches sideways, twists in depth, then
+      // relaxes from a symmetric figure eight into the asymmetric type fold.
+      const silk = mix(0.014 * Math.cos(a), width * 0.418 * Math.cos(a), draw)
+      const lift = mix(0.009 * Math.sin(a), 0.029 * Math.sin(a) + 0.14 * Math.cos(a) ** 3, draw)
+      const flowX = mix(silk, width * 0.415 * Math.cos(a + 0.26), form)
+      const flowY = mix(lift, (0.245 * twist + 0.185 * Math.cos(a)) * (m ? 0.69 : 1), form)
+      const X =
+        (xx * scale +
+          0.09 * sweep -
+          0.092 * travel(open, 0.27, 0.53) * (1 - travel(open, 0.54, 0.88))) *
+        width
+      const Y =
+        (yy * scale * (m ? mix(1.86, 1.45, ring) : 2.03) +
           (m && !contact ? 0.035 * (1 - ring) : 0) -
-          ease(open, 0.52, 1) * (m ? 0.46 : 0.303) -
-          (contact ? 0 : d * 1.9)) *
+          travel(open, 0.52, 1) * (m ? 0.46 : 0.303) -
+          (contact ? 0 : travel(d, 0, 0.58) * 1.25)) *
           (contact ? (m ? 0.414 : 0.69) : 1) +
-          (contact ? (m ? -0.045 : 0.132) : 0),
-        z * form,
+        (contact ? (m ? -0.045 : 0.132) : 0)
+      const blend = settle + 0.04 * recoil
+      return new T.Vector3(
+        mix(flowX, X, blend) + 0.021 * recoil * Math.sin(2 * a),
+        mix(flowY, Y, blend) + 0.034 * recoil * Math.cos(a),
+        mix(0.19 * Math.sin(a) * form, mix(z, 0.3 * Math.sin(a + 0.35), ring), settle),
       )
     })
     const path = new T.CatmullRomCurve3(points, true)
     const segments = m ? 192 : level ? 314 : 160,
       radial = m ? 42 : level ? 58 : 32
-    const g = new T.TubeGeometry(path, segments, 1, radial, true)
-    const attr = g.attributes.position
-    const radii = new T.BufferAttribute(new Float32Array(attr.count), 1)
-    g.setAttribute('radius', radii)
+    // Keep the index, UVs and GPU buffers throughout the shot.
+    if (tube.geometry.attributes.position?.count !== (segments + 1) * (radial + 1)) {
+      tube.geometry.dispose()
+      tube.geometry = new T.TubeGeometry(path, segments, 1, radial, true)
+      tube.geometry.setAttribute(
+        'radius',
+        new T.BufferAttribute(new Float32Array((segments + 1) * (radial + 1)), 1),
+      )
+      tube.frustumCulled = false
+    }
+    const g = tube.geometry,
+      attr = g.attributes.position,
+      radii = g.attributes.radius
+    const axis = new T.Vector3(),
+      side = new T.Vector3(),
+      v = new T.Vector3()
+    const cross = Array.from({ length: radial + 1 }, (_, j) => [
+      Math.cos((tau * j) / radial),
+      Math.sin((tau * j) / radial),
+    ])
     const profile = new T.SplineCurve(
       [...knots.slice(-1), ...knots, knots[0], knots[1]].map((k, i) => new T.Vector2(i, k[3])),
     )
@@ -219,7 +264,7 @@ export function sculpture() {
           (distance - lengths[cursor - 1]) /
             Math.max(0.000001, lengths[cursor] - lengths[cursor - 1])) /
         32
-      const radius =
+      const targetRadius =
         size *
         mix(
           profile.getPoint((knot + 1) / (knots.length + 2)).y,
@@ -229,20 +274,31 @@ export function sculpture() {
         scale *
         (1 - ring * 0.21) *
         (contact ? 1.08 : 1)
+      const radius = mix(
+        mix(m ? 0.052 : 0.069, 0.035 + 0.047 * form + 0.015 * Math.cos(2 * t * tau), draw),
+        targetRadius,
+        settle,
+      )
+      axis.set(-b.y, b.x, 0).normalize()
+      side.crossVectors(axis, b)
+      const twist = t * tau * 2 + 0.64 * Math.sin(t * tau * 3 + open * 4) + intro * 2
+      const sin = Math.sin(twist),
+        cos = Math.cos(twist)
       for (let j = 0; j <= radial; j++) {
         const k = i * (radial + 1) + j
-        const v = new T.Vector3().fromBufferAttribute(attr, k).sub(center)
+        const [x, y] = cross[j]
         const shape =
           1 +
-          0.164 * Math.sin((j / radial) * tau * 2 + t * tau * 5) +
-          0.042 * Math.cos(t * tau * 4 + (j / radial) * tau * 3)
-        v.multiplyScalar(radius * shape)
-          .applyAxisAngle(b, t * tau)
-          .add(center)
+          draw *
+            (0.128 * ((x * x - y * y) * cos - 2 * x * y * sin) + 0.035 * (x * x - 3 * y * y) * x)
+        v.copy(center)
+          .addScaledVector(axis, radius * x * shape)
+          .addScaledVector(side, radius * y * shape)
         radii.setX(k, radius)
         attr.setXYZ(k, v.x, v.y, v.z)
       }
     }
+    attr.needsUpdate = radii.needsUpdate = true
     g.computeVertexNormals()
     const n = g.attributes.normal
     function weld(a: number, b: number) {
@@ -254,9 +310,7 @@ export function sculpture() {
     }
     for (let j = 0; j <= radial; j++) weld(j, segments * (radial + 1) + j)
     for (let i = 0; i <= segments; i++) weld(i * (radial + 1), i * (radial + 1) + radial)
-    tube.geometry.dispose()
-    tube.geometry = g
-    tube.visible = intro > 0.07
+
     const positions = [
       [-0.303, 0.365, 0.016],
       [0.165, -0.34, 0.014],
@@ -265,20 +319,11 @@ export function sculpture() {
     ]
     drops.forEach((obj, i) => {
       const [x, y, r] = positions[i]
-      const drop = i === 0 && intro < 0.35
-      obj.visible = drop || (!contact && intro > 0.7 && open < 0.38)
-      obj.position.set(
-        drop ? 0 : (m && i === 0 ? -0.416 : x) * width,
-        drop ? 0 : y * (m ? 1.52 : 2),
-        0.23,
-      )
+      obj.visible = !contact && intro > 0.7 && open < 0.38
+      obj.position.set((m && i === 0 ? -0.416 : x) * width, y * (m ? 1.52 : 2), 0.23)
       obj.rotation.z = 0.55
-      obj.scale.setScalar(
-        drop
-          ? 0.082 * (1 - ease(intro, 0.04, 0.33))
-          : size * r * ease(intro, 0.7, 1) * (1 - ease(open, 0.05, 0.38)),
-      )
-      obj.scale.x *= drop ? 1 + intro * 10 : 1.9
+      obj.scale.setScalar(size * r * ease(intro, 0.7, 1) * (1 - ease(open, 0.05, 0.38)))
+      obj.scale.x *= 1.9
       obj.scale.y *= 0.74
     })
   }

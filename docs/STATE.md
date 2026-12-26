@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- Reused indexed geometry through the stretch, twist and staggered letter reveal. Updated depth, ripple lighting and exit sweep. Checked a ten-step intro and orbit, corrected the winding, then built and checked eight intro frames. The short ribbon still flattens at its tips. Remaining work starts with orbit. Next align the star aperture and choreograph the approach.
+
 - Production build, two new motion tests and a four-frame browser seek passed. Native scroll drives an analytic spring, anchors bypass it, and the frozen diagnostic can seek time and intro independently. Camera rails are ready for integration. Remaining scenes start with the hero. Next replace the detached droplet with a continuous loop.
 
 - Recovered V10.1 through 34d144f (ten committed refinements) and preserved the three outstanding capture tools. Existing matrix has 360 records and zero reported errors. Node and shell syntax checks passed. Viewed the uploaded 50 s MP4 through Video Understanding. Remaining work starts with the V10.2 motion system. Next implement scroll presentation, arc length paths and the playback harness.

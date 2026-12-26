@@ -1717,3 +1717,15 @@ dialog:not(.experiment) .controls button {
     font-size: 5.25vw;
   }
 }
+
+.film.loaded #hero h1 span:first-child {
+  translate: calc(-9vw * var(--divide, 0)) calc(-12vh * var(--divide, 0));
+  clip-path: inset(0 0 calc(100% * (1 - var(--first, 1))) 0);
+}
+.film.loaded #hero h1 span + span {
+  translate: calc(12vw * var(--divide, 0)) calc(11vh * var(--divide, 0));
+  clip-path: inset(calc(100% * (1 - var(--last, 1))) 0 0);
+}
+.film.loaded #hero footer {
+  opacity: var(--last, 1);
+}
