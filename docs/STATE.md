@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- Checked the build and 20 portal and falls frames. Added moving canopy, mist, streaks and refractive ribbon highlights. Corrected streaked grass on near-horizontal slopes and rechecked types. Next sculpt the waterfall droplet and stagger the fingerprint, strand and closing loop transformations.
+
 - Verified production build, ten ice-to-AI and ten portal frames. Branch order now controls growth, pulses and glass beads. Independent camera and focus tracks drive the projected portal mask. Next give the destination its own lateral flight and waterfall approach, then carry those droplets into the Lab.
 
 - Checked 21 drive frames including both flanks and the single departure into the fissure. Production build and the 1,001-point forward/reverse camera test passed for wide and portrait. Added wheel steering, body pitch and roll, distance-indexed spray and an ice macro push. Next grow the network from the ice before moving through the glass portal.

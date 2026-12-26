@@ -1,5 +1,7 @@
+import { frameShot, rail } from '../render/camera'
+import { travel } from '../motion'
 import * as T from 'three'
-import { ease, key, random, type Pose } from '../timeline'
+import { random, type Pose } from '../timeline'
 import { environment, model, batch, thread, crystal } from './common'
 import { sky } from './weather'
 import { relief } from '../render/relief'
@@ -67,7 +69,9 @@ export async function islands(signal: AbortSignal) {
     float d=length(cameraPosition-P);
     vec2 uv=vec2(P.x+.51*P.z,P.y);
     float n=texture2D(stone,uv*vec2(.41,.085)).r;
-    float g=texture2D(stone,uv*.76).r;
+    float top=smoothstep(.32,.83,abs(normalize(N).y));
+    float g=mix(texture2D(stone,uv*.76).r,texture2D(stone,P.xz*.32).r,top);
+    n=mix(n,texture2D(stone,P.xz*.11+g*.048).r,top);
     float light=.3+.67*abs(dot(normalize(N),normalize(vec3(.53,.95,-.35))));
     vec3 rock=mix(vec3(.062,.115,.092),vec3(.546,.49,.306),n*n+g*.25);
     vec3 grass=mix(vec3(.066,.208,.053),vec3(.74,.82,.199),g*n+.25);
@@ -149,10 +153,16 @@ export async function islands(signal: AbortSignal) {
       transparent: cloud,
       depthWrite: !cloud,
       defines: cloud ? { CLOUD: 1 } : {},
-      vertexShader: `varying vec2 v;varying vec3 seed;varying float depth;
+      vertexShader: `uniform float age;varying vec2 v;varying vec3 seed;varying float depth;
     void main(){v=uv;seed=instanceMatrix[3].xyz;
      vec4 p=modelViewMatrix*vec4(seed,1.);
      p.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+     #ifdef CLOUD
+       p.x+=.64*sin(seed.x*.37+age*.19);
+       p.y+=.196*cos(age*.31+seed.y);
+     #else
+       p.x+=.047*uv.y*uv.y*sin(seed.x+seed.z+.72*age);
+     #endif
      depth=-p.z;gl_Position=projectionMatrix*p;
     }`,
       fragmentShader: `varying vec2 v;varying vec3 seed;varying float depth;uniform sampler2D stone;
@@ -225,7 +235,8 @@ export async function islands(signal: AbortSignal) {
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
-      vertexShader: `varying vec2 v;void main(){v=uv;vec3 p=position;
+      vertexShader: `uniform float age; varying vec2 v;void main(){v=uv;vec3 p=position;
+   p.z+=.034*sin(uv.x*25.+age*4.+uv.y*15.)*(1.-uv.y);
    p.z+=.09+sqrt(1.-uv.y)*.86;
    p.x*=1.28-uv.y*.36;
    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);}`,
@@ -233,9 +244,11 @@ export async function islands(signal: AbortSignal) {
    void main(){
     float n=texture2D(stone,vec2(v.x*.46,v.y*.115+age*.044)).r;
     float lace=texture2D(stone,vec2(v.x*.14,v.y*.43+age*.091)).r;
+    float streak=texture2D(stone,vec2(v.x*3.,v.y*.23+age*.158)).r;
+    n+=.24*(streak-.5);
     float froth=smoothstep(.52,.91,n*.57+lace*.59);
     float a=(1.-smoothstep(.25,.52,abs(v.x-.5)+n*.134))*(.68+.32*froth)*smoothstep(.31,.85,v.y);
-    gl_FragColor=vec4(mix(vec3(.44,.761,.806),vec3(1.),.38+froth*.61),a);
+    gl_FragColor=vec4(mix(vec3(.34,.671,.736),vec3(1.),.22+froth*.53+.34*streak),a);
    }`,
     }),
   )
@@ -280,26 +293,40 @@ export async function islands(signal: AbortSignal) {
   )
   stream.renderOrder = 3
   mesh.add(stream)
+  const paths = [false, true].map((m) => {
+    const home: [number, number, number] = m ? [-1.66, 2.41, 19] : [0, 2.32, 14.6]
+    const lock: [number, number, number] = m ? [-1.66, -0.78, 0] : [0, 0.79, 0]
+    return {
+      entry: rail([5.7, 4.82, 26], [4.31, 2.69, 22.3], [m ? 0.5 : 2.18, 1.87, m ? 20 : 17.6], home),
+      watch: rail([-0.54, 1.32, 1], [0.57, 1.1, 0], lock),
+      dive: rail(
+        home,
+        [m ? -1.6 : -0.45, 2.1, 11.44],
+        [-2.68, 1.35, 7.16],
+        [-3.85, 0.44, 5.38],
+        [-4, -2.2, 4.59],
+      ),
+      follow: rail(lock, [-2.45, 0.68, 1.59], [-3.9, -0.11, 3.1], [-4, -2.62, 3.39]),
+    }
+  })
   function apply({ s, p }: Pose, w: number, m: boolean, time: number) {
     const t = s === 10 ? p : 0,
-      arrival = s === 8 ? 1 - ease(p, 0.27, 1) : 0
-    const zoom = ease(t, 0, 0.59)
-    camera.aspect = w
-    camera.fov = m ? 54 : 45
-    camera.position.set(
-      key(t, m ? -1.66 : 0, -1.25, -3.32, -4, -4, -4),
-      key(t, m ? 2.41 : 2.32, 2.6, 1, -0.37, -2, -3) + arrival * 1.8,
-      key(t, m ? 19 : 14.6, 9.85, 6.3, 4.92, 4.59, 4.3) + arrival * 10,
+      approach = s === 8 ? travel(p, 0.263, 1, 0.12) : 1
+    const fall = travel(t, 0, 0.784, 0.29)
+    const rig = paths[+m]
+    const eye = t ? rig.dive(fall) : rig.entry(approach)
+    const target = t ? rig.follow(travel(t, 0, 0.759, 0.28)) : rig.watch(approach)
+    frameShot(
+      camera,
+      w,
+      eye,
+      target,
+      (m ? 54 : 45) + 4 * (1 - approach) + 2.5 * fall,
+      -0.071 * Math.sin(approach * Math.PI) + 0.087 * Math.sin(fall * Math.PI),
     )
-    camera.lookAt(
-      (m ? -1.66 : 0) * (1 - zoom) - 4 * zoom,
-      (m ? -0.78 : 0.79) * (1 - zoom) - zoom * 1.37 + arrival,
-      zoom * 3.1,
-    )
-    camera.updateProjectionMatrix()
     drops.setDrawRange(0, m ? 250 : 680)
-    age.value = time + t * 1.3
-    glass.uniforms.phase.value = time
+    age.value = time + t * 1.3 + (approach - 1) * 2.4
+    glass.uniforms.phase.value = age.value * 1.37 + 4 * fall
   }
   return {
     ...scene,

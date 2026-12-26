@@ -83,11 +83,13 @@ export function crystal() {
   return new T.ShaderMaterial({
     transparent: true,
     uniforms: { fade: { value: 1 }, phase: { value: 0 }, night: { value: 1 } },
-    vertexShader: `varying vec3 N,P;varying float along;
+    vertexShader: `uniform float phase;varying vec3 N,P;varying float along;
    void main(){
     vec4 p=vec4(position,1.);
     #ifdef USE_INSTANCING
       p=instanceMatrix*p;
+    #else
+      p.xyz+=normal*(.006*sin(uv.x*27.-phase)*sin(3.14159*uv.x));
     #endif
     N=normalMatrix*normal;P=p.xyz;along=uv.x;
     gl_Position=projectionMatrix*modelViewMatrix*p;
@@ -95,7 +97,7 @@ export function crystal() {
     fragmentShader: `varying vec3 N,P;varying float along;uniform float fade,phase,night;
    ${silver}
    void main(){
-    vec3 n=normalize(N+.021*sin(4.*P.zxy+P.yzx*1.4));
+    vec3 n=normalize(N+.021*sin(4.*P.zxy+P.yzx*1.4+phase*.48));
     vec3 base=mix(vec3(.62,.834,.95),vec3(.018,.099,.154),night);
     vec3 col=silverGlass(n,base,P.xy*.32,night);
     float pulse=pow(max(0.,cos(along*19.-phase)),14.);
