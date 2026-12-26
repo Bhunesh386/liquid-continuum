@@ -1,3 +1,4 @@
+import { aperture } from './aperture'
 import { travel } from '../motion'
 import { silver } from './silver'
 import * as T from 'three'
@@ -171,8 +172,9 @@ export function sculpture() {
       form = travel(intro, 0.146, 0.555),
       settle = travel(intro, 0.39, 0.847),
       recoil = Math.sin((intro - 0.41) * 16) * form * (1 - settle)
-    const scale = 1 + 0.54 * travel(open, 0, 0.43, -0.22) - 0.54 * travel(open, 0.39, 0.97, 0.18)
-    const ring = travel(open, 0.048, 0.373, 0.25)
+    const rim = aperture(open, m),
+      scale = rim.scale
+    const ring = travel(open, 0.036, 0.302, 0.32)
     const width = w * 2
     u.size.value.set(width, 2)
     u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, 0)
@@ -190,11 +192,8 @@ export function sculpture() {
     const knots = m && !contact ? portrait : anchors
     const points = knots.map(([x, y, z], i) => {
       const a = (-i / knots.length) * tau + Math.PI * 1.081
-      const sweep = Math.sin(Math.PI * open) ** 2
       const rx = 0.464 * Math.cos(a),
-        ry =
-          ((m ? 0.174 : 0.181) + 0.048 * sweep) * Math.sin(a) +
-          rx * ((m ? 0.23 : 0.395) - 0.23 * sweep)
+        ry = rim.radius * Math.sin(a) + rx * rim.slope
       const twist = Math.sin(2 * a)
       const xx = mix(x, rx, ring) * (1 + gather * 0.49),
         yy = mix(y, ry, ring) + gather * 0.083 * Math.cos(a * 3)
@@ -204,15 +203,11 @@ export function sculpture() {
       const lift = mix(0.009 * Math.sin(a), 0.029 * Math.sin(a) + 0.14 * Math.cos(a) ** 3, draw)
       const flowX = mix(silk, width * 0.415 * Math.cos(a + 0.26), form)
       const flowY = mix(lift, (0.245 * twist + 0.185 * Math.cos(a)) * (m ? 0.69 : 1), form)
-      const X =
-        (xx * scale +
-          0.09 * sweep -
-          0.092 * travel(open, 0.27, 0.53) * (1 - travel(open, 0.54, 0.88))) *
-        width
+      const X = (xx * scale + rim.x) * width
       const Y =
         (yy * scale * (m ? mix(1.86, 1.45, ring) : 2.03) +
-          (m && !contact ? 0.035 * (1 - ring) : 0) -
-          travel(open, 0.52, 1) * (m ? 0.46 : 0.303) -
+          (m && !contact ? 0.035 * (1 - ring) : 0) +
+          rim.y -
           (contact ? 0 : travel(d, 0, 0.58) * 1.25)) *
           (contact ? (m ? 0.414 : 0.69) : 1) +
         (contact ? (m ? -0.045 : 0.132) : 0)

@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- Added a shared mesh and shader aperture, scroll-driven flyby, separate star, cloud and sphere motion, grazing scatter and a foreground cloud deck. Production build and twelve orbital frames inspected. Advanced the rim opening to reduce a white gap. Next cover the Earth to canyon handoff in moving cloud banks, then track the rover.
+
 - Reused indexed geometry through the stretch, twist and staggered letter reveal. Updated depth, ripple lighting and exit sweep. Checked a ten-step intro and orbit, corrected the winding, then built and checked eight intro frames. The short ribbon still flattens at its tips. Remaining work starts with orbit. Next align the star aperture and choreograph the approach.
 
 - Production build, two new motion tests and a four-frame browser seek passed. Native scroll drives an analytic spring, anchors bypass it, and the frozen diagnostic can seek time and intro independently. Camera rails are ready for integration. Remaining scenes start with the hero. Next replace the detached droplet with a continuous loop.
