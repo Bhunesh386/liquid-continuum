@@ -41,15 +41,18 @@ try {
     const values = (k) => samples.map((x) => 1000 * x[k]).sort((a, b) => a - b)
     const dt = values('dt'),
       work = values('work')
+    const median = (values) =>
+      (values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2
+    const p95 = Math.ceil(dt.length * 0.95) - 1
     const result = {
       renderer,
       width,
       height,
       n: dt.length,
-      fps: 1000 / dt[56],
-      p95: dt[106],
-      cpu: work[56] / 1000,
-      p95cpu: work[106] / 1000,
+      fps: 1000 / median(dt),
+      p95: dt[p95],
+      cpu: median(work) / 1000,
+      p95cpu: work[p95] / 1000,
       long: dt.filter((x) => x > 50).length,
       tiers: [...new Set(samples.map((x) => x.tier))],
     }
