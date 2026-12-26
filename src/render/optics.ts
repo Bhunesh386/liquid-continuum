@@ -207,15 +207,22 @@ export function sculpture() {
       const a = (-i / knots.length) * tau + Math.PI * 1.081
       const rx = 0.464 * Math.cos(a),
         ry = rim.radius * Math.sin(a) + rx * rim.slope
-      const twist = Math.sin(2 * a)
       const xx = mix(x, rx, ring),
         yy = mix(y, ry, ring)
       // A nearly closed spindle stretches sideways, twists in depth, then
       // relaxes from a symmetric figure eight into the asymmetric type fold.
-      const silk = mix(0.014 * Math.cos(a), width * 0.418 * Math.cos(a), draw)
-      const lift = mix(0.009 * Math.sin(a), 0.029 * Math.sin(a) + 0.14 * Math.cos(a) ** 3, draw)
-      const flowX = mix(silk, width * 0.415 * Math.cos(a + 0.26), form)
-      const flowY = mix(lift, (0.245 * twist + 0.185 * Math.cos(a)) * (m ? 0.69 : 1), form)
+      // Spread the turn over a rounded cap, then advance the right crest
+      // ahead of the returning strand so it can fold without reversing.
+      const phase = (i * tau) / knots.length
+      const angle =
+        phase + form * (0.104 + 0.674 * Math.sin(phase * 0.5) ** 2 + 0.152 * Math.sin(phase))
+      const along = -Math.cos(angle),
+        turn = Math.sin(angle)
+      const cap = turn / Math.sqrt(0.08 + 0.92 * turn * turn)
+      const silk = mix(0.014, width * 0.418, draw) * along
+      const lift = mix(0.009 * turn, 0.046 * cap + 0.14 * along ** 3, draw)
+      const flowX = mix(silk, width * 0.415 * along, form)
+      const flowY = mix(lift, (0.23 * Math.sin(2 * angle) + 0.192 * along) * (m ? 0.69 : 1), form)
       const X = (xx * scale + rim.x) * width
       const Y =
         (yy * scale * (m ? mix(1.86, 1.45, ring) : 2.03) +
@@ -225,10 +232,11 @@ export function sculpture() {
           (contact ? (m ? 0.328 : 0.69) : 1) +
         (contact ? (m ? -0.031 : 0.132) : 0)
       const blend = settle + 0.04 * recoil
+      if (intro === 1) return new T.Vector3(X, Y, mix(z, 0.3 * Math.sin(a + 0.35), ring))
       return new T.Vector3(
         mix(flowX, X, blend) + 0.021 * recoil * Math.sin(2 * a),
         mix(flowY, Y, blend) + 0.034 * recoil * Math.cos(a),
-        mix(0.19 * Math.sin(a) * form, mix(z, 0.3 * Math.sin(a + 0.35), ring), settle),
+        mix(0.19 * turn * form, mix(z, 0.3 * Math.sin(a + 0.35), ring), settle),
       )
     })
     const path = new T.CatmullRomCurve3(points, true)

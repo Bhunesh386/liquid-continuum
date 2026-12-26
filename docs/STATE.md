@@ -2,6 +2,8 @@
 
 ## V10.2 · newest checkpoint first
 
+- Caught square tips and a crushed right lobe between keyframes in the desktop footage. Retimed the contour and inspected all 26 replacement opening frames. Typecheck and isolated build passed. The change is confined to the 2.2 second introduction. Next rebuild dist after the active recording loads its final dynamic chunk, verify entry and both encodes, then sample final browser timing.
+
 - Matrix passed at 360 frames, including 144 matching forward/reverse positions. 140 pairs were byte-identical, four showed small raster differences at the rover hold. Peaks were 47,708 triangles / 2,480 points wide and 39,838 / 980 portrait, at most 18 draws. Tested both viewer orientations and switching sequences. Next address the opening silhouette seen between landmarks, then complete offline encoding.
 
 - b4bc8da passed Sculta validation of chassis, wheel, crystal and tower, production build, 21/21 unit and 10/10 Chromium tests. Gzipped JS totals 247,390 bytes excluding lazy Rapier, which triggers Vite’s chunk warning. No owner content changed. Next finish the single 360-image matrix, compare to the retained V10.1 frames and verify both offline walkthroughs (scripts/playback.mjs).
