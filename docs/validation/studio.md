@@ -45,5 +45,13 @@ node scripts/local-comparison.mjs after studio103 33dbaf0 V10.3
 $env:SAMPLE_MS = '3800'
 $env:SEGMENTS = '0,1,2,3,5,6,8,10,14,16'
 node scripts/local-review.mjs timing studio103
-node scripts/local-review.mjs record studio103
+node scripts/local-review.mjs record walkthrough103
 ```
+
+## Validation
+
+The Blender 5.3.1 export passed glTF validation and Meshopt decode for all six production assets. The moving glass uses the compact studio rail instead of a static mesh. Both viewport sizes loaded the six GLBs. The production build passed with the existing large Rapier chunk warning. All 15 unit tests and 11 Playwright tests passed.
+
+The private matrix in `.cache/v103matrix` contains 360 Chrome stills, including 72 settled views over eight widths from 320 to 1920. All point, triangle and draw-call checks passed. All 144 reverse pairs matched segment, progress, scroll position and scene. Of these, 132 JPEG files matched byte for byte and 12 differed at the start of the route. Inspected samples had small pixel differences. The unit test separately checks the same vertex positions after reversing and switching quality levels at 34% of the orbital pass. This does not imply pixel equality throughout the film.
+
+In the original review harness, selecting Balanced cancelled the opening while the glass was stretching. The subsequent startup change suppresses the pre-module title flash for up to 1.2 seconds in script-enabled browsers with motion allowed. Static content remains available if enhancement fails. Vite rebuilt the production output and all four affected Playwright retests passed, covering menu, history, blocked texture, context loss and reduced motion. The timing sample and route matrix above predate that startup-only change.

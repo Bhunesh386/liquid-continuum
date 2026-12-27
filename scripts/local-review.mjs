@@ -95,6 +95,12 @@ try {
           (mode === 'keys' ? 'still' : 'trace'),
       )
       await p.waitForFunction(() => window.continuum)
+      // A preference change intentionally cancels the opening. Let Auto
+      // present the actual intro before pinning the measured scroll route.
+      if (movie)
+        await p.waitForFunction(
+          () => document.documentElement.style.getPropertyValue('--seat') === '1',
+        )
       await p.selectOption('#quality', { label: 'Balanced' }, { force: true })
       const env = await p.evaluate(() => {
         const gl = document.querySelector('#stage').getContext('webgl2')
@@ -146,7 +152,7 @@ try {
           await p.screenshot({ path: file + String(i).padStart(2, '0') + '.jpg', quality: 92 })
         }
       } else {
-        await p.waitForTimeout(movie ? 2600 : 2300)
+        await p.waitForTimeout(movie ? 850 : 2300)
         if (movie && !mobile) {
           await p.mouse.move(320, 365)
           await p.mouse.move(686, 350, { steps: 27 })

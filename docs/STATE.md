@@ -2,6 +2,8 @@
 
 ## V10.3 - Studio reconstruction
 
+- Matrix and first live review. 360 Chrome positions passed budgets and 144 reverse pairs matched route state, 132 JPEGs identical. 11/11 Playwright passed. A premature quality change in the recorder was cancelling the intro. Delayed that change and bounded the pre-module title flash. Production rebuild and 4/4 affected browser retests passed. Use .cache/studio103 for stills and timings, .cache/walkthrough103 for corrected recordings. Next inspect the recaptured initial four seconds and both route endings.
+
 - Updated private review scripts. Fail on a graphics fallback or overdue shot, compare arbitrary capture folders and reverse twice during the orbital opening. Tested the rapid reversal on 458dd47 and regenerated 40 matched still pairs for 14ec377. All 11 Playwright tests passed. See docs/validation/studio.md for both timing runs. Desktop glass-to-Earth median 30 FPS, p95 83.4 ms, V7 missed. No physical phone test. Next inspect the 360 position matrix and final CDP recordings for startup, reversals, portrait framing and handoffs.
 
 - Live walkthrough of 458dd47 exposed a jump from static artwork into the middle of the intro. Held the seed through first link, capped intro steps, cached Blender profiles, paired both wall attributes in one traversal, translated the seated glass in descent and scheduled compositor linking earlier. Build and all 15 unit tests passed, including exact geometry reconstruction after tier changes and reversal. Inspected the production hero at both sizes. Next check the cold opening in a fresh live capture and compare frame intervals to the first run.

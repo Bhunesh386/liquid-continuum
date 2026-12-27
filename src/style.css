@@ -527,6 +527,21 @@ html[data-scene='earth']:not(.loaded) #earth,
 html[data-scene]:not(.film) #earth {
   background: #080a0c url(/fallbacks/earth.webp) center/cover;
 }
+/* The module may arrive a paint after the font. Suppress the one-frame
+   title flash, with a bounded delay if a script-enabled browser blocks JS. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  html:not([data-scene]) #hero {
+    animation: await-studio 1.2s step-end;
+  }
+  @keyframes await-studio {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
 /* Reserve the seed on a cold start. The static artwork stays available
    whenever enhancement is absent, paused, or falls back. */
 .film:not(.loaded) #hero {
