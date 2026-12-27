@@ -17,8 +17,8 @@ export async function orbit(signal: AbortSignal) {
   map.needsUpdate = true
   // Azimuth, pitch and log apparent size along the banking approach.
   const flyby = rail(
-    [-0.51, 0.075, -2.5],
-    [-0.32, 0.19, -1.71],
+    [-0.51, 0.075, -2.32],
+    [-0.32, 0.19, -1.86],
     [-0.13, 0.32, -0.81],
     [0.056, 0.29, -0.29],
     [0, 0.245, 0],
@@ -34,7 +34,7 @@ export async function orbit(signal: AbortSignal) {
     approach: { value: 0 },
     params: { value: new T.Vector4() },
     center: { value: new T.Vector2() },
-    aperture: { value: 1 },
+
     fade: { value: 1 },
   }
   const material = new T.ShaderMaterial({
@@ -43,7 +43,7 @@ export async function orbit(signal: AbortSignal) {
     uniforms,
     vertexShader: `varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
- varying vec2 v;uniform float transit;uniform vec4 tilt,rim;uniform float bank;uniform sampler2D earth,relief;uniform float approach;uniform vec4 params;uniform vec2 center;uniform float aperture,fade;
+ varying vec2 v;uniform float transit;uniform vec4 tilt,rim;uniform float bank;uniform sampler2D earth,relief;uniform float approach;uniform vec4 params;uniform vec2 center;uniform float fade;
  float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float terrain(vec2 p){return texture2D(relief,p).r;}
  float clouds(vec2 p){
@@ -110,19 +110,6 @@ export async function orbit(signal: AbortSignal) {
   float sat=length(vec2(dist,path.x+.46-float(i)*.22-approach*.14))*params.y;
   col+=vec3(.65,.844,1.)*(dash*.42*(1.-smoothstep(0.,width,abs(dist)))+1.4*exp(-sat*340.))*approach;
  }
- // A second turn sweeps behind the planet and catches the grazing sun.
- float phase=transit*3.5;
- vec2 orbit=xy-center;
- orbit.y+=orbit.x*(.54-.39*sin(phase+1.));
- float rr=max(.15,params.y*(2.45-.82*transit));
- vec2 track=orbit/vec2(rr,.37*rr);
- float edge=length(track)-1.;
- float outline=1.-smoothstep(.002,.013,abs(abs(edge)-.015));
- float nearSide=1.-smoothstep(-.1,.1,track.y);
- float strand=smoothstep(.21,.43,transit)*(1.-smoothstep(.62,.88,transit));
- float reflection=pow(.5+.5*cos(track.x*6.+phase),6.);
- col+=strand*max(nearSide,smoothstep(.994,1.002,d))*
-    (vec3(.34,.69,.93)*outline+vec3(.93,.98,1.)*reflection*exp(-abs(edge)*26.))*.86;
  if(tilt.w>.05){
    // Nearer banks expand and overtake the storm eye before the whiteout.
    for(int i=0;i<2;i++){
@@ -135,7 +122,12 @@ export async function orbit(signal: AbortSignal) {
    }
   }
  vec2 lens=v-rim.xy;lens.y-=lens.x*bank;lens/=rim.zw;
- float mask=1.-smoothstep(aperture-.047,aperture+.04,length(lens));
+ float limb=1.-smoothstep(.996,1.005,d);
+ float spill=exp(-max(0.,d-1.)*2.7);
+ float breadth=length(lens)*.19;
+ float shadow=spill*(1.-smoothstep(.28,.43,transit));
+ float mask=max(limb,.49*shadow);
+ mask=mix(mask,1.,smoothstep(.155,.305,transit-breadth*.19));
  gl_FragColor=vec4(col,mask*fade);
  }`,
   })
@@ -152,10 +144,10 @@ export async function orbit(signal: AbortSignal) {
       mesh.geometry.dispose()
     },
     apply({ orbit: o, descent: d }: Pose, w: number, m: boolean, time: number) {
-      const arc = flyby(travel(o, 0.19, 0.999, -0.13)),
+      const arc = flyby(travel(o, 0.16, 0.999, -0.31)),
         dive = travel(d, 0, 0.69, -0.1)
-      const horizon = travel(o, 0.575, 1, 0.08),
-        reveal = travel(o, 0.15, 0.385)
+      const horizon = travel(o, 0.52, 1, 0.13),
+        reveal = travel(o, 0.077, 0.304)
       const radius =
         Math.exp(arc.z) * (m ? 0.91 : 2.06) * (0.39 + 0.61 * reveal) + dive * (m ? 2.8 : 5.7)
       const rim = aperture(o, m)
@@ -163,14 +155,14 @@ export async function orbit(signal: AbortSignal) {
       const x =
         w *
         (0.5 +
-          0.174 * (1 - reveal) +
+          0.058 * (1 - reveal) +
           rim.x * (1 - horizon) +
           0.33 * horizon +
           0.35 * dive -
           0.123 * bank)
       const y =
         0.5 +
-        0.061 * (1 - reveal) +
+        -0.031 * (1 - reveal) +
         horizon * (m ? 0.06 : 0.115) -
         radius * horizon +
         dive * 0.74 +
@@ -183,7 +175,7 @@ export async function orbit(signal: AbortSignal) {
         0.639 - arc.x / 6.283 + 0.043 * dive + time * 0.00163,
         x + Math.min(w * 0.105, radius * 0.66) * (1 - 2 * travel(o, 0.42, 0.97)) - 0.45 * w * dive,
       )
-      disc.set(x, y, radius)
+      disc.set(x, y, radius * travel(o, 0.11, 0.185))
       uniforms.transit.value = o
       uniforms.center.value.set(x, y)
       uniforms.rim.value.set(
@@ -193,8 +185,8 @@ export async function orbit(signal: AbortSignal) {
         rim.radius * rim.scale * rim.height * 0.5,
       )
       uniforms.bank.value = rim.slope * rim.height * 0.5
-      uniforms.aperture.value = travel(o, 0.128, 0.278) * 0.99 + travel(o, 0.39, 0.653) * 6
-      uniforms.fade.value = travel(o, 0.154, 0.274)
+
+      uniforms.fade.value = travel(o, 0.11, 0.185)
     },
   }
 }

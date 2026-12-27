@@ -1,11 +1,27 @@
 import studio from './studio.json'
 import { aperture } from './aperture'
 import { travel } from '../motion'
+import { filament } from './filament'
 import { crystal } from './crystal'
 import * as T from 'three'
 import { ease, mix, type Pose } from '../timeline'
 import type { Input } from './input'
 const tau = 2 * Math.PI
+function soften(points: T.Vector3[], sigma: number) {
+  const count = points.length,
+    source = points.map((p) => p.clone())
+  const extent = Math.min(Math.floor(count / 2), Math.ceil(sigma * 3.5))
+  let total = 1
+  for (let offset = 1; offset <= extent; offset++) {
+    const weight = Math.exp(-0.5 * (offset / sigma) ** 2)
+    for (let i = 0; i < count; i++)
+      points[i]
+        .addScaledVector(source[(i + offset) % count], weight)
+        .addScaledVector(source[(i + count - offset) % count], weight)
+    total += 2 * weight
+  }
+  for (const point of points) point.divideScalar(total)
+}
 function nameMap() {
   const canvas = document.createElement('canvas'),
     ctx = canvas.getContext('2d')!
@@ -129,13 +145,16 @@ export function sculpture() {
  if(transmit>0.)base=mix(base,texture2D(sceneMap,sampleAt).rgb,transmit);
  base=mix(base,vec3(.012,.021,.028),face*letters*.72*smoothstep(-.04,.17,world.z));
  vec3 col=crystal(n,inner,exitN,base,world,night);
+ // The back of the aperture only catches the edge of the key light.
+ col*=1.-night*.3*smoothstep(.0,.35,-world.z);
  float edge=smoothstep(.0,.21,n.z);
  float behind=smoothstep(.015,.135,-world.z)*(1.-smoothstep(-.003,.003,length(uv*vec2(size.x*.5,1.)-planet.xy)-planet.z));
  gl_FragColor=vec4(col,alpha*(1.-behind)*(1.-front)*(.51+.49*edge));
  }`,
   })
   const tube = new T.Mesh(new T.BufferGeometry(), material)
-  group.add(tube)
+  const turns = [filament(material, true), filament(material, false)]
+  group.add(tube, ...turns.map((turn) => turn.mesh))
   const bead = new T.SphereGeometry(1, 32, 18)
   bead.setAttribute(
     'radius',
@@ -171,7 +190,9 @@ export function sculpture() {
       recoil = Math.sin((intro - 0.41) * 16) * form * (1 - settle)
     const rim = aperture(open, m),
       scale = rim.scale
-    const ring = travel(open, 0.036, 0.302, 0.32)
+    const ring = travel(open, 0.018, 0.309, 0.18)
+    const uncoil = Math.sin(ring * Math.PI)
+    const pull = Math.sin(settle * Math.PI)
     const width = w * 2
     u.size.value.set(width, 2)
     u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, input.strain)
@@ -179,7 +200,7 @@ export function sculpture() {
     u.wave.value = input.age
     u.stretch.value = input.speed
     u.clock.value = time
-    u.night.value = contact ? 1 : ease(open, 0.21, 0.46)
+    u.night.value = contact ? 1 : ease(open, 0.215, 0.365)
     u.reveal.value.set(ease(intro, 0.39, 0.65), ease(intro, 0.58, 0.82), ease(open, 0, 0.31))
     u.letters.value = contact ? 0 : 1 - ease(open, 0, 0.27)
     u.alpha.value = contact ? (s === 16 ? travel(p, 0.541, 0.748) : 1) : 1 - ease(d, 0.13, 0.46)
@@ -187,32 +208,39 @@ export function sculpture() {
     const id = [w, m, intro, open, d, level, contact, gather].join('/')
     if (last === id) return
     last = id
+    for (const turn of turns) turn.apply(open, w, m, u.planet.value)
     const size = Math.min(width * 0.85, 2.6)
     const knots = contact ? closure : m ? portrait : anchors
     const points = knots.map(([x, y, z], i) => {
-      const a = (-i / knots.length) * tau + Math.PI * 1.081
+      const phase = (i * tau) / knots.length
+      // Carry the long shoulder first. Leave enough material on the return
+      // for the smaller lobe to unwind underneath, instead of folding in place.
+      const advance = m ? -0.22 * Math.sin(phase) : 0.71 * Math.sin(phase - 0.27) + 0.15
+      const a = Math.PI - phase - advance * (1 - travel(open, 0.23, 0.52)) + 0.38 * rim.sweep
       const rx = 0.464 * Math.cos(a),
         ry = rim.radius * Math.sin(a) + rx * rim.slope
-      const xx = mix(x, rx, ring),
-        yy = mix(y, ry, ring)
+      const xx = mix(x, rx, ring) + 0.024 * uncoil * Math.cos(phase * 2 - 0.8),
+        yy =
+          mix(y, ry, ring) + uncoil * (0.055 * Math.sin(phase * 2 - 0.68) - 0.03 * Math.sin(phase))
       // A nearly closed spindle stretches sideways, twists in depth, then
       // relaxes from a symmetric figure eight into the asymmetric type fold.
       // Spread the turn over a rounded cap, then advance the right crest
       // ahead of the returning strand so it can fold without reversing.
-      const phase = (i * tau) / knots.length
-      const angle =
-        phase + form * (0.1 + 0.64 * Math.sin(phase * 0.5) ** 2 + 0.23 * Math.sin(phase))
+
+      const angle = phase + form * (advance + 0.13)
       const along = -Math.cos(angle),
         turn = Math.sin(angle)
       const cap = turn / Math.sqrt(0.019 + 0.981 * turn * turn)
       const silk = mix(0.014, width * 0.418, draw) * along
       const lift = mix(
         0.009 * turn,
-        0.043 * cap + 0.116 * along ** 3 - 0.076 * Math.sin(3.4 * along + draw * 2.4),
+        0.039 * cap + 0.106 * along ** 3 - 0.164 * Math.sin(3.4 * along + draw * 2.4),
         draw,
       )
-      const flowX = mix(silk, width * 0.415 * along, form)
-      const flowY = mix(lift, (0.308 * Math.sin(2 * angle) + 0.176 * along) * (m ? 0.69 : 1), form)
+      const flowX =
+        mix(silk, width * 0.415 * along, form) +
+        width * 0.092 * Math.sin(Math.PI * draw) * (1 - form)
+      const flowY = mix(lift, (0.338 * Math.sin(2 * angle) + 0.133 * along) * (m ? 0.69 : 1), form)
       const X = (xx * scale + rim.x) * width
       const Y =
         (yy * scale * (m && !contact ? mix(2, 1.45, ring) : mix(2, 2.03, ring)) +
@@ -221,15 +249,39 @@ export function sculpture() {
           (contact ? (m ? 0.307 : 0.72) : 1) +
         (contact ? (m ? 0.006 : 0.132) : 0)
       // The leading shoulder seats first. A capillary wave returns down the slack side.
-      const lag = 0.053 * Math.sin(phase - 0.35)
+      const lag = 0.031 * Math.sin(phase - 0.35)
       const blend = travel(intro, 0.462 - lag, 0.898 - lag) + 0.025 * recoil
-      if (intro === 1) return new T.Vector3(X, Y, mix(z, -0.36 * Math.sin(a + 0.19), ring))
+      if (intro === 1)
+        return new T.Vector3(
+          X,
+          Y,
+          mix(z, -0.42 * Math.sin(a + 0.19), ring) + 0.21 * uncoil * Math.cos(phase * 2 - 0.52),
+        )
       return new T.Vector3(
         mix(flowX, X, blend) + 0.021 * recoil * Math.sin(2 * a),
         mix(flowY, Y, blend) + 0.034 * recoil * Math.cos(a),
-        mix(0.19 * turn * form, mix(z, -0.36 * Math.sin(a + 0.19), ring), settle),
+        mix(
+          (m ? -1 : 1) * 0.22 * turn * form,
+          mix(z, -0.42 * Math.sin(a + 0.19), ring) + 0.21 * uncoil * Math.cos(phase * 2 - 0.52),
+          settle,
+        ),
       )
     })
+    // Let surface tension redistribute tight turns while under load.
+    // Cyclic diffusion preserves the centroid and never reads the previous frame.
+    const load = m ? 0.6 * uncoil : Math.max(uncoil, pull)
+    if (!m && load > 0) {
+      // Pull the heel down before the toe lifts. The two ends of the
+      // overhang must pass each other in depth before the curl is released.
+      for (let i = 0; i < points.length; i++) {
+        const k = i / points.length
+        const offset = (k - 0.78) * 22
+        const arc = offset * Math.exp(-offset * offset * 0.31)
+        points[i].y += load * (0.38 * arc - 0.057 * Math.cos(k * tau * 2))
+        points[i].z += load * 0.47 * Math.sin((k - 0.14) * tau * 2)
+      }
+    }
+    if (load > 0) soften(points, load * Math.sqrt(0.42 * (m ? 8 : 29 + 80 * ring)))
     const path = new T.CatmullRomCurve3(points, true, 'catmullrom')
     const segments = m ? 192 : [160, 256, 314][level],
       radial = m ? 42 : [32, 46, 58][level]
@@ -266,7 +318,7 @@ export function sculpture() {
     const breadth = profile(3),
       relief = profile(4),
       shear = profile(5)
-    const seat = contact ? 0 : settle * (1 - ring)
+    const seat = contact ? 0 : settle * (1 - ring) * (1 - load)
     // Invert arc length so taper and folds stay aligned during the orbit.
     const lengths = path.getLengths(knots.length * 32)
     let cursor = 1
@@ -289,21 +341,26 @@ export function sculpture() {
         size *
         mix(
           breadth.getPoint((knot + 1) / (knots.length + 2)).y,
-          0.032 + 0.016 * Math.sin(t * tau * 2 + 0.45 + open * 4) + 0.031 * rim.sweep,
+          0.037 + 0.027 * Math.cos(t * tau * 2 - 0.24 + (1 - open) * 5.2) + 0.028 * rim.sweep,
           ring,
         ) *
         scale *
-        (1 - ring * 0.21) *
+        (1 - ring * 0.13 - 0.22 * load) *
         (contact ? 1.08 - 0.71 * gather : 1)
-      const radius = mix(
+      const radius =
+        (1 - 0.45 * load * Math.pow(b.z, 4)) *
         mix(
-          m ? 0.052 : 0.069,
-          (m ? 0.034 : 0.043) + (m ? 0.026 : 0.064) * form + 0.014 * Math.cos(2 * t * tau),
-          draw,
-        ),
-        targetRadius,
-        settle,
-      )
+          mix(
+            m ? 0.052 : 0.069,
+            (m ? 0.034 : 0.043) + (m ? 0.026 : 0.064) * form + 0.024 * Math.cos(2 * t * tau),
+            draw,
+          ),
+          targetRadius,
+          settle,
+        )
+      // The section becomes circular as it faces the lens. Its apparent
+      // rotation is then independent of the projected tangent at the pole.
+      const round = load * Math.min(1, b.z * b.z * 1.8)
       axis.set(-b.y, b.x, 0).normalize()
       side
         .crossVectors(axis, b)
@@ -312,7 +369,7 @@ export function sculpture() {
       const key = (knot + 1) / (knots.length + 2)
       const depth = mix(radius, relief.getPoint(key).y * size * scale, seat)
       const roll = mix(
-        0.34 * Math.sin(t * tau * 3 + intro * 3 + open * 4) * draw,
+        0.59 * Math.sin(t * tau * 3 + intro * 3 + open * 4) * draw,
         shear.getPoint(key).y,
         seat,
       )
@@ -322,11 +379,14 @@ export function sculpture() {
         const k = i * (radial + 1) + j
         const [x, y] = cross[j]
         // The shallow flute moves across the belly as the glass is drawn.
-        const crest =
+        const crest = mix(
           y * (1 + draw * (0.25 * x - 0.32 * x * x)) +
-          roll * x +
-          0.11 * draw * (2 * x * x - 1) +
-          flute * (x * x - 1) * (1 - 4 * x * x + drift * x)
+            roll * x +
+            0.11 * draw * (2 * x * x - 1) +
+            flute * (x * x - 1) * (1 - 4 * x * x + drift * x),
+          y,
+          round,
+        )
         v.copy(center)
           .addScaledVector(axis, radius * x)
           .addScaledVector(side, depth * crest)
@@ -396,10 +456,10 @@ export function sculpture() {
         ]
     drops.forEach((obj, i) => {
       const [x, y, r] = positions[i]
-      obj.visible = !contact && intro > 0.7 && open < 0.38
+      obj.visible = !contact && intro > 0.7 && open < 0.19
       obj.position.set(x * width, y * 2, 0.23)
       obj.rotation.z = 0.55
-      obj.scale.setScalar(size * r * ease(intro, 0.7, 1) * (1 - ease(open, 0.05, 0.38)))
+      obj.scale.setScalar(size * r * ease(intro, 0.7, 1) * (1 - ease(open, 0.05, 0.19)))
       obj.scale.x *= m ? 1 : 1.9
       obj.scale.y *= m ? 1 : 0.74
     })

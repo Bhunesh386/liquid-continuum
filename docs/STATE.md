@@ -2,6 +2,8 @@
 
 ## V10.3 - Studio reconstruction
 
+- Opening passage. Changed droplet travel, curvature under load and depth of the returning heel. Two tapered glass turns unwind around the approaching globe. Fixed portrait occlusion before Earth appears. Compared four production seek passes against the private opening and V4 Through the Liquid Glass to Earth. Latest 24 Chrome frames, typecheck and 13 unit tests passed. Some compression persists as the overhang rolls out. Next shape directional light and the storm at the Earth horizon, then verify motion under native scroll reversal.
+
 - Hero studio, resumed from 33dbaf0. Replaced the circular sweep with two Blender section cages, paired far-wall refraction and directional lighting. Reframed the name, restored the V3 role label and consolidated portrait navigation. Compared V3 and private film with Workbench and three Chrome passes on Intel D3D11 at 1280x720 and 390x844. Rebuilt six GLBs and studio.json, production build passed. Navigation and text sizing passed. Corrected the new test to reflect Index before Work and verified keyboard dismissal and resize. The lower turn still pinches on opening, highlights remain harder than the film. Next retime material travel through the orbit and inspect interruptions. Later worlds and G4 remain open.
 
 ## V10.2L · Windows development

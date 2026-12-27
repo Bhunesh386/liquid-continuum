@@ -174,7 +174,10 @@ function paint(y = presentation.reset(scrollY)) {
     })
     root.dataset.scene = names[page]
   }
-  root.classList.toggle('dark', [1, 3, 5, 8].includes(page))
+  root.classList.toggle(
+    'dark',
+    (state.s === 1 && state.orbit > 0.31) || [1, 3, 5, 8].includes(page),
+  )
   if (!direct()) {
     const el = sections[page],
       travel = extra[page] || 0
