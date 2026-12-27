@@ -1094,7 +1094,12 @@ html[data-scene]:not(.film) #about {
 /* Porcelain cyclorama and the broad contact penumbra beneath the suspended fold. */
 .film.loaded #hero {
   background:
-    radial-gradient(ellipse 24% 1.9% at 33% 93%, #233c561b, transparent),
+    radial-gradient(
+      ellipse calc(5% + 26% * var(--spread, 1)) 1.9% at calc(50% - 17% * var(--seat, 1))
+        calc(74% + 19% * var(--seat, 1)),
+      #233c5626,
+      transparent
+    ),
     radial-gradient(ellipse 42% 6% at 40% 94%, #7393a51a, transparent),
     radial-gradient(ellipse at 46% 39%, #fff9, transparent 77%);
 }
@@ -1143,7 +1148,12 @@ footer b {
   }
   .film.loaded #hero {
     background:
-      radial-gradient(ellipse 34% 1.4% at 35% 74%, #233c5626, transparent),
+      radial-gradient(
+        ellipse calc(6% + 28% * var(--spread, 1)) 1.4% at calc(50% - 15% * var(--seat, 1))
+          calc(62% + 12% * var(--seat, 1)),
+        #233c5626,
+        transparent
+      ),
       radial-gradient(ellipse at 55% 35%, #fffa, transparent);
   }
   #hero footer {

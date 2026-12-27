@@ -1,13 +1,15 @@
+import studio from './studio.json'
 import { aperture } from './aperture'
 import { travel } from '../motion'
 import { silver } from './silver'
 import * as T from 'three'
-import { ease, key, mix, type Pose } from '../timeline'
+import { ease, mix, type Pose } from '../timeline'
 import type { Input } from './input'
 const tau = 2 * Math.PI
 function nameMap() {
   const canvas = document.createElement('canvas'),
     ctx = canvas.getContext('2d')!
+  const bounds = new T.Vector4()
   const texture = new T.CanvasTexture(canvas)
   texture.generateMipmaps = false
   texture.minFilter = T.LinearFilter
@@ -16,17 +18,22 @@ function nameMap() {
     canvas.height = innerHeight
     texture.needsUpdate = true
     if (document.documentElement.dataset.art || !document.fonts.check('100px Anton')) return
-    document.querySelectorAll('h1 span').forEach((el) => {
+    document.querySelectorAll('h1 span').forEach((el, i) => {
       const box = el.getBoundingClientRect(),
         css = getComputedStyle(el)
+      const [dx = 0, dy = 0] =
+        css.translate === 'none' ? [] : css.translate.split(' ').map(parseFloat)
+      const top = box.top - dy
+      bounds.setComponent(2 * i, 1 - top / innerHeight)
+      bounds.setComponent(2 * i + 1, box.height / innerHeight)
       ctx.save()
       ctx.font = css.fontSize + ' Anton'
       ctx.letterSpacing = css.letterSpacing
       const text = el.textContent!,
         m = ctx.measureText(text)
       ctx.translate(
-        box.left,
-        box.top + box.height / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
+        box.left - dx,
+        top + box.height / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
       )
       ctx.scale(box.width / m.width, 1)
       ctx.lineWidth = parseFloat(css.webkitTextStrokeWidth)
@@ -36,38 +43,15 @@ function nameMap() {
     })
     texture.needsUpdate = true
   }
-  return { texture, sync }
+  return { texture, sync, bounds }
 }
-// Screen-space knots, depth and section radius. The fold doubles back across
-// the second line. Its throat needs less volume than the two outer shoulders.
-const anchors = [
-  [-0.361, -0.132, 0.168, 0.068],
-  [-0.303, -0.015, 0.188, 0.036],
-  [-0.207, 0.027, 0.19, 0.021],
-  [-0.041, 0.014, 0.18, 0.012],
-  [0.116, 0.023, 0.186, 0.008],
-  [0.286, 0.116, 0.146, 0.012],
-  [0.388, 0.212, 0.102, 0.055],
-  [0.361, 0.339, 0.026, 0.047],
-  [0.283, 0.384, -0.087, 0.034],
-  [0.169, 0.279, -0.19, 0.057],
-  [0.17, 0.084, -0.21, 0.055],
-  [-0.115, -0.099, -0.163, 0.017],
-  [-0.193, -0.235, 0.148, 0.019],
-  [-0.036, -0.171, 0.193, 0.028],
-  [0.086, -0.212, 0.201, 0.031],
-  [0.081, -0.293, 0.156, 0.014],
-  [-0.019, -0.294, 0.11, 0.018],
-  [-0.166, -0.317, 0.144, 0.063],
-  [-0.324, -0.296, 0.167, 0.054],
-  [-0.395, -0.231, 0.175, 0.037],
-]
+const { anchors, portrait, closure } = studio
 // All seven loose filaments contract onto this same center line.
 export function closingCurve(w: number, m: boolean) {
   return new T.CatmullRomCurve3(
-    anchors.map(
+    closure.map(
       ([x, y, z]) =>
-        new T.Vector3(x * 2 * w, y * 2.03 * (m ? 0.328 : 0.69) + (m ? -0.031 : 0.132), z),
+        new T.Vector3(x * 2 * w, y * 2.03 * (m ? 0.307 : 0.72) + (m ? 0.006 : 0.132), z),
     ),
     true,
   )
@@ -84,6 +68,8 @@ export function sculpture() {
     origin: { value: new T.Vector2() },
     wave: { value: 0 },
     stretch: { value: 0 },
+    bounds: { value: type.bounds },
+    reveal: { value: new T.Vector3() },
     letters: { value: 1 },
     alpha: { value: 1 },
     night: { value: 0 },
@@ -113,6 +99,16 @@ export function sculpture() {
  uniform sampler2D ink; uniform float night,letters,alpha,clock;
  uniform vec2 size; uniform vec4 touch;
  uniform sampler2D sceneMap;uniform float transmit;
+ uniform vec4 bounds;uniform vec3 reveal;
+ float imprint(vec2 p){
+   bool upper=p.y>bounds.z+.11*reveal.z;
+   vec2 row=upper?bounds.xy:bounds.zw;
+   p-=reveal.z*(upper?vec2(-.09,.12):vec2(.12,-.11));
+   float y=(row.x-p.y)/max(.001,row.y);
+   float depth=upper?y:1.-y;
+   float amount=upper?reveal.x:reveal.y;
+   return texture2D(ink,p).a*step(0.,y)*step(y,1.)*(1.-smoothstep(amount-.005,amount+.005,depth));
+ }
  ${silver}
  void main(){
  vec2 uv=world.xy/size+.5;
@@ -123,12 +119,19 @@ export function sculpture() {
  float depth=thickness*(2.45+1.48*max(0.,n.z));
  vec2 bend=inner.xy*depth/size;
  vec2 sampleAt=uv+bend+lens*magnify*.56/size;
- vec3 face=vec3(texture2D(ink,sampleAt-.018*bend).a,texture2D(ink,sampleAt).a,texture2D(ink,sampleAt+.022*bend).a);
- float front=texture2D(ink,uv).a*letters*smoothstep(.045,.118,-world.z+.8*thickness);
+ vec3 face=vec3(imprint(sampleAt-.018*bend),imprint(sampleAt),imprint(sampleAt+.022*bend));
+ float front=imprint(uv)*letters*smoothstep(.045,.118,-world.z+.8*thickness);
  vec3 base=mix(vec3(.955,.969,.971),vec3(.016,.037,.058),night);
  if(transmit>0.)base=mix(base,texture2D(sceneMap,sampleAt).rgb,transmit);
  base=mix(base,vec3(.012,.021,.028),face*letters);
+ // Reflect a second grazing light off the far wall of the liquid.
  vec3 col=silverGlass(n,base,world.xy,night);
+ float flow=coord.x*37.6991+clock*.63;
+ float fold=dot(n.xy,vec2(cos(flow*.5),sin(flow*.5)))+.14*sin(flow);
+ float band=strip(fold-.29,.052)+.46*strip(fold-.48,.013);
+ col=mix(col,vec3(.012,.14,.224),band*.44);
+ col+=vec3(.016,.34,.65)*strip(fold-.37,.029);
+ col+=vec3(.65,.87,1.)*strip(fold+.13,.018);
  float edge=smoothstep(.015,.16,n.z);
  gl_FragColor=vec4(col,alpha*(1.-front)*(.56+.44*edge));
  }`,
@@ -146,28 +149,6 @@ export function sculpture() {
     return obj
   })
   let last = ''
-  const portrait = [
-    [-0.38, -0.065, 0.13, 0.078],
-    [-0.28, 0.01, 0.16, 0.062],
-    [-0.16, 0.014, 0.18, 0.034],
-    [0.01, 0.011, 0.21, 0.018],
-    [0.18, 0.057, 0.19, 0.009],
-    [0.33, 0.139, 0.11, 0.014],
-    [0.393, 0.225, 0.08, 0.06],
-    [0.32, 0.291, -0.07, 0.044],
-    [0.22, 0.296, -0.14, 0.025],
-    [0.145, 0.253, -0.16, 0.061],
-    [0.063, 0.151, -0.17, 0.058],
-    [0.017, 0.058, -0.16, 0.03],
-    [-0.031, -0.026, -0.12, 0.018],
-    [-0.08, -0.107, 0.04, 0.026],
-    [-0.102, -0.163, 0.14, 0.062],
-    [-0.218, -0.212, 0.15, 0.069],
-    [-0.33, -0.212, 0.16, 0.052],
-    [-0.388, -0.191, 0.15, 0.048],
-    [-0.421, -0.155, 0.15, 0.035],
-    [-0.412, -0.123, 0.15, 0.034],
-  ]
   function apply(
     pose: Pose,
     w: number,
@@ -181,8 +162,8 @@ export function sculpture() {
       contact = s >= 16
     const open = contact ? 0 : o,
       draw = travel(intro, 0.015, 0.356, 0.22),
-      form = travel(intro, 0.146, 0.555),
-      settle = travel(intro, 0.39, 0.847),
+      form = travel(intro, 0.153, 0.473),
+      settle = travel(intro, 0.483, 0.921),
       recoil = Math.sin((intro - 0.41) * 16) * form * (1 - settle)
     const rim = aperture(open, m),
       scale = rim.scale
@@ -195,14 +176,15 @@ export function sculpture() {
     u.stretch.value = input.speed
     u.clock.value = time
     u.night.value = contact ? 1 : ease(open, 0.21, 0.46)
-    u.letters.value = contact ? 0 : ease(intro, 0.42, 0.65) * (1 - ease(open, 0.05, 0.33))
+    u.reveal.value.set(ease(intro, 0.39, 0.65), ease(intro, 0.58, 0.82), ease(open, 0, 0.31))
+    u.letters.value = contact ? 0 : 1 - ease(open, 0, 0.27)
     u.alpha.value = contact ? (s === 16 ? travel(p, 0.541, 0.748) : 1) : 1 - ease(d, 0.13, 0.46)
     const gather = s === 16 ? 1 - travel(p, 0.53, 0.753) : 0
     const id = [w, m, intro, open, d, level, contact, gather].join('/')
     if (last === id) return
     last = id
     const size = Math.min(width * 0.85, 2.6)
-    const knots = m && !contact ? portrait : anchors
+    const knots = contact ? closure : m ? portrait : anchors
     const points = knots.map(([x, y, z], i) => {
       const a = (-i / knots.length) * tau + Math.PI * 1.081
       const rx = 0.464 * Math.cos(a),
@@ -215,23 +197,29 @@ export function sculpture() {
       // ahead of the returning strand so it can fold without reversing.
       const phase = (i * tau) / knots.length
       const angle =
-        phase + form * (0.104 + 0.674 * Math.sin(phase * 0.5) ** 2 + 0.152 * Math.sin(phase))
+        phase + form * (0.1 + 0.64 * Math.sin(phase * 0.5) ** 2 + 0.23 * Math.sin(phase))
       const along = -Math.cos(angle),
         turn = Math.sin(angle)
-      const cap = turn / Math.sqrt(0.08 + 0.92 * turn * turn)
+      const cap = turn / Math.sqrt(0.019 + 0.981 * turn * turn)
       const silk = mix(0.014, width * 0.418, draw) * along
-      const lift = mix(0.009 * turn, 0.046 * cap + 0.14 * along ** 3, draw)
+      const lift = mix(
+        0.009 * turn,
+        0.043 * cap + 0.116 * along ** 3 - 0.076 * Math.sin(3.4 * along + draw * 2.4),
+        draw,
+      )
       const flowX = mix(silk, width * 0.415 * along, form)
-      const flowY = mix(lift, (0.23 * Math.sin(2 * angle) + 0.192 * along) * (m ? 0.69 : 1), form)
+      const flowY = mix(lift, (0.308 * Math.sin(2 * angle) + 0.176 * along) * (m ? 0.69 : 1), form)
       const X = (xx * scale + rim.x) * width
       const Y =
-        (yy * scale * (m ? mix(1.86, 1.45, ring) : 2.03) +
+        (yy * scale * (m && !contact ? mix(1.86, 1.45, ring) : 2.03) +
           (m && !contact ? 0.035 * (1 - ring) : 0) +
           rim.y -
           (contact ? 0 : travel(d, 0, 0.58) * 1.25)) *
-          (contact ? (m ? 0.328 : 0.69) : 1) +
-        (contact ? (m ? -0.031 : 0.132) : 0)
-      const blend = settle + 0.04 * recoil
+          (contact ? (m ? 0.307 : 0.72) : 1) +
+        (contact ? (m ? 0.006 : 0.132) : 0)
+      // The leading shoulder seats first. A capillary wave returns down the slack side.
+      const lag = 0.053 * Math.sin(phase - 0.35)
+      const blend = travel(intro, 0.462 - lag, 0.898 - lag) + 0.025 * recoil
       if (intro === 1) return new T.Vector3(X, Y, mix(z, 0.3 * Math.sin(a + 0.35), ring))
       return new T.Vector3(
         mix(flowX, X, blend) + 0.021 * recoil * Math.sin(2 * a),
@@ -269,9 +257,7 @@ export function sculpture() {
     const lengths = path.getLengths(knots.length * 32)
     let cursor = 1
     for (let i = 0; i <= segments; i++) {
-      const t = i / segments,
-        center = path.getPointAt(t),
-        b = path.getTangentAt(t)
+      const t = i / segments
       const distance = t * lengths[lengths.length - 1]
       while (cursor < lengths.length - 1 && lengths[cursor] < distance) cursor++
       const knot =
@@ -280,18 +266,27 @@ export function sculpture() {
           (distance - lengths[cursor - 1]) /
             Math.max(0.000001, lengths[cursor] - lengths[cursor - 1])) /
         32
+      // Keep sections near the tight meniscus even when its arc is shorter
+      // than one uniform step. Redistribute by distance as the loop opens.
+      const u = mix(t, knot / knots.length, form)
+      const center = path.getPoint(u)
+      const b = path.getTangent(u)
       const targetRadius =
         size *
         mix(
           profile.getPoint((knot + 1) / (knots.length + 2)).y,
-          0.032 + 0.019 * Math.sin(t * tau * 2 + 0.45),
+          0.032 + 0.016 * Math.sin(t * tau * 2 + 0.45 + open * 4) + 0.031 * rim.sweep,
           ring,
         ) *
         scale *
         (1 - ring * 0.21) *
         (contact ? 1.08 - 0.71 * gather : 1)
       const radius = mix(
-        mix(m ? 0.052 : 0.069, 0.035 + 0.047 * form + 0.015 * Math.cos(2 * t * tau), draw),
+        mix(
+          m ? 0.052 : 0.069,
+          (m ? 0.034 : 0.043) + (m ? 0.026 : 0.064) * form + 0.014 * Math.cos(2 * t * tau),
+          draw,
+        ),
         targetRadius,
         settle,
       )
@@ -303,10 +298,13 @@ export function sculpture() {
       for (let j = 0; j <= radial; j++) {
         const k = i * (radial + 1) + j
         const [x, y] = cross[j]
+        const groove = 0.029 * Math.cos((4 * tau * j) / radial - twist * 1.5)
         const shape =
           1 +
           draw *
-            (0.128 * ((x * x - y * y) * cos - 2 * x * y * sin) + 0.035 * (x * x - 3 * y * y) * x)
+            (0.166 * ((x * x - y * y) * cos - 2 * x * y * sin) +
+              0.05 * (x * x - 3 * y * y) * x +
+              groove)
         v.copy(center)
           .addScaledVector(axis, radius * x * shape)
           .addScaledVector(side, radius * y * shape)

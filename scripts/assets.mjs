@@ -70,3 +70,4 @@ for (const name of ['chassis', 'wheel', 'crystal', 'tower']) {
   writeFileSync('public/assets/' + name + '.glb', packed)
   console.log(name, raw.length, packed.length, mats)
 }
+writeFileSync('src/render/studio.json', readFileSync(exportDir + '/studio.json'))

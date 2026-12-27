@@ -283,6 +283,8 @@ function frame(now: number) {
   }
   const intro = frozen ? stillIntro : playing ? elapsed / 2.2 : 1
   if (frozen || elapsed !== 3) {
+    root.style.setProperty('--spread', String(travel(intro, 0.015, 0.46)))
+    root.style.setProperty('--seat', String(travel(intro, 0.42, 0.91)))
     root.style.setProperty('--first', String(ease(intro, 0.39, 0.65)))
     root.style.setProperty('--last', String(ease(intro, 0.58, 0.82)))
   }

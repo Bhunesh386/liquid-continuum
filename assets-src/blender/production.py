@@ -126,3 +126,8 @@ for build in (crystal, chassis, wheel, tower):
         export_format='GLB',export_apply=True,export_animations=False,export_cameras=False,
         export_yup=True,export_extras=False)
 
+
+sys.path.insert(0, str(Path(__file__).parent))
+sys.dont_write_bytecode = True
+from curves import studio
+studio(out)
