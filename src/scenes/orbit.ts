@@ -56,15 +56,23 @@ export async function orbit(signal: AbortSignal) {
  vec2 q=(xy-center)/params.y;
  float d=length(q),h=(1.-d)*params.y;
  vec2 star=(xy+vec2(tilt.x*.19,tilt.y*.124))*320.;
- vec3 col=vec3(.002,.012,.023)+smoothstep(.994,1.,hash(floor(star)))*.86*max(0.,1.-length(fract(star)-.5)*2.);
+ vec3 col=vec3(.002,.014,.023)+smoothstep(.996,1.,hash(floor(star)))*.45*max(0.,1.-length(fract(star)-.5)*2.);
  // A slower, denser background field separates the far sky from nearby specks.
  vec2 farStar=(xy+tilt.xy*.041)*597.;
- col+=vec3(.58,.81,1.)*smoothstep(.991,1.,hash(floor(farStar)+.3))*.32*(1.-smoothstep(.07,.56,length(fract(farStar)-.5)));
+ col+=vec3(.58,.81,1.)*smoothstep(.991,1.,hash(floor(farStar)+.3))*.16*(1.-smoothstep(.07,.56,length(fract(farStar)-.5)));
  float facing=smoothstep(-.4,.7,q.y+.5*q.x);
  vec2 sun=xy-vec2(params.w,center.y+sqrt(max(.0,params.y*params.y-pow(abs(params.w-center.x),2.))));
  if(d<=1.){
   vec3 n=vec3(q,sqrt(max(0.,1.-d*d)));
   float edge=n.z;
+  // A grazing source drops below the limb as the camera banks toward the
+  // storm. Keep the terminator in camera space as longitudes rotate past.
+  vec3 sunDir=normalize(vec3((params.w-center.x)/params.y,.61,-.72-approach*.67));
+  float cosine=dot(n,sunDir);
+  float day=smoothstep(-.19,.33,cosine+tilt.w*1.33);
+  float twilight=smoothstep(-.48,.18,cosine);
+  float forward=exp(-length(sun)*8.);
+
   // Latitude is tilted towards the camera so the inhabited coast rolls into view.
   vec2 c=cos(tilt.xy),s=sin(tilt.xy);
   n.xy=mat2(c.x,s.x,-s.x,c.x)*n.xy;
@@ -72,35 +80,47 @@ export async function orbit(signal: AbortSignal) {
   vec2 uv=vec2(atan(n.x,n.z)/6.283+params.z,asin(clamp(n.y,-1.,1.))/3.14159+.5);
   vec3 a=texture2D(earth,uv).rgb;
   float land=smoothstep(-.075,.026,a.g-a.b);
-  vec2 p=uv*vec2(9.,5.)+vec2(tilt.z*.0016,0.);
-  vec2 eye=mix(vec2(-.3,.805),(.5*vec2(params.x,1.)-center)/params.y,smoothstep(.0,.79,tilt.w));
+  vec2 p=uv*vec2(12.,6.)+vec2(tilt.z*.0016,0.);
+  vec2 eye=mix(vec2(-.388,.868),(.5*vec2(params.x,1.)-center)/params.y,smoothstep(.0,.79,tilt.w));
   vec2 cyclone=(q-eye)*vec2(1.,mix(2.4,1.04,tilt.w))/(1.+tilt.w*1.7);
   float dist=length(cyclone);
-  float angle=(5.7+tilt.w*2.9+.1*sin(tilt.z*.28))*exp(-dist*7.4);
+  float angle=(4.6+tilt.w*2.9+.1*sin(tilt.z*.28))*exp(-dist*7.4);
   p+=.7*(mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*cyclone-cyclone);
   float arms=cos(atan(cyclone.y,cyclone.x)*4.+angle*2.1);
-  float field=clouds(p)+(.26+.105*arms)*exp(-dist*6.)-.49*exp(-dist*112.);
-  float wisps=smoothstep(.485,.81,field);
-  float shade=smoothstep(.47,.69,clouds(p+vec2(.002,.005)));
-  float day=clamp(tilt.w*.86+.13+.92*facing-1.06*sqrt(max(.0,h))+.22*q.x,.07,1.);
-  float reliefLight=clamp((field-terrain(p+vec2(.001,.003)))*2.3,-.32,.17);
-  col=mix(vec3(.004,.128,.216)+a.b*.06,a*vec3(.81,.97,1.05),land);
-  col*=day*(1.-.63*shade);
-  // Cluster pin lights in valleys and at the water's edge.
-  vec2 city=uv*vec2(16000.,8000.);
-  float metro=terrain(uv*25.)*.74+.26*terrain(uv*106.);
-  float roads=1.-smoothstep(0.,.052,abs(terrain(uv*59.)-.51));
-  float district=smoothstep(.54,.77,metro);
-  float lights=(smoothstep(.57,.98,hash(floor(city)))+roads*.55)*district;
-  col+=vec3(1.,.73,.41)*land*(1.-day)*(.125*district+lights*3.8);
-  col=mix(col,vec3(.82,.935,1.)*(.23+day*.91+reliefLight),wisps);
-  col+=vec3(.13,.25,.36)*pow(1.-edge,2.)*facing;
-  col+=vec3(.034,.29,.58)*exp(-h*7.)*facing;
-  col+=vec3(.83,.89,1.)*exp(-length(sun)*8.)*(1.-land)*(.2+terrain(uv*100.));
+  float field=clouds(p)+(.238+.077*arms)*exp(-dist*7.8)-.52*exp(-dist*106.);
+  // Tangential shadow displacement is strongest near the terminator.
+  float occluder=terrain(p+vec2(-.004,.012)*(1.35-.78*day));
+  float ridge=clamp(3.4*(field-occluder),-.48,.46);
+  float wisps=smoothstep(.521,.79,field);
+  float shadow=smoothstep(.51,.72,occluder);
+  vec3 ocean=vec3(.009,.081,.128)+a.b*vec3(.01,.061,.115);
+  vec3 ground=mix(ocean,a*vec3(.79,.87,.83),land);
+  vec3 nocturne=vec3(.003,.037,.063)+vec3(.03,.10,.14)*a.b;
+  col=mix(nocturne,ground,day)*(1.-.59*shadow);
+  // Use continuous UV noise at distance. Resolve individual lights only
+  // when the projected district covers several screen pixels.
+  vec2 city=uv*vec2(11200.,5600.);
+  float metro=terrain(uv*24.)*.68+.32*terrain(uv*96.);
+  float roads=1.-smoothstep(.01,.065,abs(terrain(uv*62.)-.51));
+  float district=smoothstep(.52,.74,metro);
+  float resolved=1.-smoothstep(.92,3.6,length(fwidth(city)));
+  float lights=mix(.085*terrain(uv*362.),smoothstep(.74,.988,hash(floor(city))),.32+.68*resolved);
+  float lanes=roads*district*terrain(uv*612.);
+  float population=(.086*district+.82*lanes+lights*district*4.2);
+  col+=vec3(1.,.765,.48)*land*(1.-day)*population*(1.-.64*shadow);
+  vec3 vapor=mix(vec3(.056,.126,.184),vec3(.91,.969,1.),clamp(
+     (.57+.27*day+.78*ridge)*(.36+.44*twilight+.21*day+tilt.w*.5),0.,1.));
+  col=mix(col,vapor,wisps);
+  col+=vec3(.16,.31,.48)*pow(1.-edge,3.)*facing;
+  col+=vec3(.014,.146,.31)*exp(-h*14.)*facing;
+  col+=vec3(1.,.89,.7)*forward*(1.-land)*(.23+terrain(uv*100.));
  }
- float glow=.17+.83*facing;
- col+=glow*(vec3(.01,.34,.78)*exp(-abs(h)*49.)+vec3(.54,.91,1.)*exp(-abs(h)*293.));
- col+=vec3(1.,.76,.5)*(.012/(length(sun)+.003)+.72*exp(-length(sun)*27.)+.49*exp(-abs(sun.y)*510.-abs(sun.x)*8.));
+ float glow=.06+.94*facing;
+ col+=glow*(vec3(.008,.23,.56)*exp(-abs(h)*67.)+vec3(.52,.88,1.)*exp(-abs(h)*280.));
+ float glare=length(sun);
+ float rays=pow(abs(cos(6.*atan(sun.y,sun.x)+.15)),25.);
+ col+=vec3(1.,.82,.58)*(.006/(glare+.003)+.85*exp(-glare*36.)+
+   .27*rays*exp(-glare*19.)+.33*exp(-abs(sun.y)*480.-abs(sun.x)*14.));
  for(int i=0;i<2;i++){
   vec2 path=q+vec2(.013,float(i)*.036);
   path.y+=path.x*.056;
@@ -163,7 +183,7 @@ export async function orbit(signal: AbortSignal) {
       const y =
         0.5 +
         -0.031 * (1 - reveal) +
-        horizon * (m ? 0.06 : 0.115) -
+        horizon * (m ? 0.06 : 0.096) -
         radius * horizon +
         dive * 0.74 +
         bank * 0.18
@@ -173,7 +193,7 @@ export async function orbit(signal: AbortSignal) {
         w,
         radius,
         0.639 - arc.x / 6.283 + 0.043 * dive + time * 0.00163,
-        x + Math.min(w * 0.105, radius * 0.66) * (1 - 2 * travel(o, 0.42, 0.97)) - 0.45 * w * dive,
+        x + Math.min(w * 0.076, radius * 0.66) * (1 - 2 * travel(o, 0.42, 0.97)) - 0.45 * w * dive,
       )
       disc.set(x, y, radius * travel(o, 0.11, 0.185))
       uniforms.transit.value = o
@@ -181,7 +201,7 @@ export async function orbit(signal: AbortSignal) {
       uniforms.rim.value.set(
         0.5 + rim.x,
         0.5 + rim.y * 0.5,
-        0.464 * rim.scale,
+        rim.span * rim.scale,
         rim.radius * rim.scale * rim.height * 0.5,
       )
       uniforms.bank.value = rim.slope * rim.height * 0.5

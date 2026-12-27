@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 108" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="rim" x1="0" y1="0" x2=".45" y2="1">
+   <stop stop-color="#03223a"/><stop offset=".18" stop-color="#84dfff"/>
+   <stop offset=".22" stop-color="white"/><stop offset=".27" stop-color="#154964"/>
+   <stop offset=".4" stop-color="#01182d"/><stop offset=".45" stop-color="#8cd4fa"/>
+   <stop offset=".54" stop-color="#0e283d"/><stop offset=".68" stop-color="#074a78"/>
+   <stop offset=".73" stop-color="#a9e7ff"/><stop offset=".78" stop-color="#fff"/>
+   <stop offset=".82" stop-color="#216896"/><stop offset=".88" stop-color="#0a1925"/>
+   <stop offset=".97" stop-color="#3badff"/><stop offset="1" stop-color="#e1f5ff"/>
+  </linearGradient>
+  <radialGradient id="inside" cx=".5" cy=".49" r=".55">
+   <stop stop-color="#030b12"/><stop offset=".62" stop-color="#071521"/>
+   <stop offset=".8" stop-color="#0b1e2d"/><stop offset=".91" stop-color="#193953"/>
+   <stop offset=".97" stop-color="#4187be"/><stop offset="1" stop-color="#cceaff"/>
+  </radialGradient>
+  <linearGradient id="key" x1=".15" y1="0" x2=".96" y2=".29">
+   <stop stop-color="white"/><stop offset=".15" stop-color="#3bb5ff"/><stop offset=".35" stop-color="#06253c"/>
+   <stop offset=".68" stop-color="#005f93"/><stop offset=".89" stop-color="#c5efff"/><stop offset="1" stop-color="white"/>
+  </linearGradient>
+ </defs>
+ <path fill="url(#rim)" stroke="url(#key)" d="M4 66C11 42 46 12 87 10C119 8 145 21 182 17C237 12 294 -12 340 18C370 39 352 86 303 96C271 103 210 84 166 86C119 87 88 108 43 101C18 98 -1 88 4 66Z"/>
+ <path fill="url(#inside)" stroke="url(#key)" d="M25 68C30 46 63 18 99 18C131 18 146 25 185 22C244 18 277 4 307 17C354 37 317 85 290 86C241 89 215 77 169 79C107 82 81 101 46 91C33 87 22 80 25 68Z"/>
+ <path fill="none" stroke="url(#key)" stroke-width="2" d="M8 79C5 53 51 18 93 14C47 23 16 66 23 80C33 106 98 90 132 86M195 18C294 7 324 -9 345 34C349 62 328 75 312 80M347 63Q330 90 276 92"/>
+ <path fill="white" d="M6 68Q8 94 48 98Q8 96 6 68M35 41Q62 11 116 14Q68 7 35 41M268 10C333 1 337 50 315 72C342 48 341 -2 268 10"/>
+</svg>

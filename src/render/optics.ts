@@ -217,7 +217,7 @@ export function sculpture() {
       // for the smaller lobe to unwind underneath, instead of folding in place.
       const advance = m ? -0.22 * Math.sin(phase) : 0.71 * Math.sin(phase - 0.27) + 0.15
       const a = Math.PI - phase - advance * (1 - travel(open, 0.23, 0.52)) + 0.38 * rim.sweep
-      const rx = 0.464 * Math.cos(a),
+      const rx = rim.span * Math.cos(a),
         ry = rim.radius * Math.sin(a) + rx * rim.slope
       const xx = mix(x, rx, ring) + 0.024 * uncoil * Math.cos(phase * 2 - 0.8),
         yy =
@@ -255,14 +255,16 @@ export function sculpture() {
         return new T.Vector3(
           X,
           Y,
-          mix(z, -0.42 * Math.sin(a + 0.19), ring) + 0.21 * uncoil * Math.cos(phase * 2 - 0.52),
+          mix(z, -0.42 * Math.sin(a + 0.19) + 0.57 * rim.horizon, ring) +
+            0.21 * uncoil * Math.cos(phase * 2 - 0.52),
         )
       return new T.Vector3(
         mix(flowX, X, blend) + 0.021 * recoil * Math.sin(2 * a),
         mix(flowY, Y, blend) + 0.034 * recoil * Math.cos(a),
         mix(
           (m ? -1 : 1) * 0.22 * turn * form,
-          mix(z, -0.42 * Math.sin(a + 0.19), ring) + 0.21 * uncoil * Math.cos(phase * 2 - 0.52),
+          mix(z, -0.42 * Math.sin(a + 0.19) + 0.57 * rim.horizon, ring) +
+            0.21 * uncoil * Math.cos(phase * 2 - 0.52),
           settle,
         ),
       )
@@ -341,7 +343,7 @@ export function sculpture() {
         size *
         mix(
           breadth.getPoint((knot + 1) / (knots.length + 2)).y,
-          0.037 + 0.027 * Math.cos(t * tau * 2 - 0.24 + (1 - open) * 5.2) + 0.028 * rim.sweep,
+          0.033 + 0.023 * Math.cos(t * tau * 2 - 0.06 + (1 - open) * 5.2) + 0.028 * rim.sweep,
           ring,
         ) *
         scale *

@@ -256,7 +256,6 @@ summary:hover {
   max-width: 35ch;
   margin-top: 1rem;
 }
-.explore,
 .liquid {
   font-weight: 700;
   font-size: clamp(0.9rem, 1.3vw, 1.6rem);
@@ -271,16 +270,47 @@ summary:hover {
   gap: 1em;
   margin: 1.8rem 0.4rem;
 }
-.explore:hover,
 .liquid:hover {
   background: #004cff;
   color: white;
+}
+.explore {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  color: var(--paper);
+  padding: 1.3em 2.2em;
+  margin: 1.6rem 0.4rem;
+  gap: 0.65em;
+  font:
+    650 clamp(0.85rem, 1.25vw, 1.55rem)/1 'Inter Variable',
+    sans-serif;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.explore:before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: -24% -8%;
+  background: url('./control.svg') center/100% 100% no-repeat;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+.explore span {
+  font-size: 1.24em;
+  transition: translate 0.22s;
+}
+.explore:is(:hover, :focus-visible):before {
+  transform: skewX(-7deg) rotate(2deg) scale(1.035, 0.96);
+}
+.explore:is(:hover, :focus-visible) span {
+  translate: 0.13em -0.13em;
 }
 #earth .explore {
   position: absolute;
   top: 13vh;
   right: 4vw;
-  background: #021322c9;
 }
 #earth .copy,
 #ai .copy {
@@ -454,6 +484,15 @@ section:focus {
     font-size: 0.89rem;
     max-width: 29ch;
   }
+  #earth h2 {
+    font:
+      910 16.1vw/1 'Inter Variable',
+      sans-serif;
+    letter-spacing: -0.048em;
+  }
+  #earth {
+    padding-top: max(11svh, 74px);
+  }
   #earth .explore {
     top: auto;
     bottom: 5vh;
@@ -543,7 +582,6 @@ html:not(.film) h1 span {
   position: absolute;
   bottom: 3vh;
   right: 4vw;
-  background: #08151edb;
 }
 #verdant {
   color: white;
@@ -1303,7 +1341,6 @@ nav a:is(:hover, :focus-visible):after {
 }
 
 /* A grazing edge around the liquid controls, with a quiet center for the label. */
-.explore,
 .liquid {
   position: relative;
   isolation: isolate;
@@ -1318,7 +1355,6 @@ nav a:is(:hover, :focus-visible):after {
     box-shadow 0.28s,
     border-radius 0.45s;
 }
-.explore:before,
 .liquid:before {
   content: '';
   position: absolute;
@@ -1352,7 +1388,6 @@ nav a:is(:hover, :focus-visible):after {
   mask-composite: exclude;
   z-index: -1;
 }
-.explore:is(:hover, :focus-visible),
 .liquid:is(:hover, :focus-visible) {
   border-radius: 38% 55% 37% 54% / 45% 65% 40% 59%;
   box-shadow:
@@ -1377,7 +1412,32 @@ nav a:is(:hover, :focus-visible):after {
     padding-top: max(10svh, 76px);
   }
   #earth h2 {
-    font-size: min(9vw, 14vh);
+    font:
+      935 min(9.25vw, 14vh)/0.92 'Inter Variable',
+      sans-serif;
+    letter-spacing: -0.046em;
+    transform: scaleX(0.92);
+    transform-origin: left;
+  }
+  #earth .copy > p:last-of-type {
+    margin-top: 0.6em;
+    max-width: 36ch;
+    background: none;
+  }
+  #earth .number {
+    font-size: min(10vw, 15.5svh);
+    line-height: 0.97;
+  }
+  #earth .label {
+    font-size: min(2.4vw, 4svh);
+  }
+  #earth .label b {
+    color: var(--blue);
+  }
+  #earth .explore {
+    font-weight: 600;
+    letter-spacing: 0.018em;
+    right: 5vw;
   }
   .number {
     line-height: 1;
