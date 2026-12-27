@@ -298,7 +298,9 @@ function frame(now: number) {
     if (returning === 1) cancelReturn()
   }
   if (playing) {
-    elapsed += delta
+    // First-link and font stalls must not consume the droplet shot before
+    // it can be presented. Keep native input cancellation instantaneous.
+    if (root.classList.contains('loaded')) elapsed += dt
     if (elapsed >= 2.2) playing = false
   }
   const intro = frozen ? stillIntro : playing ? elapsed / 2.2 : 1

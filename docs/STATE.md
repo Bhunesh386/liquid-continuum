@@ -2,6 +2,8 @@
 
 ## V10.3 - Studio reconstruction
 
+- Live walkthrough of 458dd47 exposed a jump from static artwork into the middle of the intro. Held the seed through first link, capped intro steps, cached Blender profiles, paired both wall attributes in one traversal, translated the seated glass in descent and scheduled compositor linking earlier. Build and all 15 unit tests passed, including exact geometry reconstruction after tier changes and reversal. Inspected the production hero at both sizes. Next check the cold opening in a fresh live capture and compare frame intervals to the first run.
+
 - EARTH//OS. Inspected V3, the V4 crossing and the film. Reworked solar angle, terminator weighting, cloud shoulders, light clusters and the foreground arc. Replaced the shared CSS pill with a drawn glass edge. Corrected a shader compile fallback in the first pass. Three subsequent production passes produced 38 desktop and portrait frames without graphics errors, including all four project controls. Production build passed. The storm still stretches at low altitude. Next verify native interruptions and record the complete route on the laptop.
 
 - Opening passage. Changed droplet travel, curvature under load and depth of the returning heel. Two tapered glass turns unwind around the approaching globe. Fixed portrait occlusion before Earth appears. Compared four production seek passes against the private opening and V4 Through the Liquid Glass to Earth. Latest 24 Chrome frames, typecheck and 13 unit tests passed. Some compression persists as the overhang rolls out. Next shape directional light and the storm at the Earth horizon, then verify motion under native scroll reversal.

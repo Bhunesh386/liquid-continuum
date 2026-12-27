@@ -527,8 +527,27 @@ html[data-scene='earth']:not(.loaded) #earth,
 html[data-scene]:not(.film) #earth {
   background: #080a0c url(/fallbacks/earth.webp) center/cover;
 }
-html:not(.film) #hero,
-html:not(.loaded) #hero {
+/* Reserve the seed on a cold start. The static artwork stays available
+   whenever enhancement is absent, paused, or falls back. */
+.film:not(.loaded) #hero {
+  --first: 0;
+  --last: 0;
+  background: radial-gradient(
+    circle 3.52svh at center,
+    #dbe9ed 35%,
+    #fff 53%,
+    #7094a7 65%,
+    #c8edff 74%,
+    #264156 80%,
+    #fff 84%,
+    #88afcc 90%,
+    transparent 94%
+  );
+}
+.film:not(.loaded) #hero footer {
+  opacity: 0;
+}
+html:not(.film) #hero {
   background: url(/fallbacks/hero.webp) center/contain no-repeat;
 }
 html:not(.film) #hero h1 {

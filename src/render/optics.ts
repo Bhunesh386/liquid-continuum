@@ -171,6 +171,15 @@ export function sculpture() {
     group.add(obj)
     return obj
   })
+  const profile = (knots: number[][], channel: number) =>
+    new T.SplineCurve(
+      [...knots.slice(-1), ...knots, knots[0], knots[1]].map(
+        (k, i) => new T.Vector2(i, k[channel] ?? 0),
+      ),
+    )
+  const profiles = [anchors, portrait, closure].map((rail) =>
+    [3, 4, 5].map((ch) => profile(rail, ch)),
+  )
   let last = ''
   function apply(
     pose: Pose,
@@ -205,7 +214,10 @@ export function sculpture() {
     u.letters.value = contact ? 0 : 1 - ease(open, 0, 0.27)
     u.alpha.value = contact ? (s === 16 ? travel(p, 0.541, 0.748) : 1) : 1 - ease(d, 0.13, 0.46)
     const gather = s === 16 ? 1 - travel(p, 0.53, 0.753) : 0
-    const id = [w, m, intro, open, d, level, contact, gather].join('/')
+    // Descent translates the entire seated aperture. Leave the sweep and
+    // both walls resident instead of re-uploading them every frame.
+    tube.position.y = contact ? 0 : -travel(d, 0, 0.58) * 1.25
+    const id = [w, m, intro, open, level, contact, gather].join('/')
     if (last === id) return
     last = id
     for (const turn of turns) turn.apply(open, w, m, u.planet.value)
@@ -243,9 +255,7 @@ export function sculpture() {
       const flowY = mix(lift, (0.338 * Math.sin(2 * angle) + 0.133 * along) * (m ? 0.69 : 1), form)
       const X = (xx * scale + rim.x) * width
       const Y =
-        (yy * scale * (m && !contact ? mix(2, 1.45, ring) : mix(2, 2.03, ring)) +
-          rim.y -
-          (contact ? 0 : travel(d, 0, 0.58) * 1.25)) *
+        (yy * scale * (m && !contact ? mix(2, 1.45, ring) : mix(2, 2.03, ring)) + rim.y) *
           (contact ? (m ? 0.307 : 0.72) : 1) +
         (contact ? (m ? 0.006 : 0.132) : 0)
       // The leading shoulder seats first. A capillary wave returns down the slack side.
@@ -299,27 +309,26 @@ export function sculpture() {
         'farWall',
         new T.BufferAttribute(new Float32Array((segments + 1) * (radial + 1) * 4), 4),
       )
+      for (const key of ['position', 'normal', 'radius', 'farWall']) {
+        const attr = tube.geometry.getAttribute(key)
+        if (attr instanceof T.BufferAttribute) attr.setUsage(T.DynamicDrawUsage)
+      }
       tube.frustumCulled = false
     }
     const g = tube.geometry,
       attr = g.attributes.position,
       radii = g.attributes.radius
-    const axis = new T.Vector3(),
+    const point = new T.Vector3(),
+      tangent = new T.Vector3(),
+      section = new T.Vector2(),
+      axis = new T.Vector3(),
       side = new T.Vector3(),
       v = new T.Vector3()
     const cross = Array.from({ length: radial + 1 }, (_, j) => [
       Math.cos((tau * j) / radial),
       Math.sin((tau * j) / radial),
     ])
-    const profile = (channel: number) =>
-      new T.SplineCurve(
-        [...knots.slice(-1), ...knots, knots[0], knots[1]].map(
-          (k, i) => new T.Vector2(i, k[channel] ?? 0),
-        ),
-      )
-    const breadth = profile(3),
-      relief = profile(4),
-      shear = profile(5)
+    const [breadth, relief, shear] = profiles[contact ? 2 : m ? 1 : 0]
     const seat = contact ? 0 : settle * (1 - ring) * (1 - load)
     // Invert arc length so taper and folds stay aligned during the orbit.
     const lengths = path.getLengths(knots.length * 32)
@@ -337,12 +346,12 @@ export function sculpture() {
       // Keep sections near the tight meniscus even when its arc is shorter
       // than one uniform step. Redistribute by distance as the loop opens.
       const u = mix(t, knot / knots.length, form)
-      const center = path.getPoint(u)
-      const b = path.getTangent(u)
+      const center = path.getPoint(u, point)
+      const b = path.getTangent(u, tangent)
       const targetRadius =
         size *
         mix(
-          breadth.getPoint((knot + 1) / (knots.length + 2)).y,
+          ring === 1 ? 0 : breadth.getPoint((knot + 1) / (knots.length + 2), section).y,
           0.033 + 0.023 * Math.cos(t * tau * 2 - 0.06 + (1 - open) * 5.2) + 0.028 * rim.sweep,
           ring,
         ) *
@@ -369,10 +378,11 @@ export function sculpture() {
         .lerp(v.set(0, 0, -1), seat)
         .normalize()
       const key = (knot + 1) / (knots.length + 2)
-      const depth = mix(radius, relief.getPoint(key).y * size * scale, seat)
+      const depth =
+        seat === 0 ? radius : mix(radius, relief.getPoint(key, section).y * size * scale, seat)
       const roll = mix(
         0.59 * Math.sin(t * tau * 3 + intro * 3 + open * 4) * draw,
-        shear.getPoint(key).y,
+        seat === 0 ? 0 : shear.getPoint(key, section).y,
         seat,
       )
       const flute = draw * (0.09 + 0.07 * Math.cos(t * tau * 4 + open * 4))
@@ -400,7 +410,8 @@ export function sculpture() {
     // Central differences along the material grid include the taper and twist.
     // Wrap both seams so duplicate vertices get identical normals without
     // accumulating triangle normals or allocating temporary weld vectors.
-    const n = g.attributes.normal,
+    const rear = g.attributes.farWall,
+      n = g.attributes.normal,
       p3 = attr.array
     const row = 3 * (radial + 1)
     for (let i = 0; i <= segments; i++) {
@@ -420,27 +431,14 @@ export function sculpture() {
           by = p3[d + 1] - p3[c + 1],
           bz = p3[d + 2] - p3[c + 2]
         v.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx).normalize()
-        n.setXYZ(i * (radial + 1) + j, v.x, v.y, v.z)
+        // The opposite face is the reflected column of the same section.
+        const k = i * (radial + 1) + j
+        const other = k + radial - 2 * j
+        n.setXYZ(k, v.x, v.y, v.z)
+        rear.setXYZW(other, v.x, v.y, v.z, Math.abs(p3[k * 3 + 2] - p3[other * 3 + 2]))
       }
     }
     n.needsUpdate = true
-    // Pair the walls on the material grid so overlapping loops cannot
-    // accidentally sample one another, even at the lowest quality.
-    const rear = g.attributes.farWall
-    for (let i = 0; i <= segments; i++) {
-      const start = i * (radial + 1)
-      for (let j = 0; j <= radial; j++) {
-        const k = start + j,
-          other = start + radial - j
-        rear.setXYZW(
-          k,
-          n.getX(other),
-          n.getY(other),
-          n.getZ(other),
-          Math.abs(attr.getZ(k) - attr.getZ(other)),
-        )
-      }
-    }
     rear.needsUpdate = true
 
     const positions = m

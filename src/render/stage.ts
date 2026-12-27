@@ -93,6 +93,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
   const packs = new Map<string, Pack>()
   const pending = new Map<string, AbortController>()
   let size = ''
+  let linkedBlend = false
   function load(id: string) {
     if (!id || packs.has(id) || pending.has(id)) return
     const controller = new AbortController()
@@ -105,7 +106,14 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
           // Link the approaching scene during the preceding reading zone. Do
           // not delay a direct jump or issue a hidden render to warm the GPU.
           if (renderer.extensions.has('KHR_parallel_shader_compile')) {
-            return renderer.compileAsync(pack.mesh, pack.camera ?? camera).then(() => undefined)
+            const jobs = [renderer.compileAsync(pack.mesh, pack.camera ?? camera)]
+            // The first cloud crossing also needs the full-screen compositor.
+            // Link it while preparing the globe, before the canyon is visible.
+            if (!linkedBlend) {
+              linkedBlend = true
+              jobs.push(renderer.compileAsync(blend.surface, camera))
+            }
+            return Promise.all(jobs).then(() => undefined)
           }
         }
       })
@@ -211,6 +219,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     reset() {
       for (const id of [...pending.keys(), ...packs.keys()]) release(id)
       captureTransmission(0, false)
+      linkedBlend = false
       size = ''
     },
   }
