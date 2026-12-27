@@ -1,3 +1,4 @@
+import signal from './signal.json'
 import { travel } from '../motion'
 import { rail, frameShot } from '../render/camera'
 import * as T from 'three'
@@ -126,36 +127,25 @@ export async function neural() {
   const points = new T.Points(sparks, pointMaterial)
   points.renderOrder = 4
   grove.add(points)
-  const path = new T.CatmullRomCurve3(
-    [
-      [3.85, -5.34, 0],
-      [-0.18, -2.33, 0.17],
-      [-0.65, -0.05, 0.32],
-      [0.37, 0.63, 0.18],
-      [1.58, 0.26, 0.03],
-      [3.04, 0.67, 0.35],
-      [3.81, 2.14, 0.15],
-      [3.32, 2.55, -0.23],
-      [2.41, 2.03, -0.32],
-      [1.55, 0.42, 0.4],
-      [0.38, -0.48, 0.72],
-      [0.42, -1.85, 0.4],
-      [2.47, -3.4, 0.3],
-    ].map(([x, y, z]) => new T.Vector3(x, y, z)),
-  )
+  const path = new T.CatmullRomCurve3(signal.map(([x, y, z]) => new T.Vector3(x, y, z)))
+  const taper = new T.SplineCurve(signal.map(([, , , r], i) => new T.Vector2(i, r)))
   const main = new T.TubeGeometry(path, 148, 1, 14)
   const attr = main.attributes.position
   for (let i = 0; i < attr.count; i++) {
     const t = main.attributes.uv.getX(i),
       a = main.attributes.uv.getY(i) * Math.PI * 2
     const width =
-      (0.22 + 0.137 * Math.sin(5.1 * Math.PI * t - 0.98)) * (1 + 0.17 * Math.sin(a * 2 + t * 23))
+      taper.getPoint(path.getUtoTmapping(t, 0)).y * (1 + 0.17 * Math.sin(a * 2 + t * 23))
     const v = path
       .getPointAt(t)
       .addScaledVector(new T.Vector3().fromBufferAttribute(main.attributes.normal, i), width)
     attr.setXYZ(i, v.x, v.y, v.z)
   }
-  const loop = new T.Mesh(main, mat)
+  // Keep the growing path, the travelling signal and the junction at the same coordinates.
+  const filament = crystal()
+  filament.uniforms.phase = mat.uniforms.phase
+  filament.uniforms.fade = mat.uniforms.fade
+  const loop = new T.Mesh(main, filament)
   mesh.add(loop)
   const portal = new T.Mesh(new T.SphereGeometry(1, 26, 15), mat)
   portal.position.copy(origin)
@@ -204,6 +194,15 @@ export async function neural() {
       spheres.instanceMatrix.needsUpdate = true
     }
     tips.opacity = 0.54 * travel(thaw, 0.583, 0.81)
+    const bloom = travel(thaw, 0.39, 0.81)
+    const pinch = travel(opening, 0.07, 0.51)
+    const stretch = 0.38 * (1 - bloom) + 0.31 * pinch
+    // Contract around the live junction, never around world zero.
+    loop.scale.set(1 - stretch, 1 - stretch * 0.84, 1 + 0.37 * stretch)
+    loop.position.copy(origin).multiplyScalar(stretch)
+    loop.position.y *= 0.84
+    grove.scale.set(1 - 0.32 * (1 - reveal), 1 + 0.15 * (1 - reveal), 1 + 0.54 * pull)
+    filament.uniforms.flow.value = 1.12 * (1 - bloom) + 0.22 * pinch
     portal.scale.setScalar(0.113 + travel(opening, 0.052, 0.55) * 0.73)
     grove.rotation.z = 0.31 * (1 - reveal) - 0.127 * pull + 0.021 * Math.sin(time * 0.47)
     grove.rotation.y = -0.29 * (1 - reveal) + 0.173 * pull

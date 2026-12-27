@@ -179,6 +179,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     if (pack) draw(pack)
     if (composite) {
       if (pack?.lens) blend.track(pack.lens())
+      if (s === 6 && other.lens) blend.track(other.lens())
       renderer.render(blend.surface, camera)
     } else if (other) draw(other)
     const lens = composite

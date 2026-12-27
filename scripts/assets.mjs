@@ -54,7 +54,21 @@ for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar']) {
       }
     }
   await doc.transform(dedup(), weld(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }))
-  const packed = await io.writeBinary(doc)
+  // Meshopt may reorder semantics on individual primitives during quantization.
+  // Canonicalize the final JSON without changing buffer views or binary offsets.
+  const packed = Buffer.from(await io.writeBinary(doc))
+  const size = packed.readUInt32LE(12)
+  const json = JSON.parse(packed.toString('utf8', 20, 20 + size))
+  for (const mesh of json.meshes)
+    for (const prim of mesh.primitives) {
+      prim.attributes = Object.fromEntries(
+        Object.entries(prim.attributes).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      )
+    }
+  const header = Buffer.from(JSON.stringify(json))
+  assert(header.length <= size)
+  packed.fill(32, 20, 20 + size)
+  header.copy(packed, 20)
   const verified = await io.readBinary(packed)
   assert(
     new Set(
@@ -80,5 +94,6 @@ for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar']) {
   writeFileSync('public/assets/' + name + '.glb', packed)
   console.log(name, raw.length, packed.length, mats)
 }
+writeFileSync('src/scenes/signal.json', readFileSync(exportDir + '/signal.json'))
 writeFileSync('src/scenes/chase.json', readFileSync(exportDir + '/chase.json'))
 writeFileSync('src/render/studio.json', readFileSync(exportDir + '/studio.json'))

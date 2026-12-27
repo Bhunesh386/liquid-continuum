@@ -43,7 +43,7 @@ export function crossing() {
       float t=progress,envelope=4.*t*(1.-t);
       vec2 uv=v;
       vec2 xy=(v-focus)*vec2(aspect,1.);
-      float d=length(xy),mask=t;
+      float d=length(xy),mask=t,beads=0.,inset=0.;
       vec3 glint=vec3(0.);
       if(sceneId==10.){
         // A single bead suspended in the falling sheet becomes the pupil.
@@ -51,32 +51,51 @@ export function crossing() {
         vec2 q=(v-axis)*vec2(aspect,1.);
         q.y*=1.-.28*envelope*(1.-t);
         float r=.15*smoothstep(0.,.27,t)+pow(t,3.4)*length(vec2(aspect,1.))*.68;
-        float delta=length(q)-r;
+        float theta=atan(q.y,q.x);
+        float delta=length(q)-r*(1.+.083*envelope*sin(3.*theta-t*5.));
         float fresnel=exp(-abs(delta)*82.);
         float shell=exp(-abs(delta+.023)*94.);
         float warp=clamp(length(q)/max(.001,r),0.,1.);
         uv=axis+(v-axis)*(1.+envelope*(.74-.89*warp*warp));
         mask=(1.-smoothstep(-.012,.012,delta))*smoothstep(.0,.12,t);
         glint=(vec3(.69,.93,1.)*fresnel+vec3(.18,.46,.58)*shell)*envelope;
+        // Released satellites stay in the same falling sheet as the primary bead.
+        for(int i=0;i<5;i++){
+          float k=float(i);
+          vec2 offset=vec2(sin(3.8*k+1.)*(.18+.29*t),.36-.14*k+.23*t-.6*t*t);
+          float edge=length(q-offset)-(.013+.004*k)*envelope;
+          float bead=(1.-smoothstep(-.002,.003,edge))*envelope*(1.-mask);
+          vec2 normal=(q-offset)/max(.001,(.013+.004*k)*envelope);
+          glint+=bead*(vec3(.14,.35,.47)+vec3(.84,.95,1.)*(exp(-abs(edge)*256.)+exp(-length(normal-vec2(-.34,.43))*6.)));
+          beads=max(beads,bead);
+        }
       }else if(sceneId==8.){
         float radius=lens*smoothstep(0.,.125,t)+t*t*t*length(vec2(aspect,1.))*.51+.0001;
-        float edge=d-radius;
+        float angle=atan(xy.y,xy.x);
+        float edge=d-radius*(1.+envelope*(.032*sin(angle*3.+t*5.)+.017*cos(angle*5.-t*8.)));
         float rim=exp(-abs(edge)*63.);
-        float bend=clamp(d/radius,0.,1.);
-        uv=focus+(v-focus)*(1.-envelope*(.34-.23*bend*bend+.19*rim));
-        mask=1.-smoothstep(-.018,.018,edge);
-        glint=(vec3(.52,.83,1.)*rim+vec3(.18,.48,.67)*exp(-abs(edge+.046)*142.))*envelope;
+        inset=d/radius;float bend=clamp(inset,0.,1.);
+        // A convex center opens first. Roll the internal reflection along the moving rim.
+        float sag=sqrt(max(0.,1.-bend*bend));
+        uv=focus+(v-focus)*(1.-envelope*(.12+.44*sag+.11*rim));
+        uv+=vec2(-xy.y/aspect,xy.x)*sag*envelope*.13;
+        mask=(1.-smoothstep(-.018,.018,edge))*smoothstep(0.,.037,t);
+        float sun=pow(max(0.,cos(angle-1.68+1.19*t)),21.);
+        glint=(vec3(.16,.39,.56)*rim+vec3(.15,.32,.43)*exp(-abs(edge+.028)*142.)
+               +vec3(1.,.94,.78)*sun*exp(-abs(edge)*21.)*1.42)*envelope;
       }else{
         vec2 p=xy*vec2(4.,3.)+t*.21;
 
         float grain=cloud(p)*.52+cloud(p*3.)*.29+cloud(p*9.)*.14+cloud(p*23.)*.05;
         float cut=t+(grain-.5)*envelope;
         if(sceneId==6.){
-          vec2 ray=(v-.5)*vec2(aspect,1.);
+          vec2 ray=(v-mix(vec2(.5),focus,smoothstep(.0,.64,t)))*vec2(aspect,1.);
           float vein=abs(sin(atan(ray.y,ray.x)*4.5+grain*3.1+length(ray)*2.));
-          cut+=envelope*(.4-.52*length(ray)-.21*vein);
+          float root=exp(-length(ray)*6.);
+          cut+=envelope*(.33-.59*length(ray)-.21*vein+.4*root);
           glint=vec3(.09,.56,.7)*exp(-vein*19.)*envelope;
-          uv+=ray*envelope*.117*grain;
+          uv+=ray*vec2(1./aspect,1.)*envelope*(.17*grain-.3*root);
+          glint+=vec3(.18,.69,.94)*root*envelope*.8;
         }
         mask=smoothstep(.04,.97,cut);
         if(sceneId==3.){
@@ -97,8 +116,14 @@ export function crossing() {
         uv+=envelope*(grain-.5)*.029;
       }
       vec4 img=texture2D(destination,uv);
+      if(sceneId==8.){
+        vec2 dispersion=(v-focus)*envelope*.006;
+        img.r=texture2D(destination,uv-dispersion).r;
+        img.b=texture2D(destination,uv+dispersion).b;
+        img.rgb*=1.-envelope*.68*exp(-abs(inset-.93)*44.);
+      }
       if(sceneId==10.)img.rgb+=vec3(.003,.012,.018);
-      gl_FragColor=vec4(img.rgb+glint,clamp(mask+glint.g*.38,0.,1.));
+      gl_FragColor=vec4(img.rgb+glint,clamp(mask+.72*beads+glint.g*.38,0.,1.));
     }`,
     }),
   )

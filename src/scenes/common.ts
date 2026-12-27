@@ -82,14 +82,16 @@ export function thread(points: T.Vector3[], radius: number, segments = 64) {
 export function crystal() {
   return new T.ShaderMaterial({
     transparent: true,
-    uniforms: { fade: { value: 1 }, phase: { value: 0 }, night: { value: 1 } },
-    vertexShader: `uniform float phase;varying vec3 N,P;varying float along;
+    uniforms: { flow: { value: 0 }, fade: { value: 1 }, phase: { value: 0 }, night: { value: 1 } },
+    vertexShader: `uniform float phase,flow;varying vec3 N,P;varying float along;
    void main(){
     vec4 p=vec4(position,1.);
     #ifdef USE_INSTANCING
       p=instanceMatrix*p;
     #else
-      p.xyz+=normal*(.006*sin(uv.x*27.-phase)*sin(3.14159*uv.x));
+      float crest=exp(-abs(uv.x-.46)*9.);
+      p.xyz+=normal*((.006+.054*flow)*sin(uv.x*27.-phase)*sin(3.14159*uv.x)+.11*flow*crest);
+      p.y+=flow*(uv.x-.46)*.38*sin(uv.x*14.-phase*.32);
     #endif
     N=normalMatrix*normal;P=p.xyz;along=uv.x;
     gl_Position=projectionMatrix*modelViewMatrix*p;

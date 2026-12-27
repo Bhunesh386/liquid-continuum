@@ -262,9 +262,11 @@ export async function islands(signal: AbortSignal) {
    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);}`,
       fragmentShader: `varying vec2 v;uniform float age;uniform sampler2D stone;
    void main(){
-    float n=texture2D(stone,vec2(v.x*.46,v.y*.115+age*.044)).r;
+    float fall=sqrt(max(0.,1.-v.y));
+    float strand=v.x+.082*fall*sin(fall*17.-age*3.+v.x*6.);
+    float n=texture2D(stone,vec2(strand*.46,-fall*.23+age*.095)).r;
     float lace=texture2D(stone,vec2(v.x*.14,v.y*.43+age*.091)).r;
-    float streak=texture2D(stone,vec2(v.x*3.,v.y*.23+age*.158)).r;
+    float streak=texture2D(stone,vec2(strand*3.,-fall*.49+age*.195)).r;
     n+=.24*(streak-.5);
     float froth=smoothstep(.52,.91,n*.57+lace*.59);
     float a=(1.-smoothstep(.25,.52,abs(v.x-.5)+n*.134))*(.68+.32*froth)*smoothstep(.31,.85,v.y);
@@ -283,7 +285,9 @@ export async function islands(signal: AbortSignal) {
       transparent: true,
       depthWrite: false,
       vertexShader: `uniform float age;
-  void main(){vec3 p=position;p.y=1.-mod(p.y+age*2.3,7.);
+  void main(){vec3 p=position;float u=fract(p.y/7.+age*.34);
+   p.y=1.-7.*u*u;
+   p.x+=.22*u*u*sin(position.y*19.+age);
    p.z+=sqrt(max(0.,1.-p.y))*.21;
    vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(11./-q.z,1.,12.);}`,
       fragmentShader: `void main(){gl_FragColor=vec4(.9,.988,1.,.79*(1.-smoothstep(.1,.5,length(gl_PointCoord-.5))));}`,
@@ -297,16 +301,18 @@ export async function islands(signal: AbortSignal) {
   const stream = new T.Mesh(
     thread(
       [
+        [-3.1, -2.12, 21],
+        [-1.34, -1.42, 14.7],
         [1, -0.56, 10],
         [2.27, 0.93, 7],
         [5.27, 1.03, 3],
-        [1.13, 0.65, 1],
-        [-2.2, 0.54, 0],
+        [1.13, 1.21, 1],
+        [-2.2, 1.55, 0],
         [-1.02, 1.23, -3],
         [4.8, 2.38, -8],
         [7, 3, -13],
       ].map((p) => new T.Vector3(...p)),
-      0.147,
+      0.196,
       146,
     ),
     glass,
@@ -347,6 +353,8 @@ export async function islands(signal: AbortSignal) {
     drops.setDrawRange(0, m ? 250 : 680)
     age.value = time + t * 1.3 + (approach - 1) * 2.4
     glass.uniforms.phase.value = age.value * 1.37 + 4 * fall
+    glass.uniforms.flow.value = 0.28 + 0.52 * fall + 0.37 * (1 - approach)
+    stream.rotation.y = 0.064 * Math.sin(Math.PI * approach) - 0.134 * fall
   }
   return {
     ...scene,

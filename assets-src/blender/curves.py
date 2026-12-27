@@ -8,14 +8,14 @@ from mathutils import Vector
 import bpy
 
 
-def profile(name, knots):
+def profile(name, knots, cyclic=True):
     curve = bpy.data.curves.new(name, 'CURVE')
     curve.dimensions = '3D'
     curve.resolution_u = 12
     curve.bevel_depth = 1
     curve.bevel_resolution = 4
     spline = curve.splines.new('BEZIER')
-    spline.use_cyclic_u = True
+    spline.use_cyclic_u = cyclic
     spline.bezier_points.add(len(knots)-1)
     pts = spline.bezier_points
     for pt, (x,y,z,r) in zip(pts, knots):
@@ -27,6 +27,9 @@ def profile(name, knots):
     bpy.context.view_layer.update()
     result = []
     for i,a in enumerate(pts):
+        if i == len(pts)-1 and not cyclic:
+            result.append(list(knots[-1]))
+            break
         b = pts[(i+1)%len(pts)]
         for j,v in enumerate(interpolate_bezier(a.co,a.handle_right,b.handle_left,b.co,3)[:-1]):
             result.append([round(n,5) for n in
@@ -84,3 +87,14 @@ def chase(out):
             positions.append([round(v,5) for v in (x,z,-y)])
         result.append(positions)
     (out/'chase.json').write_text(json.dumps(result,separators=(',',':'))+'\n')
+
+
+def network(out):
+    # An open filament folds through the projected origin at two different depths.
+    trace = [(3.85,-5.34,0,.06),(.14,-2.23,.19,.32),(-.62,-.37,.32,.41),
+             (-.37,.45,.24,.31),(.4,.72,.16,.27),(1.52,.51,.03,.074),
+             (2.89,.97,.32,.18),(3.79,2.01,.18,.31),(3.36,2.55,-.24,.26),
+             (2.44,2.06,-.32,.21),(1.52,.55,.4,.095),(.34,-.55,.72,.23),
+             (.41,-1.68,.41,.32),(2.47,-3.4,.3,.11)]
+    samples = profile('Signal path',trace,False)
+    (out/'signal.json').write_text(json.dumps(samples,separators=(',',':'))+'\n')
