@@ -1,6 +1,6 @@
 # V10.3 studio and Earth review
 
-Runtime 14ec377, compared with the recovered 33dbaf0 production output in `.cache/after`. Same Windows machine and browser configuration as [V10.2L](windows.md). The review is private. G4 is open.
+Runtime 56e4d1a, with timing on 14ec377, compared with the recovered 33dbaf0 production output in `.cache/after`. Same Windows machine and browser configuration as [V10.2L](windows.md). The review is private. G4 is open.
 
 ## Visual findings
 
@@ -55,3 +55,9 @@ The Blender 5.3.1 export passed glTF validation and Meshopt decode for all six p
 The private matrix in `.cache/v103matrix` contains 360 Chrome stills, including 72 settled views over eight widths from 320 to 1920. All point, triangle and draw-call checks passed. All 144 reverse pairs matched segment, progress, scroll position and scene. Of these, 132 JPEG files matched byte for byte and 12 differed at the start of the route. Inspected samples had small pixel differences. The unit test separately checks the same vertex positions after reversing and switching quality levels at 34% of the orbital pass. This does not imply pixel equality throughout the film.
 
 In the original review harness, selecting Balanced cancelled the opening while the glass was stretching. The subsequent startup change suppresses the pre-module title flash for up to 1.2 seconds in script-enabled browsers with motion allowed. Static content remains available if enhancement fails. Vite rebuilt the production output and all four affected Playwright retests passed, covering menu, history, blocked texture, context loss and reduced motion. The timing sample and route matrix above predate that startup-only change.
+
+## Live captures
+
+The corrected Chrome screencasts for 56e4d1a are in `.cache/walkthrough103`. Desktop runs 75.40 s at 1280 x 720 and portrait emulation runs 74.13 s at 390 x 844. Chrome delivered 3317 and 3772 live frames respectively. FFmpeg sampled the incoming timestamps at 30 fps, holding or dropping frames as necessary. These are silent real-time browser captures. Encoding load and the constant playback rate make them unsuitable for performance measurement. The film and all review media stay outside Git.
+
+Both recordings include the full droplet stretch, twist and name reveal. The graphics preference stays on Auto through the opening before the Balanced route. Scripted native scroll interrupts the first passage at about 37%, backs up to 12%, advances to 23%, returns to zero and resumes. All 18 segments reported samples on both routes, including a reverse rover pass. Inspected decoded samples of both openings, orbital interruptions and contact returns. The test also checks the return to segment zero. The 40 before/after pairs in `.cache/studio103/comparison.html` are diagnostic stills at matched positions, separate from the live captures.
