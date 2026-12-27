@@ -1,6 +1,8 @@
-# Liquid Continuum continuation · 26 December 2026
+# Liquid Continuum continuation · 27 December 2026
 
 ## V10.2L · Windows development
+
+- Windows handoff. Final production runtime dbbda85. See docs/validation/windows.md for commands, timing and remaining discrepancies. Verified Workbench reflection preview, six Blender GLBs, 40 matched before/after pairs and live desktop and emulated portrait Chrome walkthroughs covering 18 segments and the reverse chase. Media stays private in .cache/optimized, .cache/after and .cache/blender. Fixed Windows test cleanup with in-process Vite. Four affected browser tests and typecheck passed. G4 remains blocked. Desktop Balanced Intel D3D11 30 s descent and waterfall measured 30.1/59.9 median FPS and 66.8/66.5 ms p95. No physical mobile validation. Next profile segments 3 and 10 with GPU timing and controlled power on the Acer, separate scene preparation from compositing cost, then recheck the A55 framing and timings. Keep content deferred.
 
 - A 1.116 s desktop stall cut off the first descent timing pass. Preserved it under .cache/stall.json. Prelinked scene shaders when KHR_parallel_shader_compile is available. Changed the glass to seam-wrapped central differences and a lighter Balanced grid. Build, typecheck and 40 final keys passed. The descent completed on retry but other short desktop intervals still miss V7. Next confirm Windows test cleanup, private video files and targeted timing.
 

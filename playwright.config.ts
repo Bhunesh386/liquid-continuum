@@ -7,18 +7,25 @@ export default defineConfig({
   expect: { timeout: 15000 },
   reporter: [['dot'], ['json', { outputFile: 'test-results/results.json' }]],
   use: {
-    baseURL: 'http://localhost:4174',
+    baseURL: 'http://127.0.0.1:4174',
     viewport: { width: 960, height: 600 },
     launchOptions: {
       executablePath:
         process.env.CHROMIUM_PATH ||
         (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
-      args: ['--enable-unsafe-swiftshader'],
+      channel: process.platform === 'win32' && !process.env.CHROMIUM_PATH ? 'chrome' : undefined,
+      args: process.platform === 'win32' ? [] : ['--enable-unsafe-swiftshader'],
     },
   },
-  webServer: {
-    reuseExistingServer: true,
-    command: 'npm run preview -- --host localhost --port 4174 --strictPort',
-    port: 4174,
-  },
+  // Windows sandboxing can deny process-tree termination. Keep the preview
+  // in the Playwright process so teardown closes only its own listener.
+  globalSetup: process.platform === 'win32' ? './tests/preview.ts' : undefined,
+  webServer:
+    process.platform === 'win32'
+      ? undefined
+      : {
+          reuseExistingServer: true,
+          command: 'npm run preview -- --host 127.0.0.1 --port 4174 --strictPort',
+          port: 4174,
+        },
 })

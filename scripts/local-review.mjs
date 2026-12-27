@@ -1,16 +1,22 @@
+import { preview } from 'vite'
 import { chromium } from 'playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
 const [mode = 'timing', label = 'current'] = process.argv.slice(2)
+assert(['record', 'keys', 'timing'].includes(mode))
+assert(/^[a-z0-9_-]+$/i.test(label))
 const out = '.cache/' + label
 mkdirSync(out, { recursive: true })
-import { preview } from 'vite'
 const server = await preview({ preview: { host: '127.0.0.1', port: 4176, strictPort: true } })
 const b = await chromium.launch({ channel: process.env.CHANNEL || 'chrome' })
 try {
-  for (const mobile of [false, true]) {
+  const selection =
+    mode === 'timing' && process.env.SEGMENTS
+      ? process.env.SEGMENTS.split(',').map(Number)
+      : [1, 3, 5, 6, 8, 10, 14, 16]
+  for (const mobile of process.env.DESKTOP_ONLY ? [false] : [false, true]) {
     const size = mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 }
     const file = out + '/' + (mobile ? 'portrait' : 'desktop')
     const p = await b.newPage({ viewport: size, isMobile: mobile, hasTouch: mobile })
@@ -135,45 +141,87 @@ try {
         }
       } else {
         await p.waitForTimeout(movie ? 2600 : 2300)
-        const samples = await p.evaluate(async (movie) => {
-          const stops = window.continuum.stops,
-            rows = []
-          const run = (s, ms, reverse) =>
-            new Promise((resolve) => {
-              const start = performance.now()
-              function tick() {
-                const t = Math.min(1, (performance.now() - start) / ms)
-                const f = reverse ? 0.5 - 0.5 * Math.cos(t * 2 * Math.PI) : t
-                scrollTo(0, Math.round(stops[s] + (stops[s + 1] - stops[s]) * f))
-                if (t < 1) requestAnimationFrame(tick)
-                else resolve()
+        if (movie && !mobile) {
+          await p.mouse.move(320, 365)
+          await p.mouse.move(686, 350, { steps: 27 })
+          await p.mouse.click(686, 350)
+          await p.mouse.move(1050, 510, { steps: 14 })
+          await p.mouse.move(0, 0)
+        }
+        const samples = await p.evaluate(
+          async ({ movie, period, selection }) => {
+            const wait = (n) => new Promise((resolve) => setTimeout(resolve, n))
+            const stops = window.continuum.stops,
+              rows = []
+            const run = (s, ms, reverse) =>
+              new Promise((resolve) => {
+                const start = performance.now()
+                function tick() {
+                  const t = Math.min(1, (performance.now() - start) / ms)
+                  const f = reverse ? 0.5 - 0.5 * Math.cos(t * 2 * Math.PI) : t
+                  scrollTo(0, Math.round(stops[s] + (stops[s + 1] - stops[s]) * f))
+                  if (t < 1) requestAnimationFrame(tick)
+                  else resolve()
+                }
+                tick()
+              })
+            let segment
+            window.addEventListener('continuum', ({ detail: { stops, ...d } }) =>
+              rows.push({ segment, ...d }),
+            )
+            if (movie) {
+              for (const [s, ms] of [
+                1200, 3900, 1300, 3900, 1400, 5200, 3000, 1400, 3900, 1500, 3400, 5400, 2700, 1400,
+                2700, 2600, 3100, 1700,
+              ].entries()) {
+                segment = s
+                await run(s, ms, false)
+                if (s === 5) {
+                  await wait(225)
+                  // Reverse through the ice approach and side pass, then recover.
+                  const start = performance.now()
+                  while (performance.now() - start < 4700) {
+                    const progress = (performance.now() - start) / 4700
+                    const part = 0.69 + 0.31 * Math.cos(progress * 2 * Math.PI)
+                    scrollTo(0, Math.round(stops[s] + part * (stops[s + 1] - stops[s])))
+                    await new Promise(requestAnimationFrame)
+                  }
+                }
+                if (s === 2) {
+                  await wait(250)
+                  document.querySelector('#earth .explore').click()
+                  await wait(1350)
+                  for (const tab of [1, 2]) {
+                    document.querySelectorAll('dialog [role=tab]')[tab].click()
+                    await wait(760)
+                  }
+                  document.querySelector('dialog [data-op=close]').click()
+                  await wait(730)
+                }
+                if (s === 15) {
+                  for (const button of document.querySelectorAll('#skills button')) {
+                    button.click()
+                    await wait(485)
+                  }
+                }
               }
-              tick()
-            })
-          let segment
-          window.addEventListener('continuum', ({ detail: { stops, ...d } }) =>
-            rows.push({ segment, ...d }),
-          )
-          if (movie) {
-            for (const [s, ms] of [
-              1200, 3900, 1300, 3900, 1400, 5200, 3000, 1400, 3900, 1500, 3400, 5400, 2700, 1400,
-              2700, 2600, 3100, 1700,
-            ].entries()) {
-              segment = s
-              await run(s, ms, false)
+              await wait(450)
+              document.querySelector('#contact a[href="#hero"]').click()
+              await wait(1610)
+              if (window.continuum.s !== 0) throw Error('Return failed')
+            } else {
+              for (const s of selection) {
+                scrollTo(0, stops[s])
+                await new Promise((r) => setTimeout(r, 550))
+                segment = s
+                await run(s, period, true)
+                segment = undefined
+              }
             }
-            await new Promise((r) => setTimeout(r, 600))
-          } else {
-            for (const s of [1, 3, 5, 6, 8, 10, 14, 16]) {
-              scrollTo(0, stops[s])
-              await new Promise((r) => setTimeout(r, 550))
-              segment = s
-              await run(s, Number(window.sampleMs || 2000), true)
-              segment = undefined
-            }
-          }
-          return rows.filter((r) => r.segment !== undefined)
-        }, movie)
+            return rows.filter((r) => r.segment !== undefined)
+          },
+          { movie, selection, period: Number(process.env.SAMPLE_MS || 2000) },
+        )
         const summary = [...new Set(samples.map((r) => r.segment))].map((segment) => {
           const a = samples.filter((r) => r.segment === segment),
             dt = a.map((r) => r.dt * 1000).sort((a, b) => a - b)
@@ -190,11 +238,27 @@ try {
             tiers: [...new Set(a.map((r) => r.tier))].join(),
           }
         })
-        console.table(summary)
         writeFileSync(
           file + '-' + mode + '.json',
-          JSON.stringify({ version: b.version(), ...env, assets: [...assets], summary, samples }),
+          JSON.stringify({
+            version: b.version(),
+            ...env,
+            assets: [...assets],
+            periodMs: movie ? undefined : Number(process.env.SAMPLE_MS || 2000),
+            summary,
+            samples,
+          }),
         )
+        assert.equal(summary.length, movie ? 18 : selection.length)
+        for (const stat of summary) {
+          assert(stat.n > 0 && stat.tiers === '1')
+          const seen = samples.filter((x) => x.s === stat.segment && x.segment === stat.segment)
+          assert(
+            seen.some((x) => x.p > 0.79),
+            'Incomplete pass ' + stat.segment,
+          )
+        }
+        if (!movie) console.table(summary)
       }
       console.log([...assets])
       assert.deepEqual(errors, [])

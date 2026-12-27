@@ -1,5 +1,7 @@
 # G4 evidence and private verification
 
+Use the [Windows motion review](windows.md) for V10.2L. The cloud procedure and results below are historical.
+
 Run from the repository root with the pinned Node version. Node tooling is needed only on the Cloud computer. The local preview endpoint is private to that computer. No public URL was created.
 
 ## Reproduce
