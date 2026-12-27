@@ -1097,17 +1097,17 @@ html[data-scene]:not(.film) #about {
     radial-gradient(
       ellipse calc(5% + 26% * var(--spread, 1)) 1.9% at calc(50% - 17% * var(--seat, 1))
         calc(74% + 19% * var(--seat, 1)),
-      #233c5626,
+      #233c5612,
       transparent
     ),
-    radial-gradient(ellipse 42% 6% at 40% 94%, #7393a51a, transparent),
+    radial-gradient(ellipse 42% 6% at 40% 94%, #7393a50d, transparent),
     radial-gradient(ellipse at 46% 39%, #fff9, transparent 77%);
 }
 h1 {
-  font-size: min(20.8vw, 32.6svh);
+  font-size: min(20.8vw, 33svh);
   line-height: 0.914;
-  letter-spacing: -0.015em;
-  -webkit-text-stroke: 0.018em;
+  letter-spacing: -0.008em;
+  -webkit-text-stroke: 0.022em;
 }
 header {
   padding-top: max(2svh, env(safe-area-inset-top));
@@ -1137,8 +1137,149 @@ nav a:after {
 nav a:is(:hover, :focus-visible):after {
   transform: scaleX(1);
 }
-footer b {
-  font-weight: 300;
+#hero footer p {
+  font: 550 clamp(0.72rem, 1.05vw, 1.1rem)/1.28 monospace;
+  max-width: 49ch;
+}
+#hero footer strong {
+  display: block;
+  text-transform: uppercase;
+  margin-bottom: 0.25em;
+  font:
+    850 1.08em/1.1 'Inter Variable',
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+#hero footer span {
+  display: block;
+}
+#hero footer svg {
+  width: clamp(74px, 8.35vw, 140px);
+  overflow: visible;
+}
+#hero footer svg > * {
+  transition: transform 0.45s cubic-bezier(0.17, 0.77, 0.2, 1);
+}
+#hero footer a:is(:hover, :focus-visible) svg > path {
+  transform: translateY(5px);
+}
+#hero footer a:is(:hover, :focus-visible) g {
+  transform: translate(74px, 26px) rotate(22.5deg);
+}
+@media (min-aspect-ratio: 19/20) and (min-width: 701px) {
+  header {
+    padding-top: max(1.25svh, env(safe-area-inset-top));
+  }
+  header > nav {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #hero {
+    padding-inline: 2.6vw 1.6vw;
+  }
+  #hero footer {
+    left: 2.9vw;
+    bottom: max(2.2svh, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 700px) {
+  #settings:has(nav) summary {
+    font-size: 0.8rem;
+    flex-direction: row-reverse;
+    letter-spacing: 0.02em;
+  }
+  #settings:has(nav) summary:before {
+    width: 20px;
+  }
+  #settings:has(nav) > div {
+    width: min(92vw, 360px);
+    right: 4vw;
+    padding: 1.2rem 1.5rem;
+  }
+  #settings nav {
+    display: grid;
+    margin-bottom: 1em;
+    border-bottom: 1px solid #52616e;
+    padding-bottom: 0.8em;
+  }
+  #settings nav a {
+    display: flex;
+    justify-content: start;
+    font-size: 1.42rem;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    padding: 0;
+  }
+  #settings nav a:after {
+    display: none;
+  }
+  #settings button {
+    justify-content: start;
+  }
+  #settings select {
+    float: right;
+  }
+  #settings label {
+    line-height: 44px;
+  }
+}
+@media (max-aspect-ratio: 19/20) {
+  .film.loaded #hero h1 {
+    font-size: min(28.3vw, 18.1svh);
+    line-height: 0.965;
+    margin-bottom: 42svh;
+  }
+  #hero footer {
+    flex-direction: column;
+    align-items: start;
+    gap: clamp(8px, 3.4svh, 40px);
+  }
+  #hero footer p {
+    font-size: clamp(0.8rem, min(3.7vw, 1.92svh), 1rem);
+    max-width: 36ch;
+  }
+  #hero footer strong {
+    max-width: 11.8em;
+    font-size: 1.52em;
+    text-wrap: balance;
+    line-height: 0.97;
+    margin-bottom: 0.48em;
+  }
+  #hero footer span {
+    display: inline;
+  }
+  #hero footer a {
+    align-self: end;
+  }
+}
+@media (max-aspect-ratio: 19/20) and ((min-aspect-ratio: 3/5) or (max-height: 676px)) {
+  #hero footer {
+    flex-direction: row;
+    align-items: end;
+  }
+  #hero footer strong {
+    font-size: 1.3em;
+  }
+  #hero footer p {
+    font-size: clamp(0.74rem, 1.8svh, 1rem);
+  }
+}
+@media (min-aspect-ratio: 19/20) and (max-height: 590px) {
+  #hero footer strong {
+    display: inline;
+    margin-right: 1em;
+  }
+  #hero footer p {
+    max-width: 66ch;
+    font-size: min(2.6svh, 0.75rem);
+  }
+  #hero footer span {
+    display: inline;
+  }
+  #hero footer svg {
+    width: 64px;
+  }
 }
 @media (max-width: 700px) {
   h1 {
@@ -1150,14 +1291,14 @@ footer b {
     background:
       radial-gradient(
         ellipse calc(6% + 28% * var(--spread, 1)) 1.4% at calc(50% - 15% * var(--seat, 1))
-          calc(62% + 12% * var(--seat, 1)),
-        #233c5626,
+          calc(62% + 3% * var(--seat, 1)),
+        #233c5612,
         transparent
       ),
       radial-gradient(ellipse at 55% 35%, #fffa, transparent);
   }
   #hero footer {
-    bottom: 6svh;
+    bottom: max(3svh, env(safe-area-inset-bottom));
   }
 }
 
@@ -1684,7 +1825,7 @@ dialog:not(.experiment) .controls button {
     bottom: 5svh;
   }
   .film.loaded #hero {
-    background: radial-gradient(ellipse 35% 2% at 37% 76%, #1c426128, transparent);
+    background: radial-gradient(ellipse 35% 2% at 23% 66%, #1c426128, transparent);
   }
   #about {
     padding-top: 52svh;

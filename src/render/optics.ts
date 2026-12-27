@@ -1,7 +1,7 @@
 import studio from './studio.json'
 import { aperture } from './aperture'
 import { travel } from '../motion'
-import { silver } from './silver'
+import { crystal } from './crystal'
 import * as T from 'three'
 import { ease, mix, type Pose } from '../timeline'
 import type { Input } from './input'
@@ -81,23 +81,23 @@ export function sculpture() {
     transparent: true,
     vertexShader: `
  varying float thickness;varying vec3 world;varying vec3 norm;varying vec2 coord;
- attribute float radius; uniform vec2 size,origin;uniform vec4 touch;uniform float wave,stretch,clock;
+ attribute float radius; attribute vec4 farWall; varying vec4 rear; uniform vec2 size,origin;uniform vec4 touch;uniform float wave,stretch,clock;
  void main(){
  vec3 v=(modelMatrix*vec4(position,1.)).xyz;
  vec2 delta=touch.xy-v.xy;
  float r=length(delta), reach=size.x*.115;
  float hover=1.-smoothstep(0.,reach,r);
- v.xy+=delta*hover*(.71+.45*touch.w)*touch.z;
+ v.xy+=delta*hover*(.27+.12*touch.w)*touch.z;
  vec2 ripple=origin-v.xy;r=length(ripple);
  float pulse=exp(-pow(abs(r-wave*.84)*13.,2.))*(1.-smoothstep(.05,.68,wave));
  v.xy+=ripple/(r+.01)*sin(r*51.-wave*40.)*pulse*.021;
  v+=normal*radius*(.029*sin(18.84956*uv.x-clock*1.13)+.023*sin(31.416*uv.x+clock*.81));
  v.y+=stretch*.7*v.x/size.x+.003*sin(v.x*5.+clock);
- thickness=radius;world=v;coord=uv;norm=normalMatrix*normal+vec3(delta*hover*touch.z*.82+ripple*pulse*.45,0.);gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+ rear=vec4(normalMatrix*farWall.xyz,farWall.w);thickness=radius;world=v;coord=uv;norm=normalMatrix*normal+vec3(delta*hover*touch.z*.82+ripple*pulse*.45,0.);gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
  }`,
     fragmentShader: `
  varying float thickness;varying vec3 world;varying vec2 coord;varying vec3 norm;
- uniform sampler2D ink; uniform float night,letters,alpha,clock;
+ varying vec4 rear;uniform sampler2D ink; uniform float night,letters,alpha,clock;
  uniform vec2 size; uniform vec4 touch;
  uniform vec3 planet; uniform sampler2D sceneMap;uniform float transmit;
  uniform vec4 bounds;uniform vec3 reveal;
@@ -110,32 +110,28 @@ export function sculpture() {
    float amount=upper?reveal.x:reveal.y;
    return texture2D(ink,p).a*step(0.,y)*step(y,1.)*(1.-smoothstep(amount-.005,amount+.005,depth));
  }
- ${silver}
+ ${crystal}
  void main(){
  vec2 uv=world.xy/size+.5;
- vec3 n=normalize(norm+.018*sin(world.yxz*8.+coord.x*25.13274+clock*.66));
- vec3 inner=refract(vec3(0.,0.,-1.),n,.68493);
+ vec3 n=normalize(norm+.009*sin(world.yxz*8.+coord.x*25.13274+clock*.66));
+ vec3 inner=refract(vec3(0.,0.,-1.),n,.70);
+ // Steer the rear normal toward the ray as it traverses the curved back wall.
+ float chord=max(.0001,rear.w);
+ vec3 exitN=normalize(rear.xyz+vec3(inner.xy,0.)*min(1.8,chord/max(.001,thickness)));
+ vec3 exitRay=refract(inner,-exitN,1./.70);
  vec2 lens=touch.xy-world.xy;
  float magnify=touch.z*(1.-smoothstep(.015,.118,length(lens)));
- float depth=thickness*(2.45+1.48*max(0.,n.z));
- vec2 bend=inner.xy*depth/size;
- vec2 sampleAt=uv+bend+lens*magnify*.56/size;
- vec3 face=vec3(imprint(sampleAt-.018*bend),imprint(sampleAt),imprint(sampleAt+.022*bend));
- float front=imprint(uv)*letters*smoothstep(.045,.118,-world.z+.8*thickness);
- vec3 base=mix(vec3(.955,.969,.971),vec3(.016,.037,.058),night);
+ vec2 bend=(inner.xy*chord+exitRay.xy*thickness*.85)/size;
+ vec2 sampleAt=uv+bend+lens*magnify*.24/size;
+ vec3 face=vec3(imprint(sampleAt-.009*bend),imprint(sampleAt),imprint(sampleAt+.011*bend));
+ float front=imprint(uv)*letters*smoothstep(-.015,.045,-world.z+.71*thickness);
+ vec3 base=mix(vec3(.94,.968,.978),vec3(.016,.037,.058),night);
  if(transmit>0.)base=mix(base,texture2D(sceneMap,sampleAt).rgb,transmit);
- base=mix(base,vec3(.012,.021,.028),face*letters);
- // Reflect a second grazing light off the far wall of the liquid.
- vec3 col=silverGlass(n,base,world.xy,night);
- float flow=coord.x*37.6991+clock*.63;
- float fold=dot(n.xy,vec2(cos(flow*.5),sin(flow*.5)))+.14*sin(flow);
- float band=strip(fold-.29,.052)+.46*strip(fold-.48,.013);
- col=mix(col,vec3(.012,.14,.224),band*.44);
- col+=vec3(.016,.34,.65)*strip(fold-.37,.029);
- col+=vec3(.65,.87,1.)*strip(fold+.13,.018)*(1.-.69*night);
- float edge=smoothstep(.015,.16,n.z);
+ base=mix(base,vec3(.012,.021,.028),face*letters*.72*smoothstep(-.04,.17,world.z));
+ vec3 col=crystal(n,inner,exitN,base,world,night);
+ float edge=smoothstep(.0,.21,n.z);
  float behind=smoothstep(.015,.135,-world.z)*(1.-smoothstep(-.003,.003,length(uv*vec2(size.x*.5,1.)-planet.xy)-planet.z));
- gl_FragColor=vec4(col,alpha*(1.-behind)*(1.-front)*(.56+.44*edge));
+ gl_FragColor=vec4(col,alpha*(1.-behind)*(1.-front)*(.51+.49*edge));
  }`,
   })
   const tube = new T.Mesh(new T.BufferGeometry(), material)
@@ -145,6 +141,12 @@ export function sculpture() {
     'radius',
     new T.BufferAttribute(new Float32Array(bead.attributes.position.count).fill(0.021), 1),
   )
+  const beadRear = new T.BufferAttribute(new Float32Array(bead.attributes.position.count * 4), 4)
+  bead.setAttribute('farWall', beadRear)
+  for (let i = 0; i < beadRear.count; i++) {
+    const { x, y, z } = new T.Vector3().fromBufferAttribute(bead.attributes.normal, i)
+    beadRear.setXYZW(i, x, y, -z, 0.044 * Math.abs(z))
+  }
   const drops = Array.from({ length: 4 }, () => {
     const obj = new T.Mesh(bead, material)
     group.add(obj)
@@ -213,8 +215,7 @@ export function sculpture() {
       const flowY = mix(lift, (0.308 * Math.sin(2 * angle) + 0.176 * along) * (m ? 0.69 : 1), form)
       const X = (xx * scale + rim.x) * width
       const Y =
-        (yy * scale * (m && !contact ? mix(1.86, 1.45, ring) : 2.03) +
-          (m && !contact ? 0.035 * (1 - ring) : 0) +
+        (yy * scale * (m && !contact ? mix(2, 1.45, ring) : mix(2, 2.03, ring)) +
           rim.y -
           (contact ? 0 : travel(d, 0, 0.58) * 1.25)) *
           (contact ? (m ? 0.307 : 0.72) : 1) +
@@ -229,7 +230,7 @@ export function sculpture() {
         mix(0.19 * turn * form, mix(z, -0.36 * Math.sin(a + 0.19), ring), settle),
       )
     })
-    const path = new T.CatmullRomCurve3(points, true)
+    const path = new T.CatmullRomCurve3(points, true, 'catmullrom')
     const segments = m ? 192 : [160, 256, 314][level],
       radial = m ? 42 : [32, 46, 58][level]
     // Keep the index, UVs and GPU buffers throughout the shot.
@@ -239,6 +240,10 @@ export function sculpture() {
       tube.geometry.setAttribute(
         'radius',
         new T.BufferAttribute(new Float32Array((segments + 1) * (radial + 1)), 1),
+      )
+      tube.geometry.setAttribute(
+        'farWall',
+        new T.BufferAttribute(new Float32Array((segments + 1) * (radial + 1) * 4), 4),
       )
       tube.frustumCulled = false
     }
@@ -252,9 +257,16 @@ export function sculpture() {
       Math.cos((tau * j) / radial),
       Math.sin((tau * j) / radial),
     ])
-    const profile = new T.SplineCurve(
-      [...knots.slice(-1), ...knots, knots[0], knots[1]].map((k, i) => new T.Vector2(i, k[3])),
-    )
+    const profile = (channel: number) =>
+      new T.SplineCurve(
+        [...knots.slice(-1), ...knots, knots[0], knots[1]].map(
+          (k, i) => new T.Vector2(i, k[channel] ?? 0),
+        ),
+      )
+    const breadth = profile(3),
+      relief = profile(4),
+      shear = profile(5)
+    const seat = contact ? 0 : settle * (1 - ring)
     // Invert arc length so taper and folds stay aligned during the orbit.
     const lengths = path.getLengths(knots.length * 32)
     let cursor = 1
@@ -276,7 +288,7 @@ export function sculpture() {
       const targetRadius =
         size *
         mix(
-          profile.getPoint((knot + 1) / (knots.length + 2)).y,
+          breadth.getPoint((knot + 1) / (knots.length + 2)).y,
           0.032 + 0.016 * Math.sin(t * tau * 2 + 0.45 + open * 4) + 0.031 * rim.sweep,
           ring,
         ) *
@@ -293,23 +305,31 @@ export function sculpture() {
         settle,
       )
       axis.set(-b.y, b.x, 0).normalize()
-      side.crossVectors(axis, b)
-      const twist = t * tau * 2 + 0.64 * Math.sin(t * tau * 3 + open * 4) + intro * 2
-      const sin = Math.sin(twist),
-        cos = Math.cos(twist)
+      side
+        .crossVectors(axis, b)
+        .lerp(v.set(0, 0, -1), seat)
+        .normalize()
+      const key = (knot + 1) / (knots.length + 2)
+      const depth = mix(radius, relief.getPoint(key).y * size * scale, seat)
+      const roll = mix(
+        0.34 * Math.sin(t * tau * 3 + intro * 3 + open * 4) * draw,
+        shear.getPoint(key).y,
+        seat,
+      )
+      const flute = draw * (0.09 + 0.07 * Math.cos(t * tau * 4 + open * 4))
+      const drift = 2 * Math.sin(t * tau * 3 + intro)
       for (let j = 0; j <= radial; j++) {
         const k = i * (radial + 1) + j
         const [x, y] = cross[j]
-        const groove = 0.029 * Math.cos((4 * tau * j) / radial - twist * 1.5)
-        const shape =
-          1 +
-          draw *
-            (0.166 * ((x * x - y * y) * cos - 2 * x * y * sin) +
-              0.05 * (x * x - 3 * y * y) * x +
-              groove)
+        // The shallow flute moves across the belly as the glass is drawn.
+        const crest =
+          y * (1 + draw * (0.25 * x - 0.32 * x * x)) +
+          roll * x +
+          0.11 * draw * (2 * x * x - 1) +
+          flute * (x * x - 1) * (1 - 4 * x * x + drift * x)
         v.copy(center)
-          .addScaledVector(axis, radius * x * shape)
-          .addScaledVector(side, radius * y * shape)
+          .addScaledVector(axis, radius * x)
+          .addScaledVector(side, depth * crest)
         radii.setX(k, radius)
         attr.setXYZ(k, v.x, v.y, v.z)
       }
@@ -342,21 +362,46 @@ export function sculpture() {
       }
     }
     n.needsUpdate = true
+    // Pair the walls on the material grid so overlapping loops cannot
+    // accidentally sample one another, even at the lowest quality.
+    const rear = g.attributes.farWall
+    for (let i = 0; i <= segments; i++) {
+      const start = i * (radial + 1)
+      for (let j = 0; j <= radial; j++) {
+        const k = start + j,
+          other = start + radial - j
+        rear.setXYZW(
+          k,
+          n.getX(other),
+          n.getY(other),
+          n.getZ(other),
+          Math.abs(attr.getZ(k) - attr.getZ(other)),
+        )
+      }
+    }
+    rear.needsUpdate = true
 
-    const positions = [
-      [-0.303, 0.365, 0.016],
-      [0.165, -0.34, 0.014],
-      [0.103, -0.411, 0.006],
-      [0.365, 0.045, 0.008],
-    ]
+    const positions = m
+      ? [
+          [0.423, 0.368, 0.043],
+          [0.349, 0.317, 0.039],
+          [-0.418, 0.101, 0.029],
+          [0.327, -0.081, 0.051],
+        ]
+      : [
+          [-0.303, 0.371, 0.021],
+          [0.165, -0.34, 0.014],
+          [0.103, -0.411, 0.006],
+          [0.397, 0.052, 0.009],
+        ]
     drops.forEach((obj, i) => {
       const [x, y, r] = positions[i]
       obj.visible = !contact && intro > 0.7 && open < 0.38
-      obj.position.set((m && i === 0 ? -0.416 : x) * width, y * (m ? 1.52 : 2), 0.23)
+      obj.position.set(x * width, y * 2, 0.23)
       obj.rotation.z = 0.55
       obj.scale.setScalar(size * r * ease(intro, 0.7, 1) * (1 - ease(open, 0.05, 0.38)))
-      obj.scale.x *= 1.9
-      obj.scale.y *= 0.74
+      obj.scale.x *= m ? 1 : 1.9
+      obj.scale.y *= m ? 1 : 0.74
     })
   }
   return {

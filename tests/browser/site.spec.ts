@@ -65,6 +65,28 @@ test('all project cards, media, keyboard, cancellation and exact restore', async
     expect(Math.abs(y - (await page.evaluate(() => scrollY)))).toBeLessThanOrEqual(1)
   }
 })
+test('portrait menu supports keyboard dismissal, jump and landscape resize', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await motionless(page)
+  const toggle = page.locator('#settings summary')
+  const work = page.getByRole('link', { name: 'Work', exact: true })
+  await toggle.click()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Index', exact: true })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(work).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(toggle).toBeFocused()
+  await expect(work).toBeHidden()
+  await toggle.click()
+  await work.click()
+  await expect(page.locator('#earth')).toBeFocused()
+  await expect(work).toBeHidden()
+  await page.setViewportSize({ width: 920, height: 590 })
+  await expect(work).toBeVisible()
+  await expect(page.locator('header nav')).toHaveCount(1)
+})
+
 test('responsive layouts and text enlargement', async ({ page }) => {
   await motionless(page)
   for (const width of [320, 360, 390, 430, 768, 1024, 1440, 1920]) {

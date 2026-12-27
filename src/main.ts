@@ -22,6 +22,21 @@ const canvas = document.createElement('canvas')
 canvas.id = 'stage'
 canvas.ariaHidden = 'true'
 document.body.prepend(canvas)
+const compact = matchMedia('(max-width: 700px)')
+const mainNav = $('header nav')
+function layoutMenu() {
+  settings.open = false
+  if (compact.matches) $('#settings > div').prepend(mainNav)
+  else settings.before(mainNav)
+  const label = $('#settings summary')
+  label.textContent = compact.matches ? 'Menu' : 'Display'
+  label.setAttribute(
+    'aria-label',
+    compact.matches ? 'Menu, display and project navigation' : 'Display and project navigation',
+  )
+}
+layoutMenu()
+compact.addEventListener('change', layoutMenu)
 const cursor = document.createElement('i')
 cursor.className = 'cursor'
 document.body.append(cursor)
@@ -110,11 +125,13 @@ function measure() {
     const ratio = Math.min(
       1.84,
       (innerWidth *
-        (innerWidth <= 700 || innerWidth / innerHeight < 0.95
-          ? 0.89
+        (innerWidth / innerHeight < 0.95
+          ? el.textContent === 'BHUNESH'
+            ? 0.742
+            : 0.816
           : el.textContent === 'BHUNESH'
-            ? 0.74
-            : 0.7)) /
+            ? 0.741
+            : 0.711)) /
         el.offsetWidth,
     )
     el.style.transform = 'scaleX(' + ratio + ')'

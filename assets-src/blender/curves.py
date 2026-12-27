@@ -37,26 +37,75 @@ def profile(name, knots, cyclic=True):
     return result
 
 
+def vessel(name, cage, aspect):
+    """Periodic cubic sections. X/Y from top left, depth, half width, relief, shear.
+    The minor axis stays on the sight line so the silhouette is independent of
+    the forward throw at the two overpasses. Keep the control cage editable.
+    """
+    def section(t):
+        i = int(t)
+        u = t-i
+        weights = ((1-u)**3, 4-6*u*u+3*u**3, 1+3*u+3*u*u-3*u**3, u**3)
+        x,y,z,w,h,s = [sum(weights[j]*cage[(i+j-1) % len(cage)][k]
+                            for j in range(4))/6 for k in range(6)]
+        return (x-.5,.5-y,z,w,h,s)
+
+    # Bake a compact rail for live re-tessellation at the device's quality level.
+    samples = [[round(v,6) for v in section(i/3)] for i in range(len(cage)*3)]
+    n, m = len(cage)*14, 48
+    vertices, faces = [], []
+    unit = min(aspect*1.7,2.6)
+    for i in range(n):
+        t = i/14
+        x,y,z,w,h,s = section(t)
+        a,b = section(t-.001), section(t+.001)
+        normal = Vector((a[1]-b[1],aspect*(b[0]-a[0]))).normalized()
+        for j in range(m):
+            angle = tau*j/m
+            u,v = cos(angle),sin(angle)
+            lateral = w*unit*u
+            # A crest travelling around the perimeter, flattened on the return.
+            phase = tau*i/n
+            flute = .09+.07*cos(phase*4)
+            depth = h*unit*(v*(1+.25*u-.32*u*u) + s*u + .11*(2*u*u-1)
+                            + flute*(u*u-1)*(1-4*u*u+2*sin(phase*3+1)*u))
+            vertices.append((2*x*aspect+normal.x*lateral, depth-z,2*y+normal.y*lateral))
+            k, l = i*m, (i+1)%n*m
+            q = (j+1)%m
+            faces.append((k+j,l+j,l+q,k+q))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    mesh.polygons.foreach_set('use_smooth', [True]*len(faces))
+    bpy.context.collection.objects.link(bpy.data.objects.new(name,mesh))
+    return samples
+
+
 def studio(out):
     wide = [
-        (-.368,-.117,.16,.054),(-.306,-.008,.19,.044),(-.21,.025,.20,.023),
-        (-.041,.012,.18,.012),(.116,.022,.19,.009),(.286,.114,.14,.019),
-        (.389,.222,.09,.047),(.354,.342,.015,.045),(.276,.368,-.095,.037),
-        (.18,.273,-.19,.055),(.151,.09,-.21,.052),(-.091,-.109,-.202,.031),
-        (-.202,-.246,-.012,.024),(-.149,-.257,.153,.028),(-.02,-.17,.204,.041),
-        (.066,-.201,.17,.029),(.082,-.277,.118,.014),(-.036,-.279,.061,.019),
-        (-.237,-.341,.034,.052),(-.386,-.257,.097,.047)]
+        (.092,.718,.16,.046,.052,-.7), (.130,.569,.20,.046,.061,-.22),
+        (.245,.453,.23,.031,.037,.54), (.353,.464,.26,.014,.021,.83),
+        (.509,.48,.29,.014,.032,.29), (.677,.485,.27,.031,.056,-.66),
+        (.826,.4,.22,.063,.084,-.93), (.90,.251,.12,.046,.051,.46),
+        (.853,.112,-.02,.044,.059,.84), (.774,.074,-.086,.027,.051,.34),
+        (.678,.172,-.143,.037,.041,-.26), (.578,.352,-.166,.046,.042,-.55),
+        (.480,.480,-.175,.016,.021,.06), (.316,.458,-.158,.018,.026,.83),
+        (.194,.521,-.136,.032,.037,.57), (.142,.686,-.137,.061,.053,-.36),
+        (.293,.855,-.144,.073,.105,-.89), (.424,.77,-.129,.047,.048,.53),
+        (.557,.849,-.043,.012,.022,.65), (.626,.766,.076,.014,.018,.32),
+        (.504,.662,.219,.029,.046,-.23), (.397,.701,.271,.041,.072,-.38),
+        (.271,.828,.253,.022,.049,.74), (.139,.812,.21,.033,.036,.22)]
     portrait = [
-        (-.39,-.066,.11,.067),(-.31,.01,.16,.05),(-.155,.018,.18,.029),
-        (.007,.025,.21,.017),(.182,.095,.19,.012),(.338,.182,.114,.026),
-        (.4,.266,.062,.053),(.315,.33,-.042,.052),(.191,.322,-.141,.039),
-        (.112,.263,-.166,.05),(.071,.172,-.17,.058),(.018,.066,-.16,.036),
-        (-.042,-.03,-.125,.023),(-.123,-.112,-.012,.025),(-.173,-.166,.132,.05),
-        (-.247,-.201,.15,.067),(-.335,-.205,.16,.055),(-.398,-.183,.15,.043),
-        (-.426,-.146,.155,.033),(-.417,-.105,.138,.04)]
+        (.064,.567,.025,.073,.091,-.35),(.124,.493,-.052,.061,.078,.31),
+        (.274,.488,-.116,.043,.068,.64),(.482,.542,-.144,.026,.036,.06),
+        (.678,.556,-.15,.019,.029,-.73),(.869,.457,-.132,.027,.036,-.21),
+        (.955,.323,-.084,.052,.079,.28),(.891,.22,.09,.082,.093,.79),
+        (.703,.278,.133,.052,.064,.28),(.529,.413,.189,.031,.046,-.41),
+        (.379,.55,.198,.038,.056,-.68),(.248,.624,.169,.065,.097,-.24),
+        (.104,.621,.11,.089,.098,.41)]
     loop = [(-.374*cos(a), .183*sin(2*a)-.129*cos(a), .186*sin(a),
              .038+.012*cos(2*a)+.006*sin(3*a)) for a in [tau*j/20 for j in range(20)]]
-    forms = dict(anchors=profile('Porcelain',wide),portrait=profile('Narrow',portrait),
+    forms = dict(anchors=vessel('Porcelain',wide,16/9),portrait=vessel('Narrow',portrait,390/844),
                  closure=profile('Return',loop))
     (out/'studio.json').write_text(json.dumps(forms,separators=(',',':'))+'\n')
 

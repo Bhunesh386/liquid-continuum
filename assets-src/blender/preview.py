@@ -1,4 +1,4 @@
-"""Private reflection check on the exact studio Bezier used by the site."""
+"""Private reflection check on the periodic studio cage used by the site."""
 import bpy
 from math import pi
 from pathlib import Path
