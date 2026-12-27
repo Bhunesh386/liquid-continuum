@@ -10,7 +10,7 @@ export function aperture(o: number, m: boolean) {
     x: 0.09 * sweep - 0.092 * travel(o, 0.27, 0.53) * (1 - travel(o, 0.54, 0.88)),
     y: -travel(o, 0.52, 1) * (m ? 0.46 : 0.303),
     radius: (m ? 0.174 : 0.181) + 0.048 * sweep,
-    slope: (m ? 0.23 : 0.395) - 0.23 * sweep,
+    slope: (m ? 0.23 : 0.395) - 0.23 * sweep + 0.22 * sweep * Math.sin(6.283 * o + 0.48),
     height,
   }
 }

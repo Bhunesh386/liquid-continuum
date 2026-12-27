@@ -8,6 +8,7 @@ export interface Pack {
   dispose(): void
   mesh: T.Object3D
   camera?: T.Camera
+  disc?: T.Vector3
   lens?(): T.Vector3
 }
 const factories: Record<string, (signal: AbortSignal) => Promise<Pack>> = {
@@ -186,7 +187,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
           id === 'orbit' && pose.orbit > 0.29 && pose.descent < 0.46 ? level : 0,
           m,
         )
-    glass.transmission(lens, lens ? ease(pose.orbit, 0.29, 0.45) : 0)
+    glass.transmission(lens, lens ? ease(pose.orbit, 0.29, 0.45) : 0, pack?.disc)
     if (s <= 2 || (s === 3 && p < 0.46) || s === 17 || (s === 16 && p > 0.33)) {
       glass.apply(pose, w, m, intro, time, input, level)
       renderer.clearDepth()

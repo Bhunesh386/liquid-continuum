@@ -23,7 +23,9 @@ export async function orbit(signal: AbortSignal) {
     [0.056, 0.29, -0.29],
     [0, 0.245, 0],
   )
+  const disc = new T.Vector3()
   const uniforms = {
+    transit: { value: 0 },
     tilt: { value: new T.Vector4() },
     rim: { value: new T.Vector4() },
     bank: { value: 0 },
@@ -41,7 +43,7 @@ export async function orbit(signal: AbortSignal) {
     uniforms,
     vertexShader: `varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
- varying vec2 v;uniform vec4 tilt,rim;uniform float bank;uniform sampler2D earth,relief;uniform float approach;uniform vec4 params;uniform vec2 center;uniform float aperture,fade;
+ varying vec2 v;uniform float transit;uniform vec4 tilt,rim;uniform float bank;uniform sampler2D earth,relief;uniform float approach;uniform vec4 params;uniform vec2 center;uniform float aperture,fade;
  float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float terrain(vec2 p){return texture2D(relief,p).r;}
  float clouds(vec2 p){
@@ -55,6 +57,9 @@ export async function orbit(signal: AbortSignal) {
  float d=length(q),h=(1.-d)*params.y;
  vec2 star=(xy+vec2(tilt.x*.19,tilt.y*.124))*320.;
  vec3 col=vec3(.002,.012,.023)+smoothstep(.994,1.,hash(floor(star)))*.86*max(0.,1.-length(fract(star)-.5)*2.);
+ // A slower, denser background field separates the far sky from nearby specks.
+ vec2 farStar=(xy+tilt.xy*.041)*597.;
+ col+=vec3(.58,.81,1.)*smoothstep(.991,1.,hash(floor(farStar)+.3))*.32*(1.-smoothstep(.07,.56,length(fract(farStar)-.5)));
  float facing=smoothstep(-.4,.7,q.y+.5*q.x);
  vec2 sun=xy-vec2(params.w,center.y+sqrt(max(.0,params.y*params.y-pow(abs(params.w-center.x),2.))));
  if(d<=1.){
@@ -69,14 +74,15 @@ export async function orbit(signal: AbortSignal) {
   float land=smoothstep(-.075,.026,a.g-a.b);
   vec2 p=uv*vec2(9.,5.)+vec2(tilt.z*.0016,0.);
   vec2 eye=mix(vec2(-.3,.805),(.5*vec2(params.x,1.)-center)/params.y,smoothstep(.0,.79,tilt.w));
-  vec2 cyclone=(q-eye)*vec2(1.,2.4);
+  vec2 cyclone=(q-eye)*vec2(1.,mix(2.4,1.04,tilt.w))/(1.+tilt.w*1.7);
   float dist=length(cyclone);
-  float angle=(4.9+.1*sin(tilt.z*.28))*exp(-dist*9.);
+  float angle=(5.7+tilt.w*2.9+.1*sin(tilt.z*.28))*exp(-dist*7.4);
   p+=.7*(mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*cyclone-cyclone);
-  float field=clouds(p)+.19*exp(-dist*7.)-.31*exp(-dist*175.);
+  float arms=cos(atan(cyclone.y,cyclone.x)*4.+angle*2.1);
+  float field=clouds(p)+(.26+.105*arms)*exp(-dist*6.)-.49*exp(-dist*112.);
   float wisps=smoothstep(.485,.81,field);
   float shade=smoothstep(.47,.69,clouds(p+vec2(.002,.005)));
-  float day=clamp(tilt.w*.86+.13+.92*facing-1.49*sqrt(max(.0,h))+.22*q.x,.07,1.);
+  float day=clamp(tilt.w*.86+.13+.92*facing-1.06*sqrt(max(.0,h))+.22*q.x,.07,1.);
   float reliefLight=clamp((field-terrain(p+vec2(.001,.003)))*2.3,-.32,.17);
   col=mix(vec3(.004,.128,.216)+a.b*.06,a*vec3(.81,.97,1.05),land);
   col*=day*(1.-.63*shade);
@@ -104,6 +110,19 @@ export async function orbit(signal: AbortSignal) {
   float sat=length(vec2(dist,path.x+.46-float(i)*.22-approach*.14))*params.y;
   col+=vec3(.65,.844,1.)*(dash*.42*(1.-smoothstep(0.,width,abs(dist)))+1.4*exp(-sat*340.))*approach;
  }
+ // A second turn sweeps behind the planet and catches the grazing sun.
+ float phase=transit*3.5;
+ vec2 orbit=xy-center;
+ orbit.y+=orbit.x*(.54-.39*sin(phase+1.));
+ float rr=max(.15,params.y*(2.45-.82*transit));
+ vec2 track=orbit/vec2(rr,.37*rr);
+ float edge=length(track)-1.;
+ float outline=1.-smoothstep(.002,.013,abs(abs(edge)-.015));
+ float nearSide=1.-smoothstep(-.1,.1,track.y);
+ float strand=smoothstep(.21,.43,transit)*(1.-smoothstep(.62,.88,transit));
+ float reflection=pow(.5+.5*cos(track.x*6.+phase),6.);
+ col+=strand*max(nearSide,smoothstep(.994,1.002,d))*
+    (vec3(.34,.69,.93)*outline+vec3(.93,.98,1.)*reflection*exp(-abs(edge)*26.))*.86;
  if(tilt.w>.05){
    // Nearer banks expand and overtake the storm eye before the whiteout.
    for(int i=0;i<2;i++){
@@ -124,6 +143,7 @@ export async function orbit(signal: AbortSignal) {
   mesh.frustumCulled = false
   return {
     mesh,
+    disc,
     dispose() {
       bitmap.close()
       map.dispose()
@@ -139,10 +159,22 @@ export async function orbit(signal: AbortSignal) {
       const radius =
         Math.exp(arc.z) * (m ? 0.91 : 2.06) * (0.39 + 0.61 * reveal) + dive * (m ? 2.8 : 5.7)
       const rim = aperture(o, m)
+      const bank = Math.sin(Math.PI * dive)
       const x =
-        w * (0.5 + 0.174 * (1 - reveal) + rim.x * (1 - horizon) + 0.33 * horizon + 0.35 * dive)
+        w *
+        (0.5 +
+          0.174 * (1 - reveal) +
+          rim.x * (1 - horizon) +
+          0.33 * horizon +
+          0.35 * dive -
+          0.123 * bank)
       const y =
-        0.5 + 0.061 * (1 - reveal) + horizon * (m ? 0.06 : 0.115) - radius * horizon + dive * 0.74
+        0.5 +
+        0.061 * (1 - reveal) +
+        horizon * (m ? 0.06 : 0.115) -
+        radius * horizon +
+        dive * 0.74 +
+        bank * 0.18
       uniforms.approach.value = travel(o, 0.46, 0.97) * (1 - travel(d, 0.05, 0.43))
       uniforms.tilt.value.set(0.348 + arc.x - 0.59 * dive, arc.y + 0.306 * dive, time, dive)
       uniforms.params.value.set(
@@ -151,6 +183,8 @@ export async function orbit(signal: AbortSignal) {
         0.639 - arc.x / 6.283 + 0.043 * dive + time * 0.00163,
         x + Math.min(w * 0.105, radius * 0.66) * (1 - 2 * travel(o, 0.42, 0.97)) - 0.45 * w * dive,
       )
+      disc.set(x, y, radius)
+      uniforms.transit.value = o
       uniforms.center.value.set(x, y)
       uniforms.rim.value.set(
         0.5 + rim.x,

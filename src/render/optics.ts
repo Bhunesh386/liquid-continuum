@@ -60,6 +60,7 @@ export function sculpture() {
   const group = new T.Group(),
     type = nameMap()
   const u = {
+    planet: { value: new T.Vector3() },
     sceneMap: { value: null as T.Texture | null },
     transmit: { value: 0 },
     ink: { value: type.texture },
@@ -98,7 +99,7 @@ export function sculpture() {
  varying float thickness;varying vec3 world;varying vec2 coord;varying vec3 norm;
  uniform sampler2D ink; uniform float night,letters,alpha,clock;
  uniform vec2 size; uniform vec4 touch;
- uniform sampler2D sceneMap;uniform float transmit;
+ uniform vec3 planet; uniform sampler2D sceneMap;uniform float transmit;
  uniform vec4 bounds;uniform vec3 reveal;
  float imprint(vec2 p){
    bool upper=p.y>bounds.z+.11*reveal.z;
@@ -133,7 +134,8 @@ export function sculpture() {
  col+=vec3(.016,.34,.65)*strip(fold-.37,.029);
  col+=vec3(.65,.87,1.)*strip(fold+.13,.018);
  float edge=smoothstep(.015,.16,n.z);
- gl_FragColor=vec4(col,alpha*(1.-front)*(.56+.44*edge));
+ float behind=smoothstep(.015,.135,-world.z)*(1.-smoothstep(-.003,.003,length(uv*vec2(size.x*.5,1.)-planet.xy)-planet.z));
+ gl_FragColor=vec4(col,alpha*(1.-behind)*(1.-front)*(.56+.44*edge));
  }`,
   })
   const tube = new T.Mesh(new T.BufferGeometry(), material)
@@ -220,11 +222,11 @@ export function sculpture() {
       // The leading shoulder seats first. A capillary wave returns down the slack side.
       const lag = 0.053 * Math.sin(phase - 0.35)
       const blend = travel(intro, 0.462 - lag, 0.898 - lag) + 0.025 * recoil
-      if (intro === 1) return new T.Vector3(X, Y, mix(z, 0.3 * Math.sin(a + 0.35), ring))
+      if (intro === 1) return new T.Vector3(X, Y, mix(z, -0.36 * Math.sin(a + 0.19), ring))
       return new T.Vector3(
         mix(flowX, X, blend) + 0.021 * recoil * Math.sin(2 * a),
         mix(flowY, Y, blend) + 0.034 * recoil * Math.cos(a),
-        mix(0.19 * turn * form, mix(z, 0.3 * Math.sin(a + 0.35), ring), settle),
+        mix(0.19 * turn * form, mix(z, -0.36 * Math.sin(a + 0.19), ring), settle),
       )
     })
     const path = new T.CatmullRomCurve3(points, true)
@@ -345,7 +347,9 @@ export function sculpture() {
     group,
     apply,
     sync: type.sync,
-    transmission(texture: T.Texture | null, amount: number) {
+    transmission(texture: T.Texture | null, amount: number, disc?: T.Vector3) {
+      if (disc) u.planet.value.copy(disc)
+      else u.planet.value.set(0, 0, -1)
       u.sceneMap.value = texture
       u.transmit.value = amount
     },

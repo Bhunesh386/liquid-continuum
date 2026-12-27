@@ -2,6 +2,8 @@
 
 ## V10.2L · Windows development
 
+- Shared the projected Earth disc with the glass for far-side occlusion, added a second inclined orbit and star depth, banked into a shearing cyclone and advected the valley reveal. Production build and 24 local comparison frames checked. The left edge still folds sharply during entry. Next bake the chase rig and check oblique clearance on both sides.
+
 - Authored wide, portrait and return curves in Blender and baked the normalized profiles into studio.json. Changed the opening section distribution, delayed shoulder, glass highlights, heading mask and shadow. The seven strands and final loop now share a dedicated infinity curve. Production build and 40 local keyframes passed twice. A small internal curl remains in the lower stroke. Next coordinate the Earth disc, scroll-driven ring depth and cloud approach.
 
 - Blender 5.3.1 background bpy generated the rover chassis, independent beadlock wheel, UV-mapped crystal and belfry. npm run assets validates raw GLBs and decodes packed Meshopt. Fixed grey materials in the first render and checked lamps. Production build, 6 contract tests and 40 Chrome keyframes at two sizes passed. Reduced ground and terminal branch density to reserve crossing triangles. Next reshape the opening, hero fold and matching final sculpture.
