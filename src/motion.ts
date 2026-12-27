@@ -26,5 +26,6 @@ export class Presentation {
 export function travel(progress: number, start = 0, end = 1, bias = 0) {
   const p = clamp((progress - start) / (end - start))
   const t = p + bias * p * (1 - p)
-  return t * t * t * (10 + t * (6 * t - 15))
+  // Nested travel can round above one at the end of a curve and invalidate arc lookup.
+  return clamp(t * t * t * (10 + t * (6 * t - 15)))
 }

@@ -34,3 +34,11 @@ it('passes controls at constant arc speed, with bounded turns and reversible rol
     }
   }
 })
+it('keeps the closing spline inside its arc table through the last millimetres', () => {
+  let max = 0
+  for (let i = 0; i <= 10000; i++) {
+    const twist = travel(0.65 + i / 300000, 0.116, 0.678)
+    max = Math.max(max, 0.44 + 0.56 * travel(twist, 0.47, 1))
+  }
+  expect(max).toBe(1)
+})

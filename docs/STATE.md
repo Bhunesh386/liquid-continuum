@@ -1,6 +1,10 @@
 # Liquid Continuum continuation · 26 December 2026
 
-## Windows handoff · development paused
+## V10.2L · Windows development
+
+- Recovered 5860470 matching origin. Cloud media inaccessible, no known missing commits. Leave the existing NOTICE.txt line-ending status alone. Local Git 2.53, Node 24.14, npm 11.9, Python 3.14, FFmpeg 9.1, Playwright 1.66.1. Graphify and ctx7 absent from PATH, unnecessary for these local modules. Reviewed private 1280×720 24 fps MP4 and V3–5 keys. Acer AG14-71M Ultra 5 125H, 16 GB class, Intel 32.0.101.8331. Chrome 159 D3D11 hardware, Balanced 1280×720 DPR 1, 2 s per segment 1/3/5/6/8/10/14/16, 59.9 median FPS, 16.7 ms median and 17–17.5 ms p95. Portrait emulation crashed on 16. Clamped quintic rounding at spline endpoints. Build, three motion tests and both live forward/reverse timing routes passed on retry. Baseline keys and logs under .cache/before. Next validate Blender exports in the production canyon and islands.
+
+## Archived Windows handoff · development paused
 
 Resume from the tip of `feat/liquid-continuum` only when the owner restarts development. The local and remote tips both matched `dccde3e1d1a147c274ce6ecd483ef82c70c1d49d` before this documentation checkpoint. The latest website code is `e340278`. The tree had no staged, unstaged or untracked changes and no stashes. All implementation work was committed. The entries below are historical.
 
