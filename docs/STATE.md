@@ -2,6 +2,8 @@
 
 ## V10.2L · Windows development
 
+- Blender animated chase cameras now drive two distance rails with independent focus, banking, terrain response and a later portrait release. New split crags, cedar instances, ruts and wake. Moved THAWLINE gradient off its copy to prevent decorative overflow adding travel. Verified 7 tracking/asset tests, production builds, 32 drive frames, 12 hold checks and 12 release retests. Clear profile at 70%, left-edge departure near 78% intentional. Next carry the fracture through the network, lens and falling water.
+
 - Shared the projected Earth disc with the glass for far-side occlusion, added a second inclined orbit and star depth, banked into a shearing cyclone and advected the valley reveal. Production build and 24 local comparison frames checked. The left edge still folds sharply during entry. Next bake the chase rig and check oblique clearance on both sides.
 
 - Authored wide, portrait and return curves in Blender and baked the normalized profiles into studio.json. Changed the opening section distribution, delayed shoulder, glass highlights, heading mask and shadow. The seven strands and final loop now share a dedicated infinity curve. Production build and 40 local keyframes passed twice. A small internal curl remains in the lower stroke. Next coordinate the Earth disc, scroll-driven ring depth and cloud approach.

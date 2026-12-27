@@ -34,7 +34,7 @@ execFileSync(
   ],
   { stdio: 'inherit' },
 )
-for (const name of ['chassis', 'wheel', 'crystal', 'tower']) {
+for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar']) {
   const file = exportDir + '/' + name + '.glb'
   const raw = readFileSync(file)
   const { issues } = await validator.validateBytes(raw)
@@ -45,6 +45,14 @@ for (const name of ['chassis', 'wheel', 'crystal', 'tower']) {
     .listMaterials()
     .map((m) => m.getName())
   assert(mats.length > 0)
+  // Blender can emit equivalent attributes in a different dictionary order.
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const primitive of mesh.listPrimitives()) {
+      for (const key of primitive.listSemantics().sort()) {
+        const attr = primitive.getAttribute(key)
+        primitive.setAttribute(key, null).setAttribute(key, attr)
+      }
+    }
   await doc.transform(dedup(), weld(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }))
   const packed = await io.writeBinary(doc)
   const verified = await io.readBinary(packed)
@@ -63,11 +71,14 @@ for (const name of ['chassis', 'wheel', 'crystal', 'tower']) {
     .flatMap((mesh) => mesh.listPrimitives())
     .reduce((sum, p) => sum + p.getIndices().getCount() / 3, 0)
   assert(
-    triangles > 0 && triangles <= { chassis: 1200, wheel: 700, crystal: 70, tower: 164 }[name],
+    triangles > 0 &&
+      triangles <=
+        { chassis: 1200, wheel: 700, crystal: 70, tower: 164, crag: 40, cedar: 72 }[name],
     name + ' ' + triangles,
   )
   console.log(name, triangles, 'triangles')
   writeFileSync('public/assets/' + name + '.glb', packed)
   console.log(name, raw.length, packed.length, mats)
 }
+writeFileSync('src/scenes/chase.json', readFileSync(exportDir + '/chase.json'))
 writeFileSync('src/render/studio.json', readFileSync(exportDir + '/studio.json'))

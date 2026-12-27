@@ -57,3 +57,30 @@ def studio(out):
                  closure=profile('Return',loop))
     (out/'studio.json').write_text(json.dumps(forms,separators=(',',':'))+'\n')
 
+
+
+def chase(out):
+    result = []
+    for narrow in [False, True]:
+        bpy.ops.object.camera_add()
+        camera = bpy.context.object
+        camera.name = 'Follow portrait' if narrow else 'Follow'
+        r = 13.4 if narrow else 16.5
+        path = [(sin(2.75)*r,2.76,cos(2.75)*r),
+                (8.05 if narrow else 7.23,3.5,-7.43),
+                (9.31 if narrow else 7.86,2.73,.67),
+                (6.03,1.77,9.05 if narrow else 5.54),
+                (2.19,1.25,10.45 if narrow else 5.95),
+                (-3.74,.95,9.86 if narrow else 5.44),
+                (-9.92 if narrow else -6.25,1.15,2.94),
+                (-10.01 if narrow else -6.34,1.52,-.56)]
+        for i,(x,y,z) in enumerate(path):
+            camera.location = (x,-z,y)
+            camera.keyframe_insert(data_path='location',frame=i*12)
+        positions = []
+        for frame in range(0,85,4):
+            bpy.context.scene.frame_set(frame)
+            x,y,z = camera.location
+            positions.append([round(v,5) for v in (x,z,-y)])
+        result.append(positions)
+    (out/'chase.json').write_text(json.dumps(result,separators=(',',':'))+'\n')

@@ -77,7 +77,7 @@ it('decodes Meshopt GLBs with material assignments and finite bounding boxes', a
   const io = new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
-  for (const name of ['wheel', 'chassis', 'tower', 'crystal']) {
+  for (const name of ['wheel', 'chassis', 'tower', 'crystal', 'crag', 'cedar']) {
     const doc = await io.readBinary(readFileSync('public/assets/' + name + '.glb'))
     const meshes = doc.getRoot().listMeshes()
     expect(meshes.length).toBeGreaterThan(0)

@@ -7,7 +7,12 @@ import { sky } from './weather'
 import { relief } from '../render/relief'
 
 export async function islands(signal: AbortSignal) {
-  const [tower, stone] = await Promise.all([model('tower', signal), relief(signal)])
+  const [tower, stone, buttress, cedar] = await Promise.all([
+    model('tower', signal),
+    relief(signal),
+    model('crag', signal),
+    model('cedar', signal),
+  ])
   const scene = environment(0x70b4df, 0xfff6df, 0.022),
     { mesh, camera } = scene
   sky(mesh, stone, true)
@@ -23,7 +28,7 @@ export async function islands(signal: AbortSignal) {
     [15, -1, -21, 4],
     [-21, 3.1, -18, 2.63],
   ]
-  batch(mesh, new T.DodecahedronGeometry(), 81, (o, i) => {
+  batch(mesh, buttress, 54, (o, i) => {
     const [x, y, z, r] = islands[i % 9],
       a = i * 2.09 + i * 0.26
     const b = r * (0.58 + rng() * 0.2)
@@ -31,6 +36,21 @@ export async function islands(signal: AbortSignal) {
     o.scale.set(0.113 * r, r * (0.15 + 0.32 * rng()), 0.154 * r)
     return i % 2 ? 0x394836 : 0x535835
   })
+  // Near silhouettes resolve into wind-bent crowns and trunks above the mist.
+  batch(
+    mesh,
+    cedar,
+    20,
+    (o, i) => {
+      const [x, y, z, r] = islands[i % 3]
+      const bearing = i * 2.399
+      o.position.set(x + Math.cos(bearing) * r * 0.79, y - 0.034, z + Math.sin(bearing) * r * 0.79)
+      o.rotation.y = bearing
+      o.scale.setScalar(r * (0.14 + 0.09 * Math.sin(i) ** 2))
+      return 0xffffff
+    },
+    new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
+  )
   const age = { value: 0 },
     uniforms = { stone: { value: stone }, age }
   const terrain = new T.PlaneGeometry(1, 1, 26, 10)

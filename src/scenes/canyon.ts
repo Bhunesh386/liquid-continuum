@@ -8,11 +8,12 @@ import { batch, crystal, environment, model, thread } from './common'
 const height = (x: number, z: number) =>
   0.065 * Math.sin(x * 0.6 + z * 0.91) + 0.044 * Math.cos(z * 1.5 + x)
 export async function canyon(signal: AbortSignal) {
-  const [body, tire, prism, terrain] = await Promise.all([
+  const [body, tire, prism, terrain, rock] = await Promise.all([
     model('chassis', signal),
     model('wheel', signal),
     model('crystal', signal),
     relief(signal),
+    model('crag', signal),
   ])
   const scene = environment(0x79b5d5, 0xd4f3ff, 0.023)
   const { mesh, camera } = scene
@@ -146,7 +147,7 @@ export async function canyon(signal: AbortSignal) {
   }
   ground.computeVertexNormals()
   mesh.add(new T.Mesh(ground, ice(terrain, travel, true)))
-  const rock = new T.DodecahedronGeometry(1, 0)
+
   // A folded wall on each side avoids hundreds of overlapping cliff faces.
   for (const sign of [-1, 1]) {
     const wall = new T.PlaneGeometry(1, 1, 134, 13)
@@ -165,10 +166,11 @@ export async function canyon(signal: AbortSignal) {
     wall.computeVertexNormals()
     mesh.add(new T.Mesh(wall, ice(terrain, travel, false)))
   }
-  batch(mesh, rock, 76, (o, i) => {
+  batch(mesh, rock, 57, (o, i) => {
     o.position.set((i % 2 ? 1 : -1) * (10.3 + rng() * 9), 0.4, 20 - rng() * 92)
     o.scale.setScalar(0.12 + rng() * 0.95)
-    o.scale.y *= 0.65
+    o.scale.y *= 1.1 + 2.3 * Math.sin(i * 1.34) ** 2
+    o.rotation.set(0.24 * Math.cos(i), i * 2.4, 0.29 * Math.sin(i))
     return 0x91b6c9
   })
   const gems = batch(mesh, prism, 38, (o, i) => {
@@ -258,11 +260,13 @@ export async function canyon(signal: AbortSignal) {
       vertexShader: `uniform float distance,strength;varying float fade;
       void main(){
         float u=fract(position.x+distance*.184);
+        float gust=.5+.5*sin(distance*.93-u*4.8);
+        float drag=u*(1.55-.55*u);
         float side=sign(position.z);
-        vec3 p=vec3(side*(1.2+u*(.7+.064*position.y)),.18+(1.-u)*u*(2.+.14*position.x),1.64+u*5.4);
+        vec3 p=vec3(side*(1.2+drag*(.7+.064*position.y+.55*gust)),.18+(1.-u)*u*(2.+.14*position.x+gust*2.8),1.64+drag*5.4);
         vec4 eye=modelViewMatrix*vec4(p,1.);
-        fade=strength*(1.-u)*.67;
-        gl_PointSize=clamp((28.+position.y*1.9)/max(.1,-eye.z),1.,25.);
+        fade=strength*(1.-u)*(.46+.21*gust)*smoothstep(.4,2.,-eye.z);
+        gl_PointSize=clamp((31.+position.y*1.9+gust*21.)/max(.1,-eye.z),1.,25.);
         gl_Position=projectionMatrix*eye;
       }`,
       fragmentShader: `varying float fade;void main(){gl_FragColor=vec4(.87,.967,1.,fade*(1.-smoothstep(.1,.5,length(gl_PointCoord-.5))));}`,
@@ -284,7 +288,7 @@ export async function canyon(signal: AbortSignal) {
     ribbon.scale.setScalar((1 - ease(t, 0, 0.19)) * (1 - ease(enter, 0.1, 0.9)))
     const distance = odometer(t)
     const macro = s === 6 ? glide(p, 0, 0.595, 0.14) : 0
-    // The outer splinters sit behind the macro. Keep the nearest core on narrow screens.
+    // Retain the hero prism and thin the surrounding field on narrow screens.
     gems.count = m || !level ? 26 : 38
     fissure.uniforms.signal.value = macro
     powder.visible = t > 0 && t < 1

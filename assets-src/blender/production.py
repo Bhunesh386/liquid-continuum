@@ -118,7 +118,18 @@ def tower():
           [stone,gold,stone,gold,stone,gold,stone,gold,roof,roof,gold])
 
 
-for build in (crystal, chassis, wheel, tower):
+def crag():
+    lathe('Split buttress',[(-1,.6),(-.04,1),(.59,.72),(1.1,.15)],5,
+          ['447586','8DBCD1','DFEEF2'],fracture=True)
+
+
+def cedar():
+    lathe('Windbreak',[(0,.085),(.46,.061)],4,['443629'])
+    lathe('Crown',[(.22,.34),(.59,.198),(.51,.276),(.95,.125),(.91,.184),(1.31,.004)],5,
+          ['324C25','4E762D','507326','749D34','96AF43'],fracture=True)
+
+
+for build in (crystal, chassis, wheel, tower, crag, cedar):
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
     build()
@@ -131,3 +142,5 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.dont_write_bytecode = True
 from curves import studio
 studio(out)
+from curves import chase
+chase(out)

@@ -73,7 +73,10 @@ export function ice(relief: T.Texture, distance: { value: number }, ground: bool
     float edge=1.-smoothstep(.0,.086,abs(abs(track)-.349)+.044*grain);
     float tread=smoothstep(.01,.086,abs(fract(P.z*4.04+abs(track)*1.41)-.5));
     float trail=smoothstep(-.7,.85,P.z+distanceTravelled);
-    col*=1.-trail*(.087+.24*tread)*rut;
+    float scuff=field(uv*vec2(2.7,.8));
+    vec2 grad=vec2(field(uv*.6+vec2(.009,0)),field(uv*.6+vec2(0,.009)))-grain;
+    col*=1.+clamp(dot(grad,vec2(.52,-.76)),-.17,.14)*(1.-smoothstep(5.,26.,depth));
+    col*=1.-trail*(.058+.21*tread+.099*scuff)*rut;
     col+=trail*edge*vec3(.174,.19,.23);
     col+=smoothstep(.86,.99,grain)*.46;
     #else
