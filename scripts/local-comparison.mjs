@@ -2,6 +2,9 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 // Keys from local-review.mjs. Use only production browser captures, never film frames.
+const [prior = 'before', current = 'after', base = '5860470', version = 'V10.2L'] =
+  process.argv.slice(2)
+for (const value of [prior, current, base, version]) assert(/^[a-z0-9_-][a-z0-9_.-]*$/i.test(value))
 const labels = [
   'First stretch',
   'Twist',
@@ -26,7 +29,7 @@ const labels = [
 ]
 const frames = ['desktop', 'portrait'].map((view) =>
   labels.map((_, i) =>
-    ['before', 'after'].map((run) => {
+    [prior, current].map((run) => {
       const bytes = readFileSync('.cache/' + run + '/' + view + String(i).padStart(2, '0') + '.jpg')
       assert(bytes[0] === 255 && bytes[1] === 216)
       return 'data:image/jpeg;base64,' + bytes.toString('base64')
@@ -34,7 +37,7 @@ const frames = ['desktop', 'portrait'].map((view) =>
   ),
 )
 writeFileSync(
-  '.cache/after/comparison.html',
+  '.cache/' + current + '/comparison.html',
   `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Liquid Continuum · Windows motion review</title>
@@ -45,7 +48,7 @@ writeFileSync(
 <header><h1>Liquid Continuum</h1><nav><select id="view" aria-label="Viewport"><option>Desktop</option><option>Portrait emulation</option></select><button id="prev" aria-label="Previous key">←</button><select id="key" aria-label="Scene"></select><button id="next" aria-label="Next key">→</button></nav></header>
 <p>Matched browser stills at the same timeline positions. Use the two live recordings to judge timing.</p>
 <input type="range" aria-label="Timeline key" min="0" max="19" value="2">
-<main><figure><figcaption><small>01</small> &nbsp; Before · 5860470</figcaption><img alt="Previous implementation"></figure><figure><figcaption><small>02</small> &nbsp; After · V10.2L</figcaption><img alt="Refined implementation"></figure></main>
+<main><figure><figcaption><small>01</small> &nbsp; Before · ${base}</figcaption><img alt="Previous implementation"></figure><figure><figcaption><small>02</small> &nbsp; After · ${version}</figcaption><img alt="Refined implementation"></figure></main>
 <script>
 const data=${JSON.stringify(frames)},names=${JSON.stringify(labels)},bar=document.querySelector('input'),key=document.querySelector('#key'),view=document.querySelector('#view')
 names.forEach((n,i)=>key.add(new Option((i+1)+' · '+n,i)))

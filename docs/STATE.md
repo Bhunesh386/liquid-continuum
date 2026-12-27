@@ -2,6 +2,8 @@
 
 ## V10.3 - Studio reconstruction
 
+- Updated private review scripts. Fail on a graphics fallback or overdue shot, compare arbitrary capture folders and reverse twice during the orbital opening. Tested the rapid reversal on 458dd47 and regenerated 40 matched still pairs for 14ec377. All 11 Playwright tests passed. See docs/validation/studio.md for both timing runs. Desktop glass-to-Earth median 30 FPS, p95 83.4 ms, V7 missed. No physical phone test. Next inspect the 360 position matrix and final CDP recordings for startup, reversals, portrait framing and handoffs.
+
 - Live walkthrough of 458dd47 exposed a jump from static artwork into the middle of the intro. Held the seed through first link, capped intro steps, cached Blender profiles, paired both wall attributes in one traversal, translated the seated glass in descent and scheduled compositor linking earlier. Build and all 15 unit tests passed, including exact geometry reconstruction after tier changes and reversal. Inspected the production hero at both sizes. Next check the cold opening in a fresh live capture and compare frame intervals to the first run.
 
 - EARTH//OS. Inspected V3, the V4 crossing and the film. Reworked solar angle, terminator weighting, cloud shoulders, light clusters and the foreground arc. Replaced the shared CSS pill with a drawn glass edge. Corrected a shader compile fallback in the first pass. Three subsequent production passes produced 38 desktop and portrait frames without graphics errors, including all four project controls. Production build passed. The storm still stretches at low altitude. Next verify native interruptions and record the complete route on the laptop.

@@ -134,9 +134,15 @@ try {
             ]
         ).entries()) {
           await p.evaluate(
-            ([s, t]) => window.seekShot(Math.max(0, s), s < 0 ? 0 : t, 1, s < 0 ? t : 1),
+            ([s, t]) =>
+              Promise.race([
+                window.seekShot(Math.max(0, s), s < 0 ? 0 : t, 1, s < 0 ? t : 1),
+                new Promise((_, reject) => setTimeout(() => reject(Error('Seek timeout')), 12000)),
+              ]),
             [s, t],
           )
+          assert.deepEqual(errors, [])
+          assert(await p.locator('html.film.loaded').count(), 'Graphics fell back during seek')
           await p.screenshot({ path: file + String(i).padStart(2, '0') + '.jpg', quality: 92 })
         }
       } else {
@@ -171,10 +177,30 @@ try {
             )
             if (movie) {
               for (const [s, ms] of [
-                1200, 3900, 1300, 3900, 1400, 5200, 3000, 1400, 3900, 1500, 3400, 5400, 2700, 1400,
+                1200, 5900, 1300, 3900, 1400, 5200, 3000, 1400, 3900, 1500, 3400, 5400, 2700, 1400,
                 2700, 2600, 3100, 1700,
               ].entries()) {
                 segment = s
+                if (s === 1) {
+                  // Pause mid-fold and reverse through the newly formed turns
+                  // before travelling through the opening without interruption.
+                  for (const [a, b, duration, hold] of [
+                    [0, 0.37, 1790, 340],
+                    [0.37, 0.12, 560, 0],
+                    [0.12, 0.235, 185, 0],
+                    [0.235, 0, 670, 290],
+                  ]) {
+                    const start = performance.now()
+                    let t
+                    do {
+                      t = Math.min(1, (performance.now() - start) / duration)
+                      const progress = a + (b - a) * (0.5 - 0.5 * Math.cos(t * Math.PI))
+                      scrollTo(0, Math.round(stops[1] + progress * (stops[2] - stops[1])))
+                      await new Promise(requestAnimationFrame)
+                    } while (t < 1)
+                    await wait(hold)
+                  }
+                }
                 await run(s, ms, false)
                 if (s === 5) {
                   await wait(225)
