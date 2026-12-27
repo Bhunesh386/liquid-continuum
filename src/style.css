@@ -1472,7 +1472,7 @@ dialog {
   color: #f5f5f2;
   border: 1px solid #ccebf4;
   background:
-    radial-gradient(ellipse at 98% 0%, #2166954a, transparent 48%),
+    radial-gradient(ellipse at var(--shine-x, 98%) var(--shine-y, 0%), #2166954a, transparent 48%),
     linear-gradient(145deg, #0f222de8, #061118fa 60%, #07141cf7);
   box-shadow:
     inset 2px 3px 4px #e0fbff66,

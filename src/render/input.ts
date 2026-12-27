@@ -7,6 +7,8 @@ export class Input {
   rippleX = -5
   rippleY = -5
   speed = 0
+  strain = 0
+  direction = 0
   age = 1
   pull = 0
   private active = false
@@ -14,7 +16,7 @@ export class Input {
   clear = () => {
     this.targetX = this.targetY = this.x = this.y = -5
     this.last = scrollY
-    this.speed = this.pull = 0
+    this.speed = this.pull = this.strain = 0
     this.active = false
     this.age = 1
   }
@@ -50,6 +52,11 @@ export class Input {
   }
   tick(dt: number) {
     const catchUp = this.x < 0 ? 1 : 1 - Math.exp(-dt * 37)
+    const dx = (this.targetX - this.x) * innerWidth,
+      dy = (this.y - this.targetY) * innerHeight
+    const distance = catchUp === 1 ? 0 : Math.hypot(dx, dy)
+    if (distance > 1) this.direction = Math.atan2(dy, dx)
+    this.strain += (Math.min(0.38, distance / 240) - this.strain) * (1 - Math.exp(-dt * 26))
     this.x += (this.targetX - this.x) * catchUp
     this.y += (this.targetY - this.y) * catchUp
     this.age = Math.min(1, this.age + dt)

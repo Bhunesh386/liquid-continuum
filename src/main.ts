@@ -297,8 +297,10 @@ function frame(now: number) {
   age += dt
   input.tick(dt)
   cursor.hidden = input.pull < 0.2 || !matchMedia('(pointer:fine)').matches
-  cursor.style.transform =
-    'translate(' + input.x * innerWidth + 'px,' + (1 - input.y) * innerHeight + 'px)'
+  if (!cursor.hidden) {
+    const stretch = 1 + input.strain
+    cursor.style.transform = `translate(${input.x * innerWidth}px,${(1 - input.y) * innerHeight}px) rotate(${input.direction}rad) scale(${stretch},${1 / stretch})`
+  }
   const tier = quality.selectedIndex ? [1, 2, 1, 0][quality.selectedIndex] : adaptive.tier
   try {
     const start = performance.now()

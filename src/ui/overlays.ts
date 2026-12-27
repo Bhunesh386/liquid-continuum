@@ -44,6 +44,13 @@ export function overlays(host: Host) {
     index = -1
   let tick = (_dt: number) => {},
     cleanup = () => {}
+  // Keep the specular patch on the dialog surface, away from the frozen scene input.
+  dialog.addEventListener('pointermove', (e) => {
+    if (index < 0 || host.reduce() || closing || e.pointerType !== 'mouse') return
+    const rect = dialog.getBoundingClientRect()
+    dialog.style.setProperty('--shine-x', (100 * (e.clientX - rect.left)) / rect.width + '%')
+    dialog.style.setProperty('--shine-y', (100 * (e.clientY - rect.top)) / rect.height + '%')
+  })
   const body = () => dialog.querySelector<HTMLElement>('.inside')!
   function transition(open: boolean, complete: () => void) {
     gsap.killTweensOf([dialog, body()])
@@ -59,14 +66,14 @@ export function overlays(host: Host) {
       y: sheet ? innerHeight * 0.91 : a.y + a.height / 2 - b.y - b.height / 2,
       scaleX: sheet ? 0.91 : Math.min(0.31, a.width / b.width),
       scaleY: sheet ? 0.59 : 0.085,
-      borderRadius: '48%',
+      borderRadius: '46% 54% 39% 61% / 62% 44% 56% 38%',
       opacity: 0.17,
     }
     const corners = sheet ? '26px' : '32px'
     try {
       const seconds = dialog.classList.contains('experiment') ? 0.62 : 0.85
       if (open) {
-        gsap.set(dialog, blob)
+        gsap.set(dialog, { ...blob, rotation: sheet ? 0 : Math.sign(blob.x) * 3.2 })
         gsap
           .timeline({ onComplete: complete })
           .to(dialog, { x: 0, y: 0, opacity: 1, duration: seconds * 0.86, ease: 'power3.inOut' }, 0)
@@ -74,6 +81,7 @@ export function overlays(host: Host) {
             dialog,
             {
               scaleX: 1,
+              rotation: 0,
               borderRadius: corners,
               duration: seconds * 0.82,
               ease: 'power2.inOut',
@@ -193,10 +201,10 @@ export function overlays(host: Host) {
     if (!host.reduce())
       body().animate(
         [
-          { clipPath: 'inset(0 0 60% 0)', opacity: 0.46 },
-          { clipPath: 'inset(0)', opacity: 1 },
+          { clipPath: 'ellipse(12% 4% at 36% 0%)', opacity: 0.46 },
+          { clipPath: 'ellipse(128% 128% at 36% 0%)', opacity: 1 },
         ],
-        { duration: 238, easing: 'ease-out' },
+        { duration: 322, easing: 'cubic-bezier(.18,.69,.31,1)' },
       )
     body().scrollTop = 0
     if (op) dialog.querySelector<HTMLElement>('[data-op=' + op + ']')?.focus()

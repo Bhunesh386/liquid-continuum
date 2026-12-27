@@ -87,7 +87,7 @@ export function sculpture() {
  vec2 delta=touch.xy-v.xy;
  float r=length(delta), reach=size.x*.115;
  float hover=1.-smoothstep(0.,reach,r);
- v.xy+=delta*hover*.78*touch.z;
+ v.xy+=delta*hover*(.71+.45*touch.w)*touch.z;
  vec2 ripple=origin-v.xy;r=length(ripple);
  float pulse=exp(-pow(abs(r-wave*.84)*13.,2.))*(1.-smoothstep(.05,.68,wave));
  v.xy+=ripple/(r+.01)*sin(r*51.-wave*40.)*pulse*.021;
@@ -132,7 +132,7 @@ export function sculpture() {
  float band=strip(fold-.29,.052)+.46*strip(fold-.48,.013);
  col=mix(col,vec3(.012,.14,.224),band*.44);
  col+=vec3(.016,.34,.65)*strip(fold-.37,.029);
- col+=vec3(.65,.87,1.)*strip(fold+.13,.018);
+ col+=vec3(.65,.87,1.)*strip(fold+.13,.018)*(1.-.69*night);
  float edge=smoothstep(.015,.16,n.z);
  float behind=smoothstep(.015,.135,-world.z)*(1.-smoothstep(-.003,.003,length(uv*vec2(size.x*.5,1.)-planet.xy)-planet.z));
  gl_FragColor=vec4(col,alpha*(1.-behind)*(1.-front)*(.56+.44*edge));
@@ -172,7 +172,7 @@ export function sculpture() {
     const ring = travel(open, 0.036, 0.302, 0.32)
     const width = w * 2
     u.size.value.set(width, 2)
-    u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, 0)
+    u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, input.strain)
     u.origin.value.set((input.rippleX - 0.5) * width, (input.rippleY - 0.5) * 2)
     u.wave.value = input.age
     u.stretch.value = input.speed

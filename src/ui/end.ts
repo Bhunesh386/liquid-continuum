@@ -67,7 +67,13 @@ export function capabilities() {
     )
       preview.querySelector('img')!.animate(
         [
-          { clipPath: 'ellipse(9% 6% at 32% 52%)', scale: '1.18' },
+          { clipPath: 'ellipse(9% 6% at 24% 52%)', scale: '1.18', borderRadius: '48%' },
+          {
+            clipPath: 'ellipse(55% 41% at 42% 50%)',
+            scale: '1.045',
+            borderRadius: '41% 17% 14% 48% / 48% 19% 11% 42%',
+            offset: 0.56,
+          },
           { clipPath: 'ellipse(82% 75% at 50% 50%)', scale: '1' },
         ],
         { duration: 445, easing: 'cubic-bezier(.22,.63,.29,1)' },

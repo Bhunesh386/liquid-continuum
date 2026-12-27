@@ -2,6 +2,8 @@
 
 ## V10.2L · Windows development
 
+- Added pointer velocity deformation, a travelling panel highlight, asymmetric expansion, tab reveals and a soft capability aperture. Repeat Blender export matched six GLBs. Production build, 13 local unit tests and 10 Playwright tests passed including dialog restoration, reduced motion and keyboard use. Windows sandbox held the Vite test server open after worker exit. Stopping that test server let Playwright finish. Matrix passed 360 keys, 144 matching reverse positions. Next make preview shutdown reliable, confirm the recordings and document GPU samples.
+
 - Shared the banking whorl and ridge depth between drops and glass. Added angular momentum by particle depth, tension along the unravelling fingerprint and a travelling fold across seven returning strands. Build and 32 Chrome frames checked at both sizes. Remaining issue at mid-fold is the tight turn of the trailing strand. Next check panel animation and pointer deformation with full browser validation.
 
 - Baked the Blender signal spine, pulled branches into a shared projected fracture, added lens distortion and grazing reflections, extended the island stream through the frame and linked spray to falling time. Canonicalized packed GLB attributes after Meshopt reorder. Builds and both layouts passed 32 transformation keys and 16 portal/falls retests. Island edges still look angular close up. Next verify the final whorl, strand release, capability changes, panel and pointer motion.
