@@ -100,7 +100,14 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     factories[id](controller.signal)
       .then((pack) => {
         if (controller.signal.aborted) pack.dispose()
-        else packs.set(id, pack)
+        else {
+          packs.set(id, pack)
+          // Link the approaching scene during the preceding reading zone. Do
+          // not delay a direct jump or issue a hidden render to warm the GPU.
+          if (renderer.extensions.has('KHR_parallel_shader_compile')) {
+            return renderer.compileAsync(pack.mesh, pack.camera ?? camera).then(() => undefined)
+          }
+        }
       })
       .catch((e) => {
         if (!controller.signal.aborted) {

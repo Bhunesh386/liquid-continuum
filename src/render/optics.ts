@@ -230,8 +230,8 @@ export function sculpture() {
       )
     })
     const path = new T.CatmullRomCurve3(points, true)
-    const segments = m ? 192 : level ? 314 : 160,
-      radial = m ? 42 : level ? 58 : 32
+    const segments = m ? 192 : [160, 256, 314][level],
+      radial = m ? 42 : [32, 46, 58][level]
     // Keep the index, UVs and GPU buffers throughout the shot.
     if (tube.geometry.attributes.position?.count !== (segments + 1) * (radial + 1)) {
       tube.geometry.dispose()
@@ -315,17 +315,33 @@ export function sculpture() {
       }
     }
     attr.needsUpdate = radii.needsUpdate = true
-    g.computeVertexNormals()
-    const n = g.attributes.normal
-    function weld(a: number, b: number) {
-      const v = new T.Vector3()
-        .fromBufferAttribute(n, a)
-        .add(new T.Vector3().fromBufferAttribute(n, b))
-        .normalize()
-      for (const i of [a, b]) n.setXYZ(i, v.x, v.y, v.z)
+    // Central differences along the material grid include the taper and twist.
+    // Wrap both seams so duplicate vertices get identical normals without
+    // accumulating triangle normals or allocating temporary weld vectors.
+    const n = g.attributes.normal,
+      p3 = attr.array
+    const row = 3 * (radial + 1)
+    for (let i = 0; i <= segments; i++) {
+      const back = ((i + segments - 1) % segments) * row
+      const front = ((i + 1) % segments) * row
+      const start = (i % segments) * row
+      for (let j = 0; j <= radial; j++) {
+        const offset = (j % radial) * 3
+        const a = back + offset,
+          b = front + offset
+        const c = start + ((j + radial - 1) % radial) * 3,
+          d = start + ((j + 1) % radial) * 3
+        const ax = p3[b] - p3[a],
+          ay = p3[b + 1] - p3[a + 1],
+          az = p3[b + 2] - p3[a + 2]
+        const bx = p3[d] - p3[c],
+          by = p3[d + 1] - p3[c + 1],
+          bz = p3[d + 2] - p3[c + 2]
+        v.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx).normalize()
+        n.setXYZ(i * (radial + 1) + j, v.x, v.y, v.z)
+      }
     }
-    for (let j = 0; j <= radial; j++) weld(j, segments * (radial + 1) + j)
-    for (let i = 0; i <= segments; i++) weld(i * (radial + 1), i * (radial + 1) + radial)
+    n.needsUpdate = true
 
     const positions = [
       [-0.303, 0.365, 0.016],

@@ -2,6 +2,8 @@
 
 ## V10.2L · Windows development
 
+- A 1.116 s desktop stall cut off the first descent timing pass. Preserved it under .cache/stall.json. Prelinked scene shaders when KHR_parallel_shader_compile is available. Changed the glass to seam-wrapped central differences and a lighter Balanced grid. Build, typecheck and 40 final keys passed. The descent completed on retry but other short desktop intervals still miss V7. Next confirm Windows test cleanup, private video files and targeted timing.
+
 - Added pointer velocity deformation, a travelling panel highlight, asymmetric expansion, tab reveals and a soft capability aperture. Repeat Blender export matched six GLBs. Production build, 13 local unit tests and 10 Playwright tests passed including dialog restoration, reduced motion and keyboard use. Windows sandbox held the Vite test server open after worker exit. Stopping that test server let Playwright finish. Matrix passed 360 keys, 144 matching reverse positions. Next make preview shutdown reliable, confirm the recordings and document GPU samples.
 
 - Shared the banking whorl and ridge depth between drops and glass. Added angular momentum by particle depth, tension along the unravelling fingerprint and a travelling fold across seven returning strands. Build and 32 Chrome frames checked at both sizes. Remaining issue at mid-fold is the tight turn of the trailing strand. Next check panel animation and pointer deformation with full browser validation.
