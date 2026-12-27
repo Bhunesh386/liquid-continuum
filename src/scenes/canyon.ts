@@ -71,7 +71,7 @@ export async function canyon(signal: AbortSignal) {
     new T.BoxGeometry(0.35, 0.12, 0.06),
     4,
     (o, i) => {
-      o.position.set(i % 2 ? 0.68 : -0.68, 1.23, i < 2 ? -2.02 : 1.95)
+      o.position.set(i % 2 ? 0.68 : -0.68, 1.23, i < 2 ? -2.046 : 2.01)
       return i < 2 ? 0x36efff : 0xff472e
     },
     new T.MeshBasicMaterial(),
@@ -124,7 +124,7 @@ export async function canyon(signal: AbortSignal) {
     new T.PlaneGeometry(1.46, 1.46),
     2,
     (o, i) => {
-      o.position.set(i ? 0.69 : -0.69, 1.249, -2.036)
+      o.position.set(i ? 0.69 : -0.69, 1.249, -2.081)
       o.rotation.y = Math.PI
       return 0xffffff
     },
@@ -137,7 +137,7 @@ export async function canyon(signal: AbortSignal) {
     }),
   )
   beams.renderOrder = 4
-  const ground = new T.PlaneGeometry(42, 134, 40, 90).rotateX(-Math.PI / 2).translate(0, 0, -24)
+  const ground = new T.PlaneGeometry(42, 134, 36, 86).rotateX(-Math.PI / 2).translate(0, 0, -24)
   const a = ground.attributes.position
   for (let i = 0; i < a.count; i++) {
     const x = a.getX(i),
@@ -284,6 +284,8 @@ export async function canyon(signal: AbortSignal) {
     ribbon.scale.setScalar((1 - ease(t, 0, 0.19)) * (1 - ease(enter, 0.1, 0.9)))
     const distance = odometer(t)
     const macro = s === 6 ? glide(p, 0, 0.595, 0.14) : 0
+    // The outer splinters sit behind the macro. Keep the nearest core on narrow screens.
+    gems.count = m || !level ? 26 : 38
     fissure.uniforms.signal.value = macro
     powder.visible = t > 0 && t < 1
     powder.material.uniforms.distance.value = distance

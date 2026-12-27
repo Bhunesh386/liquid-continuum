@@ -33,7 +33,7 @@ export async function neural() {
       .addScalar((rng() - 0.5) * len * 0.53)
     const radius = 0.004 + depth ** 3 * 0.00055
     const curve = new T.CatmullRomCurve3([start, mid, end])
-    const tube = new T.TubeGeometry(curve, depth > 1 ? 6 : 3, radius, 4)
+    const tube = new T.TubeGeometry(curve, depth > 1 ? 6 : 3, radius, depth > 1 ? 4 : 3)
     const attr = tube.attributes.position
     const order = new Float32Array(attr.count)
     tube.setAttribute('order', new T.BufferAttribute(order, 1))

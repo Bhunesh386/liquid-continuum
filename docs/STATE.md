@@ -2,6 +2,8 @@
 
 ## V10.2L · Windows development
 
+- Blender 5.3.1 background bpy generated the rover chassis, independent beadlock wheel, UV-mapped crystal and belfry. npm run assets validates raw GLBs and decodes packed Meshopt. Fixed grey materials in the first render and checked lamps. Production build, 6 contract tests and 40 Chrome keyframes at two sizes passed. Reduced ground and terminal branch density to reserve crossing triangles. Next reshape the opening, hero fold and matching final sculpture.
+
 - Recovered 5860470 matching origin. Cloud media inaccessible, no known missing commits. Leave the existing NOTICE.txt line-ending status alone. Local Git 2.53, Node 24.14, npm 11.9, Python 3.14, FFmpeg 9.1, Playwright 1.66.1. Graphify and ctx7 absent from PATH, unnecessary for these local modules. Reviewed private 1280×720 24 fps MP4 and V3–5 keys. Acer AG14-71M Ultra 5 125H, 16 GB class, Intel 32.0.101.8331. Chrome 159 D3D11 hardware, Balanced 1280×720 DPR 1, 2 s per segment 1/3/5/6/8/10/14/16, 59.9 median FPS, 16.7 ms median and 17–17.5 ms p95. Portrait emulation crashed on 16. Clamped quintic rounding at spline endpoints. Build, three motion tests and both live forward/reverse timing routes passed on retry. Baseline keys and logs under .cache/before. Next validate Blender exports in the production canyon and islands.
 
 ## Archived Windows handoff · development paused
