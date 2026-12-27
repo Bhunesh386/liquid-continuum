@@ -2,6 +2,8 @@
 
 ## V10.2L · Windows development
 
+- Shared the banking whorl and ridge depth between drops and glass. Added angular momentum by particle depth, tension along the unravelling fingerprint and a travelling fold across seven returning strands. Build and 32 Chrome frames checked at both sizes. Remaining issue at mid-fold is the tight turn of the trailing strand. Next check panel animation and pointer deformation with full browser validation.
+
 - Baked the Blender signal spine, pulled branches into a shared projected fracture, added lens distortion and grazing reflections, extended the island stream through the frame and linked spray to falling time. Canonicalized packed GLB attributes after Meshopt reorder. Builds and both layouts passed 32 transformation keys and 16 portal/falls retests. Island edges still look angular close up. Next verify the final whorl, strand release, capability changes, panel and pointer motion.
 
 - Blender animated chase cameras now drive two distance rails with independent focus, banking, terrain response and a later portrait release. New split crags, cedar instances, ruts and wake. Moved THAWLINE gradient off its copy to prevent decorative overflow adding travel. Verified 7 tracking/asset tests, production builds, 32 drive frames, 12 hold checks and 12 release retests. Clear profile at 70%, left-edge departure near 78% intentional. Next carry the fracture through the network, lens and falling water.

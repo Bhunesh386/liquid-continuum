@@ -48,7 +48,9 @@ export async function particles() {
         const delay = 0.16 * j + 0.038 * Math.sin(i)
         const collect = travel(p, 0.066 + delay, 0.51 + delay, 0.28)
         const turn = travel(p, 0.446 + 0.096 * j, 0.927)
-        const a = 15 * u + (landing ? turn : collect) * 5.1 + (i % 3) * 2.094 + time * 0.076
+        const arm = (i % 3) * 2.094
+        const spiral = 4 * collect * (1 - collect)
+        const a = 15 * u + (landing ? turn * 5.1 : collect * (3.7 + 2.2 * j)) + arm + time * 0.076
         const depth = 0.55 + 1.17 * j
         const radial = depth * (v + 0.13 * Math.sin(u * 11 + p * 4))
         if (landing) {
@@ -62,9 +64,11 @@ export async function particles() {
           const point = ridge(i % rows, u, w, m, ease(p, 0.36, 0.87))
           pos.setXYZ(
             i,
-            mix(w * radial * Math.cos(a), point.x, collect),
-            mix(radial * Math.sin(a), point.y, collect),
-            mix(j, point.z, collect),
+            mix(w * radial * Math.cos(a), point.x, collect) +
+              spiral * w * (0.38 * Math.cos(arm + p * 4) + 0.12 * Math.sin(u * 6.28)),
+            mix(radial * Math.sin(a), point.y, collect) +
+              spiral * (0.29 * Math.sin(arm + p * 4) - 0.14 * Math.cos(u * 6.28)),
+            mix(j, point.z, collect) + 0.31 * spiral * Math.cos(a),
           )
         }
       }

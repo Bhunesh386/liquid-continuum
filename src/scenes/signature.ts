@@ -87,11 +87,15 @@ export async function signature() {
         const unravel = travel(split, 0.06 + (1 - t) * 0.27 + lag, 0.474 + (1 - t) * 0.16 + lag)
         const xx = (t * (m ? 1.8 : 1.25) - 0.92) * w
         const yy = (i - 8) * 0.196 - 0.102
-        const wave = Math.sin(t * 8 + i * 0.35 - split * 7) * 0.186 * (1 - settled)
+        const tension = Math.sin(Math.PI * unravel)
+        const wave =
+          Math.sin(t * 8 + i * 0.35 - split * 7) * 0.186 * (1 - settled) +
+          tension * 0.046 * Math.sin(16 * t - 12 * split + i * 0.31)
         const end = centers[j]
-        const fold = !keep ? 0 : travel(twist, 0.025 * (i - 5), 0.91 + (i - 5) * 0.015, 0.12)
+        const foldDelay = (1 - t) * 0.17 + (i - 5) * 0.016
+        const fold = !keep ? 0 : travel(twist, foldDelay, 0.8 + foldDelay * 0.73, 0.12)
         const bow = 4 * fold * (1 - fold)
-        const wind = t * 6.283 + i * 0.28 - twist * 4
+        const wind = t * 8.8 + i * 0.51 - twist * 6.4
         pts.push(
           new T.Vector3(
             mix(mix(at.x, xx, unravel), end.x, fold) + bow * 0.143 * w * Math.cos(wind),
