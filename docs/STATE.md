@@ -1,4 +1,8 @@
-# Liquid Continuum continuation · 27 December 2026
+# Liquid Continuum continuation · 28 December 2026
+
+## V10.4 - Optical reconstruction
+
+- SB01 and shared glass. Recovered aebea94 and kept the original build under .cache/baseline104. Inspected V4 SB01/02/15, the V3 hero, private film, Blender and Chrome. Replaced the pinched loop and extra rings with paired periodic rails and an unfurl shape key. A welded shader grid reconstructs both walls, the name and scene refraction, studio probe and focused floor. Adjusted name widths and margins to clear the drops. Blender 5.3.1 regenerated six validated GLBs, the cage and 37 KB atlas. Typecheck and 5 studio tests passed. See .cache/base104 and .cache/awake104 for keys and live clips. Balanced Intel D3D11 1280x720 exploratory 4.8 s hero median 59.9 FPS and p95 17 ms. Portrait is Chrome emulation. Highlights remain more concentrated than V4. Next align the SB02 planet reveal with the opening at 12–45%, remove the small planet on white, and inspect both directions before SB03–15.
 
 ## V10.3 - Studio reconstruction
 

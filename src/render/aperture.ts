@@ -1,27 +1,21 @@
+import { key } from '../timeline'
 import { travel } from '../motion'
-// Projected rim shared by the transmitting mesh and the sky behind it.
+
+// Centre, thickness and tilt of the same projected opening in the glass and sky.
+// Radii are in viewport fractions, Y up. The lens closes around the horizon
+// in portrait, while on a wide screen the lower arc passes under the camera.
 export function aperture(o: number, m: boolean) {
-  const sweep = Math.sin(Math.PI * o) ** 2
-  const scale =
-    1 +
-    0.36 * travel(o, 0.03, 0.24) -
-    0.47 * travel(o, 0.24, 0.43) +
-    0.69 * travel(o, 0.43, 0.72) -
-    0.631 * travel(o, 0.69, 1)
-  const horizon = travel(o, 0.61, 1)
-  const height = m ? 1.45 : 2.03
+  const horizon = travel(o, 0.51, 0.94)
+  const width = m ? 1 + 0.27 * horizon : 1
   return {
-    scale,
-    span: 0.464 + (m ? 0.166 : 0) * horizon,
+    cx: key(o, 0.57, 0.505, 0.556, 0.503, m ? 0.51 : 0.61, m ? 0.48 : 0.72),
+    cy: key(o, 0.436, 0.394, 0.491, 0.51, m ? 0.422 : 0.033, m ? 0.384 : -0.19),
+    span: width * key(o, 0.44, 0.419, 0.519, 0.538, 0.73, m ? 0.64 : 0.884),
+    radius: key(o, 0.29, 0.299, 0.455, 0.32, m ? 0.221 : 0.662, m ? 0.199 : 0.777),
+    slope: key(o, 0.44, 0.665, 0.596, 0.56, 0.326, m ? 0.211 : 0.25) * (m ? 0.61 : 1),
+    breadth: key(o, 0.051, 0.082, 0.17, 0.036, 0.023, 0.019),
+    depth: key(o, 0.079, 0.121, 0.169, 0.046, 0.023, 0.024) * (m ? 0.7 : 1),
+    bank: key(o, 0, 0.088, 0.038, 0.008, 0, 0),
     horizon,
-    sweep,
-    x: 0.045 * sweep - 0.052 * travel(o, 0.27, 0.53) * (1 - travel(o, 0.54, 0.88)),
-    y: -travel(o, 0.52, 1) * (m ? 0.255 : 0.218),
-    radius: (m ? 0.152 : 0.149) + 0.048 * sweep + (m ? 0.049 : 0.052) * horizon,
-    slope:
-      (m ? 0.23 + 0.158 * horizon : 0.438) -
-      0.11 * sweep +
-      0.34 * sweep * Math.sin(6.283 * o + 0.48),
-    height,
   }
 }

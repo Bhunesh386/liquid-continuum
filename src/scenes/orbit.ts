@@ -176,7 +176,7 @@ export async function orbit(signal: AbortSignal) {
         w *
         (0.5 +
           0.058 * (1 - reveal) +
-          rim.x * (1 - horizon) +
+          (rim.cx - 0.5) * (1 - horizon) +
           0.33 * horizon +
           0.35 * dive -
           0.123 * bank)
@@ -198,14 +198,8 @@ export async function orbit(signal: AbortSignal) {
       disc.set(x, y, radius * travel(o, 0.11, 0.185))
       uniforms.transit.value = o
       uniforms.center.value.set(x, y)
-      uniforms.rim.value.set(
-        0.5 + rim.x,
-        0.5 + rim.y * 0.5,
-        rim.span * rim.scale,
-        rim.radius * rim.scale * rim.height * 0.5,
-      )
-      uniforms.bank.value = rim.slope * rim.height * 0.5
-
+      uniforms.rim.value.set(rim.cx, rim.cy, rim.span, rim.radius)
+      uniforms.bank.value = rim.slope
       uniforms.fade.value = travel(o, 0.11, 0.185)
     },
   }

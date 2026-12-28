@@ -142,6 +142,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.dont_write_bytecode = True
 from curves import studio
 studio(out)
+from light import bake
+bake(out)
 from curves import chase, network
 chase(out)
 network(out)

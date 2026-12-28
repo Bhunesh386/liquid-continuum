@@ -130,8 +130,8 @@ function measure() {
             ? 0.742
             : 0.816
           : el.textContent === 'BHUNESH'
-            ? 0.741
-            : 0.711)) /
+            ? 0.616
+            : 0.575)) /
         el.offsetWidth,
     )
     el.style.transform = 'scaleX(' + ratio + ')'
@@ -218,7 +218,8 @@ function fallback() {
 }
 async function enhance() {
   try {
-    const { stage } = await import('./render/stage')
+    const { stage, illuminate } = await import('./render/stage')
+    await illuminate()
     gpu ??= stage(canvas, fallback)
     failed = false
     retry.hidden = true
@@ -305,7 +306,7 @@ function frame(now: number) {
   }
   const intro = frozen ? stillIntro : playing ? elapsed / 2.2 : 1
   if (frozen || elapsed !== 3) {
-    root.style.setProperty('--spread', String(travel(intro, 0.015, 0.46)))
+    root.style.setProperty('--furniture', String(travel(intro, 0.769, 0.989)))
     root.style.setProperty('--seat', String(travel(intro, 0.42, 0.91)))
     root.style.setProperty('--first', String(ease(intro, 0.39, 0.65)))
     root.style.setProperty('--last', String(ease(intro, 0.58, 0.82)))

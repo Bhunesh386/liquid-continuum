@@ -1,5 +1,7 @@
 # Implementation choices
 
+- V10.4 uses V4 for moving silhouettes and V3 for settled identity. A Blender cage and matching shape key drive a welded GPU surface. The renderer evaluates both walls, samples the lettering and visible scene, and uses a baked light probe and projected ray density. Inspect forward and reverse browser motion alongside the original boards. Keep comparison media private.
+
 - V10.2L supersedes cloud development and Sculta-first authoring. Local Blender Python exports Y-up production meshes, Meshopt packs them and Three.js supplies animation and optics. Retain Sculta sources as optional historical inputs. Use the private 50-second film for motion and extend with V4. Measure hardware separately from software and phone emulation. Portfolio content and G5 remain deferred. Older entries below describe their own checkpoints.
 
 - V9.2 authorizes local engineering through G4 and pushes to feat/liquid-continuum. Keep the V3–V7 inputs under the existing nested liquid-continuum directory. No deployment or merge.

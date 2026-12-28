@@ -9,14 +9,21 @@ assert(['record', 'keys', 'timing'].includes(mode))
 assert(/^[a-z0-9_-]+$/i.test(label))
 const out = '.cache/' + label
 mkdirSync(out, { recursive: true })
-const server = await preview({ preview: { host: '127.0.0.1', port: 4176, strictPort: true } })
+// A frozen production build stays available for private before/after comparisons.
+const build = process.env.BASELINE ? { outDir: '.cache/baseline104' } : {}
+const port = process.env.BASELINE ? 4177 : 4176
+const cut = mode === 'record' && process.env.SEGMENTS
+const server = await preview({ build, preview: { host: '127.0.0.1', port, strictPort: true } })
 const b = await chromium.launch({ channel: process.env.CHANNEL || 'chrome' })
 try {
-  const selection =
-    mode === 'timing' && process.env.SEGMENTS
-      ? process.env.SEGMENTS.split(',').map(Number)
-      : [1, 3, 5, 6, 8, 10, 14, 16]
-  for (const mobile of process.env.DESKTOP_ONLY ? [false] : [false, true]) {
+  const selection = process.env.SEGMENTS
+    ? process.env.SEGMENTS.split(',').map(Number)
+    : [1, 3, 5, 6, 8, 10, 14, 16]
+  for (const mobile of process.env.DESKTOP_ONLY
+    ? [false]
+    : process.env.PORTRAIT_ONLY
+      ? [true]
+      : [false, true]) {
     const size = mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 }
     const file = out + '/' + (mobile ? 'portrait' : 'desktop')
     const p = await b.newPage({ viewport: size, isMobile: mobile, hasTouch: mobile })
@@ -90,7 +97,7 @@ try {
     }
     try {
       await p.goto(
-        (process.env.URL || 'http://127.0.0.1:4176') +
+        (process.env.URL || 'http://127.0.0.1:' + port) +
           '?diagnostic=' +
           (mode === 'keys' ? 'still' : 'trace'),
       )
@@ -153,7 +160,7 @@ try {
         }
       } else {
         await p.waitForTimeout(movie ? 850 : 2300)
-        if (movie && !mobile) {
+        if (movie && !mobile && !cut) {
           await p.mouse.move(320, 365)
           await p.mouse.move(686, 350, { steps: 27 })
           await p.mouse.click(686, 350)
@@ -161,16 +168,16 @@ try {
           await p.mouse.move(0, 0)
         }
         const samples = await p.evaluate(
-          async ({ movie, period, selection }) => {
+          async ({ movie, period, selection, cut }) => {
             const wait = (n) => new Promise((resolve) => setTimeout(resolve, n))
             const stops = window.continuum.stops,
               rows = []
-            const run = (s, ms, reverse) =>
+            const run = (s, ms, reverse, backwards = false) =>
               new Promise((resolve) => {
                 const start = performance.now()
                 function tick() {
                   const t = Math.min(1, (performance.now() - start) / ms)
-                  const f = reverse ? 0.5 - 0.5 * Math.cos(t * 2 * Math.PI) : t
+                  const f = backwards ? 1 - t : reverse ? 0.5 - 0.5 * Math.cos(t * 2 * Math.PI) : t
                   scrollTo(0, Math.round(stops[s] + (stops[s + 1] - stops[s]) * f))
                   if (t < 1) requestAnimationFrame(tick)
                   else resolve()
@@ -181,7 +188,19 @@ try {
             window.addEventListener('continuum', ({ detail: { stops, ...d } }) =>
               rows.push({ segment, ...d }),
             )
-            if (movie) {
+            if (cut) {
+              for (const s of selection) {
+                scrollTo(0, stops[s])
+                await wait(510)
+                segment = s
+                await run(s, period, false)
+                await wait(225)
+                if (s !== 17) {
+                  await run(s, period * 0.88, false, true)
+                  await wait(250)
+                }
+              }
+            } else if (movie) {
               for (const [s, ms] of [
                 1200, 5900, 1300, 3900, 1400, 5200, 3000, 1400, 3900, 1500, 3400, 5400, 2700, 1400,
                 2700, 2600, 3100, 1700,
@@ -252,7 +271,7 @@ try {
             }
             return rows.filter((r) => r.segment !== undefined)
           },
-          { movie, selection, period: Number(process.env.SAMPLE_MS || 2000) },
+          { movie, selection, cut, period: Number(process.env.SAMPLE_MS || 2000) },
         )
         const summary = [...new Set(samples.map((r) => r.segment))].map((segment) => {
           const a = samples.filter((r) => r.segment === segment),
@@ -281,7 +300,7 @@ try {
             samples,
           }),
         )
-        assert.equal(summary.length, movie ? 18 : selection.length)
+        assert.equal(summary.length, movie && !cut ? 18 : selection.length)
         for (const stat of summary) {
           assert(stat.n > 0 && stat.tiers === '1')
           const seen = samples.filter((x) => x.s === stat.segment && x.segment === stat.segment)

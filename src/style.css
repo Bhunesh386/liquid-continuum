@@ -1165,15 +1165,14 @@ html[data-scene]:not(.film) #about {
 
 /* Porcelain cyclorama and the broad contact penumbra beneath the suspended fold. */
 .film.loaded #hero {
-  background:
-    radial-gradient(
-      ellipse calc(5% + 26% * var(--spread, 1)) 1.9% at calc(50% - 17% * var(--seat, 1))
-        calc(74% + 19% * var(--seat, 1)),
-      #233c5612,
-      transparent
-    ),
-    radial-gradient(ellipse 42% 6% at 40% 94%, #7393a50d, transparent),
-    radial-gradient(ellipse at 46% 39%, #fff9, transparent 77%);
+  background: radial-gradient(ellipse at 46% 39%, #fff9, transparent 77%);
+}
+/* Leave the back lobe underneath the name and the small drop clear of the B. */
+@media (min-aspect-ratio: 19/20) and (min-width: 701px) {
+  .film #hero h1 {
+    margin: 0 5vw 7svh 6.8vw;
+    font-size: min(34vw, 37.2svh);
+  }
 }
 h1 {
   font-size: min(20.8vw, 33svh);
@@ -1358,16 +1357,6 @@ nav a:is(:hover, :focus-visible):after {
     font-size: min(24.8vw, 22svh);
     line-height: 0.9;
     margin-bottom: 28svh;
-  }
-  .film.loaded #hero {
-    background:
-      radial-gradient(
-        ellipse calc(6% + 28% * var(--spread, 1)) 1.4% at calc(50% - 15% * var(--seat, 1))
-          calc(62% + 3% * var(--seat, 1)),
-        #233c5612,
-        transparent
-      ),
-      radial-gradient(ellipse at 55% 35%, #fffa, transparent);
   }
   #hero footer {
     bottom: max(3svh, env(safe-area-inset-bottom));
@@ -1918,9 +1907,6 @@ dialog:not(.experiment) .controls button {
   #hero footer {
     bottom: 5svh;
   }
-  .film.loaded #hero {
-    background: radial-gradient(ellipse 35% 2% at 23% 66%, #1c426128, transparent);
-  }
   #about {
     padding-top: 52svh;
   }
@@ -1971,8 +1957,9 @@ dialog:not(.experiment) .controls button {
   translate: calc(12vw * var(--divide, 0)) calc(11vh * var(--divide, 0));
   clip-path: inset(calc(100% * (1 - var(--last, 1))) 0 0);
 }
-.film.loaded #hero footer {
-  opacity: var(--last, 1);
+.film[data-scene='hero'] header:not(:focus-within),
+.film.loaded #hero footer:not(:focus-within) {
+  opacity: var(--furniture, 0);
 }
 
 .film .exhibit img {

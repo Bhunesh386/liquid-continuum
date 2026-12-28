@@ -1,49 +1,71 @@
-// Two broad windows, a black flag and a low cobalt bounce in the studio.
-// Filter the angular edges in screen space to soften subpixel reflections.
+import { Texture, TextureLoader } from 'three'
+
+// One immutable probe for every glass surface in the WebGL renderer.
+// Its final third holds the two scales of the projected caustic.
+export const studioMap = { value: null as Texture | null }
+let pending: Promise<Texture> | undefined
+export async function illuminate() {
+  try {
+    pending ??= new TextureLoader().loadAsync('/assets/studio.webp')
+    studioMap.value = await pending
+  } catch (e) {
+    pending = undefined
+    throw e
+  }
+}
+
 export const crystal = `
-float card(float x,float w,float soft){
- float aa=soft+min(.09,.6*fwidth(x));
- return 1.-smoothstep(w-aa,w+aa,abs(x));
+uniform sampler2D studioMap;
+vec3 studioLight(vec3 d,vec3 p){
+ vec3 q=d+.108*p;
+ q/=max(.001,dot(abs(q),vec3(1.)));
+ vec2 uv=q.z<0.?(1.-abs(q.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),q.xy)):q.xy;
+ // Derive roughness from the continuous direction, before folding the
+ // octahedron. Hardware UV derivatives jump a full atlas at the seam.
+ float lod=clamp(log2(max(.001,length(fwidth(q))*189.)),.32,4.5);
+ vec3 l=textureLod(studioMap,uv*vec2(.497,.331)+vec2(.5,.333),lod).rgb;
+ return 4.*l*l;
 }
-vec3 room(vec3 d,vec3 p){
- float h=.88*d.y+.32*d.x-.26*d.z+.13*p.x;
- float v=.62*d.x+.76*d.z-.15*p.y;
- vec3 c=mix(vec3(.015,.082,.13),vec3(.69,.789,.84),smoothstep(-.53,.29,h));
- c=mix(c,vec3(.008,.02,.036),card(h-.17,.112,.044)*.98);
- c=mix(c,vec3(.001,.32,.75),card(h+.32,.145,.08));
- c+=vec3(.47,.93,1.12)*card(h+.39,.027,.018);
- c+=vec3(.98,1.12,1.22)*card(h+.05,.046,.021);
- c+=vec3(.61,.68,.77)*card(h-.42,.07,.06);
- c=mix(c,vec3(.01,.064,.102),card(v+.55,.117,.081)*.92);
- c+=vec3(.86)*card(v+.73,.019,.012);
- c=mix(c,vec3(.025,.096,.17),card(d.z-.38,.15,.12)*.82);
- c+=vec3(.015,.5,.94)*card(d.z-.19,.044,.032);
- return c;
+float fresnel(float cosine){
+ float g=1.-clamp(cosine,0.,1.);
+ return .037+.963*g*g*g*g*g;
 }
-vec3 crystal(vec3 n,vec3 incident,vec3 rearN,vec3 base,vec3 p,float night){
+vec3 crystal(vec3 n,vec3 inside,vec3 rearN,vec3 base,vec3 p,float night,float depth){
  float c=clamp(n.z,0.,1.);
- float back=clamp(dot(incident,rearN),0.,1.);
- float tir=1.-smoothstep(.68,.76,back);
+ float b=clamp(dot(inside,rearN),0.,1.);
  vec3 r=reflect(vec3(0.,0.,-1.),n);
- vec3 secondary=reflect(incident,rearN);
- vec3 window=room(r,p);
- vec3 bounce=room(secondary,p);
- float f=.045+.95*pow(1.-c,4.);
- float glancing=1.-smoothstep(.16,.93,c);
- vec3 through=base*mix(vec3(1.),vec3(.48,.87,.99),.27*glancing+.22*tir);
- float clear=smoothstep(.68,.985,c)*smoothstep(.68,.96,back);
- vec3 col=mix(through,bounce,.08+.15*glancing+.55*tir);
- col=mix(col,mix(vec3(.68,.84,.91),through,.68),.52*clear*(1.-night));
- col=mix(col,window,min(1.,f+.085+.45*glancing));
- // Light collected along the two transitions into internal reflection.
- col=mix(col,vec3(.005,.147,.302),card(back-.60,.06,.047)*.55);
- col+=vec3(.015,.51,.89)*card(back-.55,.021,.018);
- col+=max(window-.96,vec3(0.))*(.35+.2*glancing);
- col+=vec3(.01,.18,.32)*card(back-.71,.027,.023);
- col=mix(col,vec3(.02,.16,.28),card(c-.23,.062,.04)*.78);
- col+=vec3(.83,.94,1.)*card(c-.34,.026,.018);
- col=mix(col,vec3(.053,.27,.43),card(c-.51,.076,.064)*.50);
- col+=vec3(.36,.62,.74)*card(c-.62,.022,.021);
- col=mix(vec3(.08,.23,.33),col,smoothstep(.07,.24,c));
- return col*(1.-night*.13);
+ vec3 returnRay=reflect(inside,rearN);
+ vec3 lamp=studioLight(r,p);
+ vec3 bounce=studioLight(returnRay,p);
+ float critical=.727;
+ float penumbra=clamp(.72*fwidth(b),.02,.08);
+ float internal=1.-smoothstep(critical-penumbra,critical+penumbra,b);
+ vec3 absorption=exp(-min(1.25,depth/max(.27,b))*vec3(.55,.244,.117));
+ vec3 transmitted=1.456*(inside-b*rearN)+sqrt(max(.002,1.-2.12*(1.-b*b)))*rearN;
+ float deflect=1.-smoothstep(.56,1.,-transmitted.z);
+ vec3 wall=studioLight(transmitted,p)*.73;
+ vec3 through=mix(base,wall,(.29+.70*deflect)*(1.-.63*night))*absorption;
+ // An internally reflected ray meets the front wall a second time. Keep
+ // that image slightly softer, with a longer path through the medium.
+ vec3 second=studioLight(reflect(returnRay,n),p);
+ vec3 back=mix(bounce,second,.42)*absorption*absorption;
+ float band=1.-smoothstep(.026,.098+penumbra,abs(b-critical));
+ float f=fresnel(c);
+ vec3 col=mix(through,back*.84,internal*.95+(1.-internal)*fresnel(b));
+ col=mix(col,lamp,f+.23*(1.-f)*(1.-c));
+ float fill=smoothstep(.15,.99,c);
+ // Alternating flags and overhead silks on the inner wall, with attenuation
+ // from the longer path. Filter the angular extent at the pixel footprint.
+ vec3 folded=reflect(r,normalize(rearN+.17*vec3(sin(3.7*p.x-.5*p.z),cos(5.*p.y+.8*p.x),0.)));
+ vec3 silk=studioLight(folded,p);
+ col=mix(col,silk*absorption,(.385+.10*sin(4.2*p.x+p.y*4.1))*fill*(1.-.46*night));
+ col+=max(vec3(0.),lamp-1.)*(.184+.116*(1.-c));
+ col+=vec3(.025,.41,.67)*max(0.,silk.b-silk.r)*smoothstep(-.4,.71,r.x);
+ // Compress only the white shoulder. Keep the flag inside the upper
+ // fold visible even when the overhead and floor lights coincide.
+ vec3 high=max(vec3(0.),col-.79);
+ col=col-high+.26*(1.-exp(-high*3.85));
+ col=.98*col+.105*(col-.5);
+ col+=vec3(.018,.37,.59)*band*max(0.,r.x+.31*r.y);
+ return col;
 }`

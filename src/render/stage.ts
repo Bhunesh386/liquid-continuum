@@ -1,5 +1,6 @@
 import { crossing, crossings } from './crossing'
 import * as T from 'three'
+export { illuminate } from './crystal'
 import { sculpture } from './optics'
 import { ease, type Pose } from '../timeline'
 import type { Input } from './input'

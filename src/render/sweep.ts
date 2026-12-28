@@ -1,0 +1,205 @@
+import * as T from 'three'
+import { key, mix, type Pose } from '../timeline'
+import { travel } from '../motion'
+import studio from './studio.json'
+import { aperture } from './aperture'
+
+const tau = Math.PI * 2
+
+// A welded, periodic grid. Every longitude shares one section in a two-texel
+// float atlas. Shape changes update only the eight coefficients per row.
+export function shell(rows: number, sides: number) {
+  const g = new T.BufferGeometry()
+  const position = new T.BufferAttribute(new Float32Array(rows * sides * 3), 3)
+  const index = new Uint16Array(rows * sides * 6)
+  for (let i = 0; i < rows; i++)
+    for (let j = 0; j < sides; j++) {
+      const a = i * sides,
+        b = ((i + 1) % rows) * sides,
+        q = (j + 1) % sides
+      position.setXYZ(a + j, Math.cos((tau * j) / sides), Math.sin((tau * j) / sides), i)
+      index.set([a + j, a + q, b + j, b + j, a + q, b + q], 6 * (a + j))
+    }
+  g.setIndex(new T.BufferAttribute(index, 1))
+  g.setAttribute('position', position)
+  return g
+}
+
+// Evaluate the same periodic cubic basis as the Blender control cages.
+function sample(cage: number[][], rows: number) {
+  const out = new Float32Array(8 * rows)
+  for (let i = 0; i < rows; i++) {
+    const t = (i * cage.length) / rows,
+      k = Math.floor(t),
+      u = t - k
+    const basis = [
+      (1 - u) ** 3,
+      4 - 6 * u * u + 3 * u ** 3,
+      1 + 3 * u + 3 * u * u - 3 * u ** 3,
+      u ** 3,
+    ]
+    for (let j = 0; j < 4; j++)
+      for (let c = 0; c < 8; c++)
+        out[8 * i + c] += (basis[j] * cage[(k + j + cage.length - 1) % cage.length][c]) / 6
+  }
+  return out
+}
+
+// All seven loose filaments contract onto this same center line.
+export function closingCurve(w: number, m: boolean) {
+  return new T.CatmullRomCurve3(
+    studio.closure.map(
+      ([x, y, z]) =>
+        new T.Vector3(x * 2 * w, y * 2.03 * (m ? 0.307 : 0.72) + (m ? 0.006 : 0.132), z),
+    ),
+    true,
+  )
+}
+
+export function coefficients(rows: number) {
+  const { seated, awake, narrow } = studio
+  const wide = sample(seated, rows),
+    small = sample(narrow, rows),
+    unfurl = sample(awake, rows)
+  const data = new Float32Array(rows * 8)
+  const map = new T.DataTexture(data, 2, rows, T.RGBAFormat, T.FloatType)
+  let last = ''
+  function update(pose: Pose, w: number, m: boolean, intro: number) {
+    const contact = pose.s >= 16,
+      o = contact ? 0 : pose.orbit
+    const gather = pose.s === 16 ? travel(pose.p, 0.53, 0.753) : 1
+    const id = [w, m, intro, o, contact, gather].join()
+    if (last === id) return
+    last = id
+    if (contact) {
+      const path = closingCurve(w, m)
+      const p = new T.Vector3(),
+        v = new T.Vector3()
+      for (let i = 0; i < rows; i++) {
+        const t = i / rows
+        path.getPointAt(t, p)
+        path.getTangentAt(t, v)
+        const r =
+          Math.min(2.6, 1.7 * w) *
+          (0.038 + 0.012 * Math.cos(tau * 2 * t) + 0.006 * Math.sin(tau * 3 * t)) *
+          (0.37 + 0.71 * gather)
+        const k = 8 * i
+        data[k] = p.x
+        data[k + 1] = p.y
+        data[k + 2] = p.z
+        data[k + 3] = r
+        data[k + 4] = -v.y * r
+        data[k + 5] = v.x * r
+        data[k + 6] = Math.sin(t * tau * 3) * 0.44
+        data[k + 7] = 0.09
+      }
+      map.needsUpdate = true
+      return
+    }
+    const rim = aperture(o, m)
+    const expand = travel(intro, 0, 0.223, 0.25)
+    const opening = travel(intro, 0.187, 0.415, -0.07)
+    const advance = travel(intro, 0.392, 0.627, 0.21)
+    const recede = travel(intro, 0.556, 0.924, 0.22)
+    const rush = advance * (1 - recede)
+    const grip = m ? small : wide
+    const ring = travel(o, 0, 0.212, 0.18)
+    const hide = travel(o, 0, 0.141, 0.16) * (1 - travel(o, 0.133, 0.224))
+    const unwrap = 1 - travel(o, 0.178, 0.441)
+    for (let i = 0; i < rows; i++) {
+      const k = i * 8,
+        angle = (tau * i) / rows,
+        sin = Math.sin(angle),
+        cos = Math.cos(angle)
+      // Camera passes the nape of the raised right shoulder while the lower
+      // fold leads the move back to the text. There is no pause at the macro.
+      const settle = travel(intro, 0.432 - 0.041 * sin, 0.901 - 0.058 * sin)
+      const zoom = m ? 1 + 0.056 * rush : 1 + 0.167 * rush + 0.037 * (advance - recede)
+      const a = m ? grip[k] : mix(unfurl[k], grip[k], settle)
+      const b = m ? grip[k + 1] : mix(unfurl[k + 1], grip[k + 1], settle)
+      const c = m ? grip[k + 2] : mix(unfurl[k + 2], grip[k + 2], settle)
+      const d = m ? grip[k + 3] : mix(unfurl[k + 3], grip[k + 3], settle)
+      let x = (a + c - 1) * w * zoom - 0.028 * w * rush
+      let y = (1 - b - d) * zoom - (m ? 0.087 : 0.318 + 0.196 * (a + c - 1)) * rush
+      let z = m ? grip[k + 4] : mix(unfurl[k + 4], grip[k + 4], settle)
+      let h = (m ? grip[k + 5] : mix(unfurl[k + 5], grip[k + 5], settle)) * zoom
+      let u = (a - c) * w * zoom
+      let v = (d - b) * zoom
+      let shear = m ? grip[k + 6] : mix(unfurl[k + 6], grip[k + 6], settle)
+      let flute = (m ? grip[k + 7] : mix(unfurl[k + 7], grip[k + 7], settle)) * 1.46
+      if (opening < 1) {
+        // The return half is inside the leading wall while the two poles
+        // draw apart. Move them apart in depth before opening either eye.
+        const s = sin
+        const r = m ? 0.04 : 0.085
+        const thick = mix(
+          r,
+          (0.047 + 0.069 * s * s + 0.424 * s ** 8 + 0.011 * Math.sin(3 * s + intro * 14)) *
+            (m ? 0.41 : 1),
+          expand,
+        )
+        const width = mix(r, 0.915 * w, expand)
+        const arch =
+          key(
+            0.5 + 0.5 * s,
+            -0.29,
+            -0.155,
+            -0.08,
+            -0.103,
+            -0.158,
+            -0.175,
+            -0.106,
+            0.063,
+            0.244,
+            0.302,
+            0.158,
+          ) +
+          (0.206 - intro) * 0.29 * Math.cos(s * 4.3)
+        const lift = expand * arch * (m ? 0.61 : 1)
+        const belly = Math.abs(cos) * thick * (cos > 0 ? 1 : 0.93)
+        const twist = expand * 0.59 * Math.sin(5 * s + intro * 8)
+        x = mix(width * s + 0.093 * w * Math.sin(expand * Math.PI), x, opening)
+        y = mix(lift - 0.016, y, opening)
+        z = mix(0.04 * expand * s, z, travel(intro, 0.18, 0.36))
+        h = mix(belly, h, opening)
+        u = mix(0, u, opening)
+        v = mix(cos * thick * (cos > 0 ? 1 : 0.93), v, opening)
+        shear = mix(twist * Math.sign(cos), shear, opening)
+        flute = mix(expand * 0.21, flute, opening)
+      }
+      if (o > 0) {
+        // Widen the right eye. The old left heel clears the gate before
+        // the reverse side unrolls into the lower wall of the aperture.
+        const theta = angle - 0.944 * unwrap * cos
+        const sx = Math.sin(theta),
+          sy = Math.cos(theta)
+        const band = 1 + 0.187 * Math.sin(theta * 2 - 4.5 * o) + 0.124 * Math.sin(3 * theta + 3 * o)
+        const ax = rim.span * sx,
+          half = rim.breadth * sx * band
+        const heel = hide * travel(-sin, -0.07, 0.92)
+        x = mix(x, w * 2 * (rim.cx + ax - 0.5), ring) - w * 1.32 * heel
+        y = mix(y, 2 * (rim.cy + ax * rim.slope + rim.radius * sy - 0.5), ring) - 0.42 * heel
+        z = mix(z, -0.52 * sy + 0.57 * rim.horizon + 0.21 * sx, ring)
+        u = mix(u, 2 * w * half, ring)
+        v = mix(v, 2 * (half * rim.slope + band * (sy * rim.depth + rim.bank * ax)), ring)
+        h = mix(h, 2 * rim.depth * band * (m ? 0.77 : 1), ring)
+        shear = mix(
+          shear,
+          0.6 * Math.sin(2 * theta + 5 * o) + 0.27 * Math.cos(3 * theta - 7 * o),
+          ring,
+        )
+        flute = mix(flute, 0.143 * Math.cos(4 * theta - 3 * o), ring)
+      }
+      data[k] = x
+      data[k + 1] = y
+      data[k + 2] = z
+      data[k + 3] = h
+      data[k + 4] = u
+      data[k + 5] = v
+      data[k + 6] = shear
+      data[k + 7] = flute
+    }
+    map.needsUpdate = true
+  }
+  return { map, update }
+}

@@ -12,9 +12,13 @@ out = Path.cwd() / '.cache' / 'blender'
 out.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 studio(out)
+from light import bake
+bake(out)
 scene = bpy.context.scene
 for obj in scene.objects:
     obj.hide_render = obj.name != 'Porcelain'
+    if obj.name == 'Porcelain':
+        obj.data.shape_keys.key_blocks[1].value = 0.
 bpy.ops.object.camera_add(location=(0, -7, 0), rotation=(pi/2, 0, 0))
 scene.camera = bpy.context.object
 scene.camera.data.type = 'ORTHO'
