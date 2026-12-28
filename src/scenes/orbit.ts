@@ -5,11 +5,21 @@ import { relief } from '../render/relief'
 import * as T from 'three'
 import { type Pose } from '../timeline'
 export async function orbit(signal: AbortSignal) {
-  const [res, field] = await Promise.all([fetch('/assets/earth.jpg', { signal }), relief(signal)])
-  if (!res.ok) throw Error('Earth map')
+  const [res, field, weather] = await Promise.all([
+    fetch('/assets/earth.jpg', { signal }),
+    relief(signal),
+    relief(signal, 'atmosphere'),
+  ])
+  if (!res.ok) {
+    field.dispose()
+    weather.dispose()
+    throw Error('Earth map')
+  }
   const bitmap = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY' })
   if (signal.aborted) {
     bitmap.close()
+    field.dispose()
+    weather.dispose()
     throw signal.reason
   }
   const map = new T.Texture(bitmap)
@@ -31,6 +41,7 @@ export async function orbit(signal: AbortSignal) {
     bank: { value: 0 },
     earth: { value: map },
     relief: { value: field },
+    atmosphere: { value: weather },
     approach: { value: 0 },
     params: { value: new T.Vector4() },
     center: { value: new T.Vector2() },
@@ -43,7 +54,7 @@ export async function orbit(signal: AbortSignal) {
     uniforms,
     vertexShader: `varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
- varying vec2 v;uniform float transit;uniform vec4 tilt,rim;uniform float bank;uniform sampler2D earth,relief;uniform float approach;uniform vec4 params;uniform vec2 center;uniform float fade;
+ varying vec2 v;uniform float transit;uniform vec4 tilt,rim;uniform float bank;uniform sampler2D earth,relief,atmosphere;uniform float approach;uniform vec4 params;uniform vec2 center;uniform float fade;
  float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float terrain(vec2 p){return texture2D(relief,p).r;}
  float clouds(vec2 p){
@@ -67,9 +78,9 @@ export async function orbit(signal: AbortSignal) {
   float edge=n.z;
   // A grazing source drops below the limb as the camera banks toward the
   // storm. Keep the terminator in camera space as longitudes rotate past.
-  vec3 sunDir=normalize(vec3((params.w-center.x)/params.y,.61,-.72-approach*.67));
+  vec3 sunDir=normalize(vec3((params.w-center.x)/params.y,.70,-.25-.48*transit-.84*approach));
   float cosine=dot(n,sunDir);
-  float day=smoothstep(-.19,.33,cosine+tilt.w*1.33);
+  float day=smoothstep(-.37,.49,cosine+tilt.w*1.33);
   float twilight=smoothstep(-.48,.18,cosine);
   float forward=exp(-length(sun)*8.);
 
@@ -81,45 +92,51 @@ export async function orbit(signal: AbortSignal) {
   vec3 a=texture2D(earth,uv).rgb;
   float land=smoothstep(-.075,.026,a.g-a.b);
   vec2 p=uv*vec2(12.,6.)+vec2(tilt.z*.0016,0.);
-  vec2 eye=mix(vec2(-.388,.868),(.5*vec2(params.x,1.)-center)/params.y,smoothstep(.0,.79,tilt.w));
-  vec2 cyclone=(q-eye)*vec2(1.,mix(2.4,1.04,tilt.w))/(1.+tilt.w*1.7);
+  vec2 eye=mix(vec2(.196,.492),vec2(-.046,.858),approach);
+  if(params.x<.95)eye=mix(eye,vec2(-.071,.881),approach);
+  eye=mix(eye,(.5*vec2(params.x,1.)-center)/params.y,smoothstep(.0,.81,tilt.w));
+  vec2 cyclone=(q-eye)*vec2(1.,mix(1.46+approach*.21,1.04,tilt.w))/(1.+tilt.w*.89);
   float dist=length(cyclone);
-  float angle=(4.6+tilt.w*2.9+.1*sin(tilt.z*.28))*exp(-dist*7.4);
-  p+=.7*(mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*cyclone-cyclone);
-  float arms=cos(atan(cyclone.y,cyclone.x)*4.+angle*2.1);
-  float field=clouds(p)+(.238+.077*arms)*exp(-dist*7.8)-.52*exp(-dist*106.);
-  // Tangential shadow displacement is strongest near the terminator.
-  float occluder=terrain(p+vec2(-.004,.012)*(1.35-.78*day));
-  float ridge=clamp(3.4*(field-occluder),-.48,.46);
-  float wisps=smoothstep(.521,.79,field);
+  float angle=.31*approach+2.4*tilt.w+.008*tilt.z;
+  vec2 flow=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*cyclone;
+  vec2 stormUV=clamp(flow*vec2(.5,1.)/(.689-.199*approach)+vec2(.25,.5),vec2(.003),vec2(.497,.997));
+  float vort=texture2D(atmosphere,stormUV).r;
+  float field=clouds(p+flow*.12);
+  float width=.336-.085*approach;
+  float envelope=1.-smoothstep(width*.26,width,dist);
+  float layer=mix(field,.4+vort*.358+.155*(field-.5),envelope);
+  vec2 pen=vec2(-.004,.012)*(1.42-.77*day);
+  float occluder=mix(terrain(p+flow*.12+pen),.4+.358*texture2D(atmosphere,stormUV+pen*.36).r,envelope);
+  float ridge=clamp(4.3*(layer-occluder),-.53,.47);
+  float wisps=smoothstep(.475,.754,layer);
   float shadow=smoothstep(.51,.72,occluder);
-  vec3 ocean=vec3(.009,.081,.128)+a.b*vec3(.01,.061,.115);
-  vec3 ground=mix(ocean,a*vec3(.79,.87,.83),land);
-  vec3 nocturne=vec3(.003,.037,.063)+vec3(.03,.10,.14)*a.b;
+  vec3 ocean=vec3(.008,.099,.179)+a.b*vec3(.017,.128,.236);
+  vec3 ground=mix(ocean,vec3(.022,.102,.153)+a*vec3(.57,.64,.63),land);
+  vec3 nocturne=vec3(.005,.045,.078)+vec3(.03,.13,.166)*a.b;
   col=mix(nocturne,ground,day)*(1.-.59*shadow);
   // Use continuous UV noise at distance. Resolve individual lights only
   // when the projected district covers several screen pixels.
   vec2 city=uv*vec2(11200.,5600.);
   float metro=terrain(uv*24.)*.68+.32*terrain(uv*96.);
   float roads=1.-smoothstep(.01,.065,abs(terrain(uv*62.)-.51));
-  float district=smoothstep(.52,.74,metro);
+  float district=smoothstep(.458,.685,metro);
   float resolved=1.-smoothstep(.92,3.6,length(fwidth(city)));
   float lights=mix(.085*terrain(uv*362.),smoothstep(.74,.988,hash(floor(city))),.32+.68*resolved);
   float lanes=roads*district*terrain(uv*612.);
-  float population=(.086*district+.82*lanes+lights*district*4.2);
-  col+=vec3(1.,.765,.48)*land*(1.-day)*population*(1.-.64*shadow);
+  float population=(.066*district+1.2*lanes+lights*district*4.85);
+  col+=vec3(1.,.729,.39)*land*(1.-.82*day)*population*(1.-.59*shadow)*1.52;
   vec3 vapor=mix(vec3(.056,.126,.184),vec3(.91,.969,1.),clamp(
-     (.57+.27*day+.78*ridge)*(.36+.44*twilight+.21*day+tilt.w*.5),0.,1.));
+     (.66+.17*day+.54*ridge+vort*.189)*(.522+.33*twilight+.18*day+tilt.w*.5),0.,1.));
   col=mix(col,vapor,wisps);
-  col+=vec3(.16,.31,.48)*pow(1.-edge,3.)*facing;
-  col+=vec3(.014,.146,.31)*exp(-h*14.)*facing;
+  col+=vec3(.101,.285,.48)*pow(1.-edge,2.61)*facing;
+  col+=vec3(.016,.171,.353)*exp(-h*9.)*facing;
   col+=vec3(1.,.89,.7)*forward*(1.-land)*(.23+terrain(uv*100.));
  }
  float glow=.06+.94*facing;
  col+=glow*(vec3(.008,.23,.56)*exp(-abs(h)*67.)+vec3(.52,.88,1.)*exp(-abs(h)*280.));
  float glare=length(sun);
  float rays=pow(abs(cos(6.*atan(sun.y,sun.x)+.15)),25.);
- col+=vec3(1.,.82,.58)*(.006/(glare+.003)+.85*exp(-glare*36.)+
+ col+=vec3(1.,.82,.58)*(.0048/(glare+.003)+.79*exp(-glare*38.)+
    .27*rays*exp(-glare*19.)+.33*exp(-abs(sun.y)*480.-abs(sun.x)*14.));
  for(int i=0;i<2;i++){
   vec2 path=q+vec2(.013,float(i)*.036);
@@ -141,13 +158,19 @@ export async function orbit(signal: AbortSignal) {
     col=mix(col,vapor,smoothstep(.57-.27*t,.82-.29*t,density)*smoothstep(.05+.16*layer,.87,t));
    }
   }
- vec2 lens=v-rim.xy;lens.y-=lens.x*bank;lens/=rim.zw;
- float limb=1.-smoothstep(.996,1.005,d);
- float spill=exp(-max(0.,d-1.)*2.7);
- float breadth=length(lens)*.19;
- float shadow=spill*(1.-smoothstep(.28,.43,transit));
- float mask=max(limb,.49*shadow);
- mask=mix(mask,1.,smoothstep(.155,.305,transit-breadth*.19));
+ // The leading edge of the world moves down the inside of the eye.
+ // Keep the outside of the sculpture in the original studio until the
+ // camera crosses its wall. The wide band hides the last of the seam.
+ vec2 lens=v-rim.xy;
+ lens.y-=lens.x*bank;
+ lens/=rim.zw;
+ float radius=length(lens);
+ float exposure=v.x+.36*(v.y-.42)+transit*3.72;
+ float iris=smoothstep(1.061,1.286,exposure);
+ float footprint=1.-smoothstep(.87,1.035,radius);
+ float pass=smoothstep(.441,.481,transit);
+ float clear=1.-smoothstep(.97+pass*3.56,1.05+pass*3.56,radius);
+ float mask=mix(footprint,clear,smoothstep(.29,.395,transit))*iris;
  gl_FragColor=vec4(col,mask*fade);
  }`,
   })
@@ -160,47 +183,60 @@ export async function orbit(signal: AbortSignal) {
       bitmap.close()
       map.dispose()
       field.dispose()
+      weather.dispose()
       material.dispose()
       mesh.geometry.dispose()
     },
     apply({ orbit: o, descent: d }: Pose, w: number, m: boolean, time: number) {
-      const arc = flyby(travel(o, 0.16, 0.999, -0.31)),
-        dive = travel(d, 0, 0.69, -0.1)
-      const horizon = travel(o, 0.52, 1, 0.13),
-        reveal = travel(o, 0.077, 0.304)
-      const radius =
-        Math.exp(arc.z) * (m ? 0.91 : 2.06) * (0.39 + 0.61 * reveal) + dive * (m ? 2.8 : 5.7)
+      const arc = flyby(travel(o, 0.12, 1, -0.13))
+      const dive = travel(d, 0, 0.69, -0.1)
       const rim = aperture(o, m)
+      const retreat = travel(o, 0.156, 0.411, 0.09)
+      const approach = travel(o, 0.397, 0.769, 0.23)
+      const settle = travel(o, 0.624, 1, 0.21)
       const bank = Math.sin(Math.PI * dive)
+      // At first only a grazing slice of the limb is in the eye of the
+      // glass. The pullback reveals the whole globe. Once the camera has
+      // crossed the near wall, steer by the tangent point on the horizon.
+      const distant = m ? 0.129 : 0.244
+      const radius =
+        distant +
+        (m ? 0.326 : 0.708) * (1 - retreat) +
+        (m ? 0.396 : 0.867) * approach +
+        (m ? 0.385 : 0.954) * settle +
+        dive * (m ? 2.8 : 5.7)
       const x =
         w *
-        (0.5 +
-          0.058 * (1 - reveal) +
-          (rim.cx - 0.5) * (1 - horizon) +
-          0.33 * horizon +
+        (0.555 +
+          (m ? 0.213 : 0.341) * (1 - retreat) +
+          0.166 * approach +
+          (m ? 0.06 : 0.173) * settle +
           0.35 * dive -
           0.123 * bank)
-      const y =
-        0.5 +
-        -0.031 * (1 - reveal) +
-        horizon * (m ? 0.06 : 0.096) -
-        radius * horizon +
-        dive * 0.74 +
-        bank * 0.18
-      uniforms.approach.value = travel(o, 0.46, 0.97) * (1 - travel(d, 0.05, 0.43))
-      uniforms.tilt.value.set(0.348 + arc.x - 0.59 * dive, arc.y + 0.306 * dive, time, dive)
+      const top =
+        0.554 +
+        (distant - 0.055) * retreat +
+        (m ? 0.12 : 0.09) * approach -
+        (m ? 0.163 : 0.154) * settle
+      const y = top - radius + 0.74 * dive + bank * 0.18
+      const sun =
+        x +
+        Math.min(w * (m ? 0.11 : 0.145), radius * 0.74) * (0.91 - 1.45 * settle) -
+        0.45 * w * dive
+      uniforms.approach.value = travel(o, 0.512, 0.974) * (1 - travel(d, 0.05, 0.43))
+      uniforms.tilt.value.set(0.316 + arc.x - 0.59 * dive, arc.y + 0.306 * dive, time, dive)
       uniforms.params.value.set(
         w,
         radius,
-        0.639 - arc.x / 6.283 + 0.043 * dive + time * 0.00163,
-        x + Math.min(w * 0.076, radius * 0.66) * (1 - 2 * travel(o, 0.42, 0.97)) - 0.45 * w * dive,
+        0.782 - arc.x / 6.283 + 0.043 * dive + time * 0.00163,
+        sun,
       )
-      disc.set(x, y, radius * travel(o, 0.11, 0.185))
+      disc.set(x, y, radius * travel(o, 0.45, 0.568))
       uniforms.transit.value = o
       uniforms.center.value.set(x, y)
       uniforms.rim.value.set(rim.cx, rim.cy, rim.span, rim.radius)
       uniforms.bank.value = rim.slope
-      uniforms.fade.value = travel(o, 0.11, 0.185)
+      uniforms.fade.value = travel(o, 0.101, 0.183)
     },
   }
 }

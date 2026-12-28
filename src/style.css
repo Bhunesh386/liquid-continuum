@@ -1950,16 +1950,26 @@ dialog:not(.experiment) .controls button {
 }
 
 .film.loaded #hero h1 span:first-child {
-  translate: calc(-9vw * var(--divide, 0)) calc(-12vh * var(--divide, 0));
+  translate: calc(-28vw * var(--divide, 0)) calc(-7.4vh * var(--divide, 0));
+  transform-origin: left center;
   clip-path: inset(0 0 calc(100% * (1 - var(--first, 1))) 0);
 }
 .film.loaded #hero h1 span + span {
-  translate: calc(12vw * var(--divide, 0)) calc(11vh * var(--divide, 0));
+  translate: calc(-38.5vw * var(--divide, 0)) calc(11vh * var(--divide, 0));
   clip-path: inset(calc(100% * (1 - var(--last, 1))) 0 0);
 }
-.film[data-scene='hero'] header:not(:focus-within),
-.film.loaded #hero footer:not(:focus-within) {
-  opacity: var(--furniture, 0);
+.film header:not(:focus-within) {
+  opacity: var(--voyage, 1);
+}
+.film[data-immersed] header:not(:focus-within) {
+  pointer-events: none;
+}
+.film.loaded #hero h1 {
+  transform: skewX(calc(-8deg * var(--divide, 0))) rotate(calc(-2.5deg * var(--divide, 0)));
+  transform-origin: 50% 50%;
+}
+.film[data-scene='hero'] header:not(:focus-within) {
+  opacity: calc(var(--furniture, 0) * var(--voyage, 1));
 }
 
 .film .exhibit img {
@@ -1990,4 +2000,14 @@ dialog:not(.experiment) .controls button {
   .film[data-scene='lab'] header {
     background: linear-gradient(#080a0cc7, transparent);
   }
+}
+
+.film.loaded #hero footer:not(:focus-within) {
+  opacity: calc(var(--furniture, 0) * (1 - var(--lift, 0)));
+}
+.film #earth :is(.label, .explore, .copy > p:last-of-type) {
+  opacity: var(--arrival, 1);
+}
+.film #earth .explore:focus-visible {
+  opacity: 1;
 }

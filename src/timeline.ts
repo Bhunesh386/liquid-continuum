@@ -73,11 +73,13 @@ export function pose({ s, p }: Position) {
   const opacity =
     id >= 0
       ? 1
-      : s === 5
-        ? 1 - ease(p, 0, 0.19)
-        : s === 6
-          ? ease(p, 0.75, 1)
-          : 1 - ease(p, 0, 0.27) + ease(p, 0.74, 1)
+      : s === 1
+        ? 1 - ease(p, 0.186, 0.32) + ease(p, 0.684, 0.866)
+        : s === 5
+          ? 1 - ease(p, 0, 0.19)
+          : s === 6
+            ? ease(p, 0.75, 1)
+            : 1 - ease(p, 0, 0.27) + ease(p, 0.74, 1)
   return {
     s,
     p,

@@ -174,16 +174,21 @@ function paint(y = presentation.reset(scrollY)) {
     })
     root.dataset.scene = names[page]
   }
-  root.classList.toggle(
-    'dark',
-    (state.s === 1 && state.orbit > 0.31) || [1, 3, 5, 8].includes(page),
-  )
+  root.classList.toggle('dark', state.s === 1 ? state.orbit > 0.46 : [1, 3, 5, 8].includes(page))
   if (!direct()) {
     const el = sections[page],
       travel = extra[page] || 0
-    if (page === 0) el.style.setProperty('--divide', String(ease(state.orbit, 0, 0.31)))
+    const voyage =
+      state.s === 1 ? 1 - ease(state.orbit, 0.049, 0.174) + ease(state.orbit, 0.729, 0.892) : 1
+    root.style.setProperty('--voyage', String(voyage))
+    root.toggleAttribute('data-immersed', voyage < 0.1)
+    if (page === 0) {
+      el.style.setProperty('--divide', String(ease(state.orbit, 0, 0.31)))
+      el.style.setProperty('--lift', String(ease(state.orbit, 0.0, 0.189)))
+    }
+    if (page === 1) el.style.setProperty('--arrival', String(ease(state.orbit, 0.855, 0.985)))
     el.style.opacity = String(opacity)
-    el.inert = opacity < 0.65
+    el.inert = opacity < 0.65 || (state.s === 1 && page === 1 && state.p < 0.955)
     const progress = pos.s === stable[page] ? pos.p : pos.s > stable[page] ? 1 : 0
     if (page === 5)
       exhibits.forEach((card, i) => {

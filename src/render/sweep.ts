@@ -103,9 +103,11 @@ export function coefficients(rows: number) {
     const recede = travel(intro, 0.556, 0.924, 0.22)
     const rush = advance * (1 - recede)
     const grip = m ? small : wide
-    const ring = travel(o, 0, 0.212, 0.18)
-    const hide = travel(o, 0, 0.141, 0.16) * (1 - travel(o, 0.133, 0.224))
+    const ring = travel(o, 0, 0.181, 0.12)
+    const hide = travel(o, 0, 0.112, 0.16) * (1 - travel(o, 0.102, 0.192))
     const unwrap = 1 - travel(o, 0.178, 0.441)
+    const passage = travel(o, 0.36, 0.46) * (1 - travel(o, 0.46, 0.583))
+    const bank = (m ? 0.33 : 1) * travel(o, 0.459, 0.605) * (1 - travel(o, 0.62, 0.811))
     for (let i = 0; i < rows; i++) {
       const k = i * 8,
         angle = (tau * i) / rows,
@@ -170,19 +172,36 @@ export function coefficients(rows: number) {
       if (o > 0) {
         // Widen the right eye. The old left heel clears the gate before
         // the reverse side unrolls into the lower wall of the aperture.
-        const theta = angle - 0.944 * unwrap * cos
+        const theta = angle - 0.56 * unwrap * cos
         const sx = Math.sin(theta),
           sy = Math.cos(theta)
-        const band = 1 + 0.187 * Math.sin(theta * 2 - 4.5 * o) + 0.124 * Math.sin(3 * theta + 3 * o)
+        const band =
+          1 +
+          0.47 * bank * travel(-sx - sy, -0.25, 1.4) +
+          0.106 * Math.sin(theta * 2 - 4.5 * o) +
+          0.09 * Math.sin(3 * theta + 3 * o)
         const ax = rim.span * sx,
           half = rim.breadth * sx * band
         const heel = hide * travel(-sin, -0.07, 0.92)
         x = mix(x, w * 2 * (rim.cx + ax - 0.5), ring) - w * 1.32 * heel
         y = mix(y, 2 * (rim.cy + ax * rim.slope + rim.radius * sy - 0.5), ring) - 0.42 * heel
-        z = mix(z, -0.52 * sy + 0.57 * rim.horizon + 0.21 * sx, ring)
+        // Push the close return past the bottom edge before the far side
+        // slips behind the globe. The crossover never travels across land.
+        const near = bank * travel(-sy, -0.17, 0.69)
+        y -= near * 1.15 * travel(sx, -0.667, 0.45)
+        x += w * bank * travel(sx, 0.041, 0.98) * 0.56
+        z = mix(z, -0.56 * sy + 0.94 * rim.horizon + (0.095 - 0.256 * bank) * sx, ring)
         u = mix(u, 2 * w * half, ring)
         v = mix(v, 2 * (half * rim.slope + band * (sy * rim.depth + rim.bank * ax)), ring)
-        h = mix(h, 2 * rim.depth * band * (m ? 0.77 : 1), ring)
+        // The near wall overtakes the camera. Extend only its outer
+        // contour so the clear eye stays locked to the projected sky.
+        const dx = passage * rim.span * sx * 0.89 * w
+        const dy = passage * (rim.radius * sy + rim.slope * ax) * 0.89
+        x += dx
+        u += dx
+        y += dy
+        v += dy
+        h = mix(h, 2 * rim.depth * band * (m ? 0.77 : 1), ring) + 0.23 * passage
         shear = mix(
           shear,
           0.6 * Math.sin(2 * theta + 5 * o) + 0.27 * Math.cos(3 * theta - 7 * o),

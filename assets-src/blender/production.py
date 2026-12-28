@@ -144,6 +144,8 @@ from curves import studio
 studio(out)
 from light import bake
 bake(out)
+from atmosphere import bake as weather
+weather(out)
 from curves import chase, network
 chase(out)
 network(out)

@@ -19,6 +19,10 @@ function nameMap() {
     canvas.height = innerHeight
     texture.needsUpdate = true
     if (document.documentElement.dataset.art || !document.fonts.check('100px Anton')) return
+    // Measure the resting title even if the viewport changes during yaw.
+    const title = document.querySelector('h1')!
+    const previous = title.style.transform
+    title.style.transform = 'none'
     document.querySelectorAll('h1 span').forEach((el, i) => {
       const box = el.getBoundingClientRect(),
         css = getComputedStyle(el)
@@ -42,6 +46,7 @@ function nameMap() {
       ctx.fillText(text, 0, 0)
       ctx.restore()
     })
+    title.style.transform = previous
     texture.needsUpdate = true
   }
   return { texture, sync, bounds }
@@ -85,7 +90,7 @@ export function sculpture() {
  float imprint(vec2 p){
    bool upper=p.y>bounds.z+.11*reveal.z;
    vec2 row=upper?bounds.xy:bounds.zw;
-   p-=reveal.z*(upper?vec2(-.09,.12):vec2(.12,-.11));
+   p-=reveal.z*(upper?vec2(-.28,.074):vec2(-.385,-.11));
    float y=(row.x-p.y)/max(.001,row.y);
    float depth=upper?y:1.-y;
    float amount=upper?reveal.x:reveal.y;
@@ -113,7 +118,7 @@ export function sculpture() {
  float front=0.;
  if(letters>0.){
    vec3 face=vec3(imprint(sampleAt-.005*bend),imprint(sampleAt),imprint(sampleAt+.005*bend));
-   front=imprint(uv)*letters*smoothstep(-.025,.04,-world.z+.54*thickness);
+   front=imprint(uv)*letters*(1.-smoothstep(.036,.47,reveal.z))*smoothstep(-.025,.04,-world.z+.54*thickness);
    base=mix(base,vec3(.014,.028,.045),face*letters*.88*smoothstep(-.04,.19,world.z));
  }
  vec3 col=crystal(n,inner,exitN,base,world,night,chord);
@@ -160,9 +165,9 @@ export function sculpture() {
     u.wave.value = input.age
     u.stretch.value = input.speed
     u.clock.value = time
-    u.night.value = contact ? 1 : ease(open, 0.39, 0.61)
+    u.night.value = contact ? 1 : ease(open, 0.396, 0.559)
     u.reveal.value.set(ease(intro, 0.39, 0.65), ease(intro, 0.58, 0.82), ease(open, 0, 0.31))
-    u.letters.value = contact ? 0 : 1 - ease(open, 0, 0.27)
+    u.letters.value = contact ? 0 : 1 - ease(open, 0.111, 0.271)
     u.alpha.value = contact ? (s === 16 ? travel(p, 0.541, 0.748) : 1) : 1 - ease(d, 0.13, 0.46)
     body.position.y = contact ? 0 : -travel(d, 0, 0.58) * 1.25
     const id = String(m) + level
@@ -178,23 +183,44 @@ export function sculpture() {
     }
     field.update(pose, w, m, intro)
     floor.apply(intro, contact ? 1 : open, m, time)
-    const positions = m
-      ? [
-          [0.929, 0.141, 0.015],
-          [0.835, 0.191, 0.016],
-          [0.086, 0.415, 0.012],
-          [0.82, 0.536, 0.019],
-        ]
-      : [
-          [0.055, 0.468, 0.021],
-          [0.762, 0.139, 0.021],
-        ]
+    const orbitDrops = !contact && o > 0.705 && d < 0.36
+    const positions = orbitDrops
+      ? m
+        ? [
+            [0.904, 0.327, 0.01],
+            [0.075, 0.475, 0.008],
+          ]
+        : [
+            [0.082, 0.655, 0.022],
+            [0.72, 0.298, 0.007],
+          ]
+      : m
+        ? [
+            [0.929, 0.141, 0.015],
+            [0.835, 0.191, 0.016],
+            [0.086, 0.415, 0.012],
+            [0.82, 0.536, 0.019],
+          ]
+        : [
+            [0.055, 0.468, 0.021],
+            [0.762, 0.139, 0.021],
+          ]
     drops.forEach((obj, i) => {
-      obj.visible = !contact && intro > 0.738 && open < 0.18 && i < positions.length
+      obj.visible = !contact && intro > 0.738 && (open < 0.18 || orbitDrops) && i < positions.length
       if (!obj.visible) return
       const [x, y, r] = positions[i]
       obj.position.set((x - 0.5) * width, 1 - y * 2 + 0.005 * Math.sin(time * 0.84 + i), 0.19)
-      const radius = 2 * r * ease(intro, 0.738, 0.995) * (1 - ease(open, 0.015, 0.18))
+      const radius =
+        2 *
+        r *
+        (orbitDrops
+          ? travel(o, 0.705, 0.979) * (1 - travel(d, 0, 0.36))
+          : ease(intro, 0.738, 0.995) * (1 - ease(open, 0.015, 0.18)))
+      if (orbitDrops) {
+        obj.position.x += width * (0.4 * travel(d, 0, 0.36) - 0.18 * (1 - travel(o, 0.705, 1)))
+        obj.position.y += 0.25 * travel(d, 0, 0.36)
+        obj.position.z = 0.89
+      }
       obj.scale.setScalar(radius)
       obj.material.uniforms.beadSize.value = radius
     })

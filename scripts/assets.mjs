@@ -96,5 +96,6 @@ for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar']) {
 }
 writeFileSync('src/scenes/signal.json', readFileSync(exportDir + '/signal.json'))
 writeFileSync('src/scenes/chase.json', readFileSync(exportDir + '/chase.json'))
+writeFileSync('public/assets/atmosphere.webp', readFileSync(exportDir + '/atmosphere.webp'))
 writeFileSync('public/assets/studio.webp', readFileSync(exportDir + '/studio.webp'))
 writeFileSync('src/render/studio.json', readFileSync(exportDir + '/studio.json'))

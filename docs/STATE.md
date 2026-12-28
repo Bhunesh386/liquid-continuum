@@ -2,6 +2,8 @@
 
 ## V10.4 - Optical reconstruction
 
+- SB02. Reworked the cut through the right shoulder and the projected sky so Earth is first seen as a limb within the glass. The optical wall now covers the boundary during the pullback. Reframed the rising horizon, night lights, weather, lettering and orbital glints. Fixed a visible ring cutoff over land at 60%. Inspected SB02, SB03 and V3 against .cache/orbit104 including intermediate frames and live Chrome forward/reverse movies in both viewports. Typecheck and 11 affected tests passed. The baked 185 KB cloud atlas is artistic, not geospatial data. The returning foreground is still more curved than the board. Next carry the arc through cloud to the diagonal frozen edge in SB03, then address the rover and remaining boards.
+
 - SB01 and shared glass. Recovered aebea94 and kept the original build under .cache/baseline104. Inspected V4 SB01/02/15, the V3 hero, private film, Blender and Chrome. Replaced the pinched loop and extra rings with paired periodic rails and an unfurl shape key. A welded shader grid reconstructs both walls, the name and scene refraction, studio probe and focused floor. Adjusted name widths and margins to clear the drops. Blender 5.3.1 regenerated six validated GLBs, the cage and 37 KB atlas. Typecheck and 5 studio tests passed. See .cache/base104 and .cache/awake104 for keys and live clips. Balanced Intel D3D11 1280x720 exploratory 4.8 s hero median 59.9 FPS and p95 17 ms. Portrait is Chrome emulation. Highlights remain more concentrated than V4. Next align the SB02 planet reveal with the opening at 12–45%, remove the small planet on white, and inspect both directions before SB03–15.
 
 ## V10.3 - Studio reconstruction
