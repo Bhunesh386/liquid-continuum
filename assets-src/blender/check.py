@@ -13,21 +13,27 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 
-def add(name, at=(0,0,0)):
+def add(name, at=(0,0,0),opposite=False):
     bpy.ops.import_scene.gltf(filepath=str(out/(name+'.glb')))
     for obj in bpy.context.selected_objects:
         if obj.parent is None:
             obj.location += Vector(at)
+            if opposite:
+                obj.rotation_euler.z+=3.14159265
 
 
-if subject == 'gorge':
+if subject == 'crystal':
+    add(subject)
+    eye,aim=(1.48,24.31,5.1),(7.5,35.6,2.)
+elif subject == 'gorge':
     add(subject)
     eye, aim = (-8,18,4.74), (0,0,3.55)
 elif subject == 'chassis':
     add(subject,(0,0,1.04))
     for x in (-1.22,1.22):
-        for y in (-1.36,1.36):
-            add('wheel',(x,y,.605))
+        for y in (-1.568,1.568):
+            add('wheel',(x,y,.665),x<0)
+            add('wishbone',(x*.5,y,.9),x<0)
     eye, aim = (-5,7.8,3.2), (0,0,1.31)
 else:
     add(subject)

@@ -16,6 +16,33 @@ const blender =
   (process.platform === 'win32'
     ? String.raw`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`
     : 'blender')
+// npm run assets -- chassis wheel ... rebuilds just the named sources.
+// With no selection regenerate, validate and copy the entire production set.
+const meshes = [
+  'chassis',
+  'wheel',
+  'wishbone',
+  'carriage',
+  'snowtire',
+  'crystal',
+  'tower',
+  'crag',
+  'cedar',
+  'gorge',
+]
+const requested = new Set(process.argv.slice(2))
+const known = [
+  ...meshes,
+  'signal',
+  'fault',
+  'chase',
+  'ablation',
+  'divide',
+  'cleavage',
+  'atmosphere',
+  'studio',
+]
+for (const id of requested) assert(known.includes(id), 'Unknown asset ' + id)
 const exportDir = '.cache/blender'
 mkdirSync(exportDir, { recursive: true })
 execFileSync(
@@ -31,10 +58,12 @@ execFileSync(
     'assets-src/blender/production.py',
     '--',
     exportDir,
+    ...requested,
   ],
   { stdio: 'inherit' },
 )
-for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar', 'gorge']) {
+for (const name of meshes) {
+  if (requested.size && !requested.has(name)) continue
   const file = exportDir + '/' + name + '.glb'
   const raw = readFileSync(file)
   const { issues } = await validator.validateBytes(raw)
@@ -87,20 +116,36 @@ for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar', 'go
   assert(
     triangles > 0 &&
       triangles <=
-        { chassis: 1200, wheel: 700, crystal: 70, tower: 164, crag: 40, cedar: 72, gorge: 10700 }[
-          name
-        ],
+        {
+          chassis: 4900,
+          wheel: 1720,
+          carriage: 2150,
+          snowtire: 512,
+          wishbone: 180,
+          crystal: 780,
+          tower: 164,
+          crag: 40,
+          cedar: 72,
+          gorge: 10700,
+        }[name],
     name + ' ' + triangles,
   )
   console.log(name, triangles, 'triangles')
   writeFileSync('public/assets/' + name + '.glb', packed)
   console.log(name, raw.length, packed.length, mats)
 }
-writeFileSync('src/scenes/signal.json', readFileSync(exportDir + '/signal.json'))
-writeFileSync('src/scenes/chase.json', readFileSync(exportDir + '/chase.json'))
-writeFileSync('public/assets/ablation.webp', readFileSync(exportDir + '/ablation.webp'))
-writeFileSync('public/assets/divide.webp', readFileSync(exportDir + '/divide.webp'))
-writeFileSync('public/assets/cleavage.webp', readFileSync(exportDir + '/cleavage.webp'))
-writeFileSync('public/assets/atmosphere.webp', readFileSync(exportDir + '/atmosphere.webp'))
-writeFileSync('public/assets/studio.webp', readFileSync(exportDir + '/studio.webp'))
-writeFileSync('src/render/studio.json', readFileSync(exportDir + '/studio.json'))
+for (const target of [
+  'src/scenes/signal.json',
+  'src/scenes/chase.json',
+  'public/assets/ablation.webp',
+  'public/assets/divide.webp',
+  'public/assets/fault.webp',
+  'public/assets/cleavage.webp',
+  'public/assets/atmosphere.webp',
+  'public/assets/studio.webp',
+  'src/render/studio.json',
+]) {
+  const source = target.split('/').pop()
+  if (!requested.size || requested.has(source.split('.')[0]))
+    writeFileSync(target, readFileSync(exportDir + '/' + source))
+}

@@ -11,7 +11,7 @@ export function iceRoute(w: number, m: boolean, d: number, drive: number) {
   const bend = travel(d, 0.145, 0.419)
   const plunge = travel(d, 0.338, 0.634, 0.04)
   const seat = travel(d, 0.575, 0.94, -0.12)
-  const leave = travel(drive, 0, 0.474, -0.2)
+  const leave = 0.31 * travel(drive, 0, 0.286, -0.02) + 0.69 * travel(drive, 0.359, 0.48)
   const paper = travel(d, 0.65, 0.806) * (1 - travel(drive, 0.082, 0.214))
   const freeze = travel(d, 0.235, 0.637)
   const widen = travel(d, 0.33, 0.582) * (1 - travel(d, 0.609, 0.88))

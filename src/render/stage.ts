@@ -11,6 +11,7 @@ export interface Pack {
   camera?: T.Camera
   mist?: T.Texture
   fracture?: T.Texture
+  pane?: { mesh: T.Mesh; view(tex: T.Texture | null): void }
   disc?: T.Vector3
   lens?(): T.Vector3
 }
@@ -110,6 +111,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
           // not delay a direct jump or issue a hidden render to warm the GPU.
           if (renderer.extensions.has('KHR_parallel_shader_compile')) {
             const jobs = [renderer.compileAsync(pack.mesh, pack.camera ?? camera)]
+            if (pack.pane) jobs.push(renderer.compileAsync(pack.pane.mesh, pack.camera ?? camera))
             // The first cloud crossing also needs the full-screen compositor.
             // Link it while preparing the globe, before the canyon is visible.
             if (!linkedBlend) {
@@ -172,9 +174,14 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     renderer.info.reset()
     renderer.setClearColor(0, 0)
     renderer.clear()
+    const icePass = level > 0 && ((s === 5 && p > 0.572) || (s === 6 && p < 0.227))
     function draw(pack: Pack) {
       pack.apply(pose, w, m, time, level)
       renderer.render(pack.mesh, pack.camera ?? camera)
+      if (pack.pane) {
+        pack.pane.view(icePass ? captureTransmission(level, m) : null)
+        renderer.render(pack.pane.mesh, pack.camera ?? camera)
+      }
     }
     const paper = new T.Color(0xf5f5f2),
       ink = new T.Color(0x080a0c)
@@ -202,7 +209,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     } else if (other) draw(other)
     const ice = s === 3 || s === 4 || (s === 5 && p < 0.48)
     const lens =
-      composite && !ice
+      icePass || (composite && (!ice || !level))
         ? null
         : captureTransmission(ice || (id === 'orbit' && pose.orbit > 0.12) ? level : 0, m)
     glass.transmission(

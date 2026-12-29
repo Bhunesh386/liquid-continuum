@@ -10,7 +10,7 @@ function ramp(t: number) {
   const u = clamp(t / 0.14)
   return 0.14 * u ** 3 * (1 - u * 0.5) + Math.max(0, t - 0.14)
 }
-export const odometer = (t: number) => 39 * (t < 0.5 ? ramp(t) / 0.86 : 1 - ramp(1 - t) / 0.86)
+export const odometer = (t: number) => 45.6 * (t < 0.5 ? ramp(t) / 0.86 : 1 - ramp(1 - t) / 0.86)
 // Blender location F-curves, converted to a distance rail once at load time.
 const rigs = chase.map((points) => {
   // Blender's auto handles can put neighbouring samples nearly on top
@@ -30,8 +30,25 @@ const rigs = chase.map((points) => {
   )
   return rail(...path)
 })
+// Integrate a smooth acceleration, coasting and braking envelope. Carry
+// a second slower translation through the rear angle, without a held pose.
+function carriage(t: number, duration: number, rise: number, fall: number) {
+  const area = duration - 0.5 * (rise + fall)
+  if (t < rise) {
+    const u = t / rise
+    return (rise * u ** 3 * (1 - 0.5 * u)) / area
+  }
+  if (t < duration - fall) return (t - 0.5 * rise) / area
+  const u = clamp((duration - t) / fall)
+  return 1 - (fall * u ** 3 * (1 - 0.5 * u)) / area
+}
 // Arc across the wake, let the car pass, then pick up the right wall.
-const exit = rail([-5.9, 1.5, -23.2], [-4.2, 2.12, -26.4], [0.22, 2.86, -29.2], [4.2, 2.75, -31.03])
+const exit = rail(
+  [8.29, 1.34, -25.92],
+  [7.365, 1.51, -28.54],
+  [5.76, 1.99, -30.86],
+  [5.47, 2.4, -32.28],
+)
 export function tracking(
   camera: PerspectiveCamera,
   w: number,
@@ -41,11 +58,14 @@ export function tracking(
   enter: number,
   macro: number,
 ) {
-  const release = travel(t, 0.63, 0.995, -0.12)
-  const sweep = 0.704 * travel(t, 0, 0.345, 0.34) + 0.296 * travel(t, 0.192, 0.671, -0.15)
+  const release = travel(t, 0.514, 0.814, -0.126)
+  const sweep =
+    0.722 * carriage(t, m ? 0.272 : 0.222, m ? 0.078 : 0.068, m ? 0.088 : 0.067) +
+    0.051 * travel(t, 0.136, 0.415) +
+    0.227 * travel(t, 0.276, m ? 0.69 : 0.648, 0.06)
   const eye = rigs[+m](sweep).add(car)
   const lock = travel(t, 0, 0.285, 0.21),
-    lead = travel(t, m ? 0.633 : 0.55, 0.94)
+    lead = travel(t, m ? 0.658 : 0.664, 0.95)
   const focus = car.clone().add(new Vector3(0, 3.08 - lock * 1.83, (m ? -0.09 : -0.54) * lock))
   // The gimbal trails vertical wheel travel and leads into the profile.
   const load = Math.sin(Math.PI * sweep) ** 2
@@ -54,14 +74,14 @@ export function tracking(
   focus.y += load * 0.034 * Math.sin(0.91 * wake)
   focus.x += load * (m ? 0.064 : 0.32) * Math.sin(5 * sweep)
   // A diagonal, high establishing view settles onto the foot of the left wall.
-  eye.x += enter * 1.96
+  eye.x += enter * 1.96 - travel(t, 0.453, 0.609) * (m ? 0.84 : 0.415)
   eye.z -= enter * 34
   eye.y += enter * 21
   focus.y += enter * 1.2 + (1 - lock) * 0.45
   focus.z += enter * 19
-  eye.lerp(exit(travel(t, 0.61, 1, -0.22)), release)
-  focus.lerp(new Vector3(6.4, 2.6, -32), lead)
-  eye.addScaledVector(new Vector3(0.86, -0.11, -0.41), macro)
+  eye.lerp(exit(travel(t, 0.532, 1, -0.039)), release)
+  focus.lerp(new Vector3(5.6, 1.61, -34.9), lead)
+  eye.addScaledVector(new Vector3(0.084, -0.509, -1.835), macro)
   const bank =
     -0.118 * enter + 0.054 * Math.sin(sweep * Math.PI * 2) - 0.059 * Math.sin(lead * Math.PI)
   frameShot(
@@ -70,10 +90,19 @@ export function tracking(
     eye,
     focus,
     (m ? 56 : 45) +
-      (m ? (14 + clamp((0.46 - w) * 78, 0, 9)) * travel(t, 0, 0.205) : 2 * lock) * (1 - release) -
-      9 * release,
+      (m
+        ? 11.6 * travel(t, 0.043, 0.168) * (1 - travel(t, 0.23, 0.352)) +
+          10.2 * travel(t, 0.432, 0.606) * (1 - travel(t, 0.649, 0.787))
+        : 0) +
+      (m ? (20 + clamp((0.46 - w) * 78, 0, 9)) * travel(t, 0, 0.205) : 2 * lock) *
+        (1 - travel(t, 0.778, 0.984)) -
+      2.3 * travel(t, 0.766, 1),
     m ? 0.56 * bank : bank,
-    m ? 0.179 * (1 - lock) : (0.265 - 0.09 * enter) * (1 - lock),
+    m
+      ? 0.179 * (1 - lock) - 0.101 * travel(t, 0.822, 0.975) * (1 - macro)
+      : (0.265 - 0.09 * enter) * (1 - lock) +
+          0.127 * travel(t, 0.094, 0.265) * (1 - travel(t, 0.409, 0.582)) +
+          0.09 * Math.sin(lead * Math.PI),
     m ? 0.14 * (1 - lock) : -0.015 * (1 - lock),
   )
 }

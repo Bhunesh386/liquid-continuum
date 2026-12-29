@@ -1,4 +1,5 @@
-import { PerspectiveCamera } from 'three'
+import { traction, trackHalf, tireRadius } from '../../src/scenes/vehicle'
+import { PerspectiveCamera, Vector3 } from 'three'
 import { it, expect } from 'vitest'
 import { tracking, odometer, route } from '../../src/scenes/tracking'
 it('keeps the rover moving once, with bounded camera velocity, acceleration and turn rate', () => {
@@ -37,5 +38,26 @@ it('keeps the rover moving once, with bounded camera velocity, acceleration and 
     expect(turn).toBeLessThan(0.03)
     expect(accel).toBeLessThan(0.005)
     expect(clearance).toBeGreaterThan(3)
+  }
+})
+
+it('rolls the inside and outside tires along their own trajectories without drift on reversal', () => {
+  for (const x of [-trackHalf, trackHalf]) {
+    let d0 = 0,
+      travelled = 0
+    const prev = new Vector3()
+    for (let i = 0; i <= 1000; i++) {
+      const d = odometer(i / 1000)
+      const heading = traction(d, x).heading
+      const p = route(d)
+      p.x += x * Math.cos(heading)
+      p.z -= x * Math.sin(heading)
+      if (i > 0) travelled += prev.distanceTo(p)
+      prev.copy(p)
+      d0 = d
+    }
+    expect(-traction(d0, x).roll * tireRadius).toBeCloseTo(travelled, 3)
+    expect(traction(0, x).roll).toBeCloseTo(0)
+    expect(Math.abs(traction(d0, x).steer)).toBeLessThan(0.04)
   }
 })

@@ -186,7 +186,11 @@ function paint(y = presentation.reset(scrollY)) {
         ? 1 - ease(state.orbit, 0.049, 0.174) + ease(state.orbit, 0.729, 0.892)
         : state.s === 3
           ? 1 - ease(state.p, 0.034, 0.176) + ease(state.p, 0.786, 0.951)
-          : 1
+          : state.s === 5
+            ? 1 - ease(state.p, 0, 0.155)
+            : state.s === 6
+              ? ease(state.p, 0.764, 0.923)
+              : 1
     root.style.setProperty('--voyage', String(voyage))
     root.toggleAttribute('data-immersed', voyage < 0.1)
     if (page === 0) {

@@ -31,7 +31,10 @@ try {
       assets = new Set()
     p.on('pageerror', (e) => errors.push(e.message))
     p.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(msg.text().slice(0, 400))
+      if (msg.type() === 'error') {
+        errors.push(msg.text().slice(0, 400))
+        console.error(errors.at(-1))
+      }
     })
     p.on('response', (r) => {
       if (r.url().endsWith('.glb') && r.ok()) assets.add(r.url().split('/').pop())

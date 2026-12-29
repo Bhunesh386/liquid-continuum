@@ -30,12 +30,15 @@ export function sky(mesh: T.Scene, relief: T.Texture, warm = false, divide?: T.T
      vec3 c=mix(vec3(.91,.98,1.),vec3(.109,.331,.49),smoothstep(.052,.537,d.y));
      c=mix(c,vec3(.96,.984,1.),density*.71);
      float lift=(d.y+.046)/.357;
-     vec4 summit=texture2D(divide,vec2(.5+a*.15915494,1.-clamp(lift,.003,.997)));
-     c=mix(c,summit.rgb*vec3(.884,.955,1.),smoothstep(.19,.88,summit.a));
+     // Explicit gradients avoid a vertical mip seam at the edge of the panorama.
+     vec2 tc=vec2(.5+a*.15915494,1.-clamp(lift,.003,.997));
+     vec2 ax=vec2(d.z,-d.x)*(.15915494/max(.003,dot(d.xz,d.xz)));
+     vec4 summit=textureGrad(divide,tc,vec2(dot(ax,dFdx(d.xz)),dFdx(tc.y)),vec2(dot(ax,dFdy(d.xz)),dFdy(tc.y)));
+     c=mix(c,summit.rgb*vec3(.859,.927,.971)*(.932+.105*n),smoothstep(.69,.993,summit.a));
      vec3 floorAir=mix(vec3(.742,.864,.935),vec3(.912,.963,.993),smoothstep(.27,.79,field(d.xz*1.58+d.y)));
      c=mix(c,floorAir,1.-smoothstep(-.147,.076,d.y));
-     float sun=length(d-normalize(vec3(.681,.398,-1.)));
-     c+=vec3(1.,.93,.798)*(.22*exp(-sun*4.)+.43*exp(-sun*15.)+.94*exp(-sun*73.));
+     float sun=length(d-normalize(vec3(-.116,.341,-1.)));
+     c+=vec3(1.,.905,.728)*(.25*exp(-sun*4.)+.55*exp(-sun*14.)+1.33*exp(-sun*77.));
      #endif
      gl_FragColor=vec4(c,1.);
    }`,
@@ -63,8 +66,25 @@ export function ice(
     },
     defines: ground ? { FLOOR: 1 } : {},
     vertexShader: `varying vec3 P,N;varying vec2 coords;
-   void main(){P=position;N=normal;coords=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  #ifdef FLOOR
+   attribute float apron;
+   varying float shoulder;
+   uniform float distanceTravelled;
+  #endif
+   void main(){
+     P=position;N=normal;coords=uv;
+     #ifdef FLOOR
+      shoulder=apron;
+      float r=abs(abs(apron)-1.22);
+      float lip=.047*(1.-smoothstep(.0,.157,abs(r-.392)))-.032*(1.-smoothstep(.25,.39,r));
+      P.y+=lip*smoothstep(-1.867,-1.11,P.z+distanceTravelled);
+     #endif
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
+   }`,
     fragmentShader: `uniform sampler2D relief,fracture,ablation;uniform float distanceTravelled;varying vec3 P,N;varying vec2 coords;
+   #ifdef FLOOR
+   varying float shoulder;
+   #endif
    float field(vec2 p){return texture2D(relief,p).r;}
    void main(){
     float depth=length(P-cameraPosition);
@@ -76,18 +96,37 @@ export function ice(
     float grain=field(uv*.6);
     float ridge=field(uv*vec2(.12,.036)+grain*.012);
     vec3 col=mix(vec3(.346,.578,.725),vec3(.987,1.,1.),clamp(.13+slope*.66+ridge*.43+grain*.14+n.z*.38,.0,1.));
-    float curve=1.7*(1.-cos(P.z/17.))+2.26*sin(.186*P.z)*smoothstep(1.,19.,P.z)+.227*max(0.,P.z-8.);
-    float track=abs(P.x-curve)-1.22;
-    float rut=1.-smoothstep(.255,.37,abs(track)+grain*.065);
-    float edge=1.-smoothstep(.0,.086,abs(abs(track)-.349)+.044*grain);
-    float tread=smoothstep(.01,.086,abs(fract(P.z*4.04+abs(track)*1.41)-.5));
-    float trail=smoothstep(-.7,.85,P.z+distanceTravelled);
+    float dz=P.z+distanceTravelled;
+    float dx=P.x-1.7*(1.-cos(distanceTravelled/17.));
+    vec2 local=mat2(1.,-.1*sin(distanceTravelled/17.),.1*sin(distanceTravelled/17.),1.)*vec2(dx,dz);
+    float trail=smoothstep(-1.92,-1.35,dz);
     float scuff=field(uv*vec2(2.7,.8));
+    float track=abs(shoulder)-1.22+(scuff-.5)*.083;
+    float rut=1.-smoothstep(.254,.371,abs(track)+.032*(grain-.5));
+    float berm=1.-smoothstep(.0,.127,abs(abs(track)-.358)+.048*(scuff-.41));
+    // The pitch is the wheel circumference divided by the number of blocks.
+    float stepAt=P.z*5.773+abs(track)*2.198+.16*grain;
+    float edge=abs(fract(stepAt)-.5);
+    float tread=1.-smoothstep(.124,.35,edge+.34*(scuff-.5));
+    float detail=1.-smoothstep(.21,.591,fwidth(stepAt));
     vec2 grad=vec2(field(uv*.6+vec2(.009,0)),field(uv*.6+vec2(0,.009)))-grain;
-    col*=1.+clamp(dot(grad,vec2(.52,-.76)),-.17,.14)*(1.-smoothstep(5.,26.,depth));
-    col*=1.-trail*(.058+.21*tread+.099*scuff)*rut;
-    col+=trail*edge*vec3(.174,.19,.23);
-    col+=smoothstep(.86,.99,grain)*.46;
+    col*=1.+clamp(dot(grad,vec2(.817,-1.129)),-.25,.21)*(1.-smoothstep(6.,39.,depth));
+    col*=1.-.233*max(0.,.67-slope);
+    float compression=mix(.246,.116+.262*tread+.28*(scuff-.5)+.27*(grain-.5),detail);
+    col*=1.-trail*compression*rut*vec3(1.19,.96,.734);
+    float ridgeLight=clamp(.36+.97*sign(track)*(grain-.48)+1.17*(scuff-.5),-.26,.57);
+    col+=trail*berm*vec3(.43,.53,.61)*ridgeLight;
+    col+=smoothstep(.792,.974,grain)*.52;
+    // Contact darkening under the drive train, individual tire shoulders
+    // and a directional penumbra displaced away from the rim light.
+    vec2 foot=abs(local)-vec2(1.22,1.568);
+    float seat=exp(-dot(foot*vec2(7.7,5.3),foot));
+    vec2 under=(local-vec2(-.24,.4))*vec2(.598,.347);
+    float pen=1.-smoothstep(.62,1.295,length(under));
+    float cabin=1.-smoothstep(.49,1.24,length(local*vec2(.673,.455)));
+    col*=1.-vec3(.94,.893,.841)*max(.957*seat,min(.896,.476*pen+.446*cabin));
+    float reflection=exp(-abs(abs(local.x)-.562)*4.3-abs(local.y+2.67)*2.48);
+    col+=vec3(.027,.234,.35)*reflection;
     #else
     vec3 facet=normalize(cross(dFdx(P),dFdy(P)));
     n=normalize(n+.214*facet);
