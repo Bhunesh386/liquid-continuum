@@ -18,7 +18,7 @@ export interface Pack {
 const factories: Record<string, (signal: AbortSignal) => Promise<Pack>> = {
   signature: () => import('../scenes/signature').then((m) => m.signature()),
   canyon: (signal) => import('../scenes/canyon').then((m) => m.canyon(signal)),
-  neural: () => import('../scenes/neural').then((m) => m.neural()),
+  neural: (signal) => import('../scenes/neural').then((m) => m.neural(signal)),
   islands: (signal) => import('../scenes/islands').then((m) => m.islands(signal)),
   particles: () => import('../scenes/particles').then((m) => m.particles()),
   orbit: (signal) => import('../scenes/orbit').then((m) => m.orbit(signal)),
@@ -175,11 +175,25 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     renderer.setClearColor(0, 0)
     renderer.clear()
     const icePass = level > 0 && ((s === 5 && p > 0.572) || (s === 6 && p < 0.227))
+    const throughIce = s === 6 && other && pack?.pane
+    const networkPass =
+      level > 0 && (s === 7 || (s === 6 && p > 0.52) || (s === 8 && !other && p < 0.216))
     function draw(pack: Pack) {
       pack.apply(pose, w, m, time, level)
+      // Once the ice fills the lens the network is the scene behind it.
+      // Project the actual signal through the same fracture UVs. No terrain,
+      // rover or separate full-screen transition is needed inside the ice.
+      if (throughIce && pack.pane && pack !== other) {
+        renderer.clearDepth()
+        pack.pane.view(transmission?.texture ?? null)
+        renderer.render(pack.pane.mesh, pack.camera ?? camera)
+        return
+      }
       renderer.render(pack.mesh, pack.camera ?? camera)
       if (pack.pane) {
-        pack.pane.view(icePass ? captureTransmission(level, m) : null)
+        pack.pane.view(
+          (icePass || networkPass) && pack.pane.mesh.visible ? captureTransmission(level, m) : null,
+        )
         renderer.render(pack.pane.mesh, pack.camera ?? camera)
       }
     }
@@ -197,19 +211,20 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     const composite = other && s !== 12
     if (composite) {
       draw(other)
-      const destination = captureTransmission(level === 2 ? 2 : 1, m)!
-      blend.configure(destination, s, x, w, pack?.mist)
-      renderer.clear()
+      const destination = captureTransmission(throughIce && !level ? 0 : level === 2 ? 2 : 1, m)
+      if (!throughIce && destination) {
+        blend.configure(destination, s, x, w, pack?.mist)
+        renderer.clear()
+      }
     }
     if (pack) draw(pack)
-    if (composite) {
+    if (composite && !throughIce) {
       if (pack?.lens) blend.track(pack.lens())
-      if (s === 6 && other.lens) blend.track(other.lens())
       renderer.render(blend.surface, camera)
-    } else if (other) draw(other)
+    } else if (other && !composite) draw(other)
     const ice = s === 3 || s === 4 || (s === 5 && p < 0.48)
     const lens =
-      icePass || (composite && (!ice || !level))
+      icePass || networkPass || (composite && (!ice || !level))
         ? null
         : captureTransmission(ice || (id === 'orbit' && pose.orbit > 0.12) ? level : 0, m)
     glass.transmission(

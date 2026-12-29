@@ -49,6 +49,11 @@ const exit = rail(
   [5.76, 1.99, -30.86],
   [5.47, 2.4, -32.28],
 )
+// Move almost along the face normal before looking into the fork.
+export function macroLens(p: number) {
+  return 0.816 * travel(p, 0, 0.328, 0.32) + 0.184 * travel(p, 0.116, 0.624, 0.164)
+}
+
 export function tracking(
   camera: PerspectiveCamera,
   w: number,
@@ -81,9 +86,14 @@ export function tracking(
   focus.z += enter * 19
   eye.lerp(exit(travel(t, 0.532, 1, -0.039)), release)
   focus.lerp(new Vector3(5.6, 1.61, -34.9), lead)
-  eye.addScaledVector(new Vector3(0.084, -0.509, -1.835), macro)
+  eye.addScaledVector(new Vector3(-0.358, 0.052, -2.016), macro)
+  eye.y += 0.26 * Math.sin(Math.PI * macro)
+  eye.x -= 0.14 * Math.sin(Math.PI * macro)
   const bank =
-    -0.118 * enter + 0.054 * Math.sin(sweep * Math.PI * 2) - 0.059 * Math.sin(lead * Math.PI)
+    -0.118 * enter +
+    0.054 * Math.sin(sweep * Math.PI * 2) -
+    0.059 * Math.sin(lead * Math.PI) -
+    0.112 * macro
   frameShot(
     camera,
     w,
@@ -96,7 +106,8 @@ export function tracking(
         : 0) +
       (m ? (20 + clamp((0.46 - w) * 78, 0, 9)) * travel(t, 0, 0.205) : 2 * lock) *
         (1 - travel(t, 0.778, 0.984)) -
-      2.3 * travel(t, 0.766, 1),
+      2.3 * travel(t, 0.766, 1) -
+      macro * (m ? 8.2 : 10.5 + Math.max(0, 1 - 1.87 / w) * 34),
     m ? 0.56 * bank : bank,
     m
       ? 0.179 * (1 - lock) - 0.101 * travel(t, 0.822, 0.975) * (1 - macro)

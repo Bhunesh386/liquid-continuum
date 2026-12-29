@@ -313,6 +313,25 @@ summary:hover {
   right: 4vw;
 }
 #earth .copy,
+#ai h2 span {
+  display: block;
+}
+.film #ai .number {
+  --pull: var(--sequence, 1);
+}
+.film #ai h2 span:first-child {
+  --pull: var(--verb, 1);
+}
+.film #ai h2 span:last-child {
+  --pull: var(--name, 1);
+}
+.film #ai :is(.number, h2 span) {
+  clip-path: inset(-0.07em -4% calc(102% - var(--pull) * 109%) -4%);
+  transform: translateY(calc((1 - var(--pull)) * 0.43em));
+}
+.film #ai .copy > :is(p, .explore) {
+  opacity: var(--ready, 1);
+}
 #ai .copy {
   text-shadow:
     0 2px 8px #000,
@@ -1494,8 +1513,19 @@ nav a:is(:hover, :focus-visible):after {
 }
 @media (min-width: 781px) {
   #ai h2 {
-    font-size: min(11.7vw, 18vh);
-    line-height: 0.96;
+    font-size: min(14.9vw, 23.4svh);
+    line-height: 0.931;
+    width: fit-content;
+    transform: scaleX(1.139);
+    transform-origin: left;
+  }
+  #ai .number {
+    font-size: min(16.7vw, 27.4svh);
+    line-height: 1.003;
+  }
+  #ai .copy > p:last-of-type {
+    max-width: 55ch;
+    font-size: clamp(0.98rem, 1.54vw, 1.72rem);
   }
   #ai .copy {
     margin-bottom: 2svh;

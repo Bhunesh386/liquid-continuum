@@ -29,6 +29,10 @@ const meshes = [
   'crag',
   'cedar',
   'gorge',
+  'axon',
+  'synapse',
+  'fibre',
+  'coil',
 ]
 const requested = new Set(process.argv.slice(2))
 const known = [
@@ -127,6 +131,10 @@ for (const name of meshes) {
           crag: 40,
           cedar: 72,
           gorge: 10700,
+          axon: 9300,
+          synapse: 21800,
+          fibre: 11550,
+          coil: 3870,
         }[name],
     name + ' ' + triangles,
   )

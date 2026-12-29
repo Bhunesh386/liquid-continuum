@@ -22,7 +22,14 @@ def add(name, at=(0,0,0),opposite=False):
                 obj.rotation_euler.z+=3.14159265
 
 
-if subject == 'crystal':
+if subject == 'junction':
+    add('synapse')
+    eye,aim=(.37,-1.672,1.608),(.22,.112,1.71)
+elif subject == 'synapse':
+    add('synapse')
+    add('axon')
+    eye,aim=(1.18,-10.94,.66),(1.18,0,.66)
+elif subject == 'crystal':
     add(subject)
     eye,aim=(1.48,24.31,5.1),(7.5,35.6,2.)
 elif subject == 'gorge':

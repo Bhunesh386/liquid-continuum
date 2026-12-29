@@ -5,7 +5,7 @@ import { ease } from '../timeline'
 // destination renders directly, without an intermediate framebuffer.
 export const crossings: Record<number, [string, string, number, number]> = {
   3: ['orbit', 'canyon', 0.262, 0.697],
-  6: ['canyon', 'neural', 0.24, 0.711],
+  6: ['canyon', 'neural', 0.27, 0.675],
   8: ['neural', 'islands', 0.216, 0.668],
   10: ['islands', 'particles', 0.394, 0.762],
   12: ['particles', 'signature', 0.312, 0.802],
@@ -89,15 +89,6 @@ export function crossing() {
 
         float grain=cloud(p)*.52+cloud(p*3.)*.29+cloud(p*9.)*.14+cloud(p*23.)*.05;
         float cut=t+(grain-.5)*envelope;
-        if(sceneId==6.){
-          vec2 ray=(v-mix(vec2(.5),focus,smoothstep(.0,.64,t)))*vec2(aspect,1.);
-          float vein=abs(sin(atan(ray.y,ray.x)*4.5+grain*3.1+length(ray)*2.));
-          float root=exp(-length(ray)*6.);
-          cut+=envelope*(.33-.59*length(ray)-.21*vein+.4*root);
-          glint=vec3(.09,.56,.7)*exp(-vein*19.)*envelope;
-          uv+=ray*vec2(1./aspect,1.)*envelope*(.17*grain-.3*root);
-          glint+=vec3(.18,.69,.94)*root*envelope*.8;
-        }
         mask=smoothstep(.04,.97,cut);
         if(sceneId==3.){
           // The camera clears one bank at a time. The crest line advances

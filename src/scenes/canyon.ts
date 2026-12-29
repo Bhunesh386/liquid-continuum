@@ -1,6 +1,6 @@
 import { wake } from './snow'
 import { vehicle } from './vehicle'
-import { route, odometer, tracking } from './tracking'
+import { route, odometer, tracking, macroLens } from './tracking'
 import { travel as glide } from '../motion'
 import { relief } from '../render/relief'
 import { sky, ice, spindrift } from './weather'
@@ -88,7 +88,7 @@ export async function canyon(signal: AbortSignal) {
     const t = s < 5 ? 0 : s === 5 ? p : 1
 
     const distance = odometer(t)
-    const macro = s === 6 ? glide(p, 0, 0.595, 0.14) : 0
+    const macro = s === 6 ? macroLens(p) : 0
     const car = route(distance)
     track(car, distance, t, enter, m, macro, contact)
     travel.value = distance
@@ -96,7 +96,7 @@ export async function canyon(signal: AbortSignal) {
     powder(t, distance, time, m, level)
     tracking(camera, w, m, car, t, enter, macro)
     camera.updateMatrixWorld()
-    pane.apply(t, macro, camera)
+    pane.apply(t, macro, s === 6 ? p : 0)
   }
   return {
     ...scene,

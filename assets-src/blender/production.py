@@ -112,13 +112,30 @@ sys.dont_write_bytecode = True
 import glacier
 import vehicle
 import rift
+import conduit
+
+
+def axon():
+    conduit.braid(paint)
+
+
+def synapse():
+    conduit.arbor(paint=paint)
+
+
+def fibre():
+    conduit.arbor(paint=paint,compact=True)
+
+
+def coil():
+    conduit.braid(paint,compact=True)
 
 
 def gorge():
     glacier.gorge(paint)
 
 
-for build in (crystal, chassis, wheel, wishbone, carriage, snowtire, tower, crag, cedar, gorge):
+for build in (crystal, chassis, wheel, wishbone, carriage, snowtire, tower, crag, cedar, gorge, axon, synapse, fibre, coil):
     if not selected(build.__name__):
         continue
     bpy.ops.object.select_all(action='SELECT')
@@ -129,7 +146,7 @@ for build in (crystal, chassis, wheel, wishbone, carriage, snowtire, tower, crag
         export_yup=True,export_extras=False)
 
 
-from curves import studio, chase, network
+from curves import studio, chase
 if selected('studio'):
     from light import bake
     studio(out)
@@ -147,6 +164,6 @@ if selected('ablation'):
 if selected('chase'):
     chase(out)
 if selected('signal'):
-    network(out)
+    conduit.arbor(out=out)
 if selected('fault'):
     rift.bake(out)

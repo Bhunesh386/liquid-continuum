@@ -198,7 +198,24 @@ function paint(y = presentation.reset(scrollY)) {
       el.style.setProperty('--lift', String(ease(state.orbit, 0.0, 0.189)))
     }
     if (page === 1) el.style.setProperty('--arrival', String(ease(state.orbit, 0.855, 0.985)))
-    el.style.opacity = String(opacity)
+    if (page === 3) {
+      const intro = state.s === 6
+      const portrait = innerWidth / innerHeight < 0.95
+      el.style.setProperty(
+        '--sequence',
+        String(intro ? ease(state.p, portrait ? 0.767 : 0.688, portrait ? 0.844 : 0.82) : 1),
+      )
+      el.style.setProperty(
+        '--verb',
+        String(intro ? ease(state.p, portrait ? 0.805 : 0.754, portrait ? 0.886 : 0.846) : 1),
+      )
+      el.style.setProperty(
+        '--name',
+        String(intro ? ease(state.p, portrait ? 0.84 : 0.81, 0.942) : 1),
+      )
+      el.style.setProperty('--ready', String(intro ? ease(state.p, 0.839, 0.985) : 1))
+    }
+    el.style.opacity = String(state.s === 6 && page === 3 ? 1 : opacity)
     el.inert =
       opacity < 0.65 ||
       (state.s === 1 && page === 1 && state.p < 0.955) ||

@@ -19,6 +19,7 @@ export function calvingFace(
     transmit: { value: 0 },
     advance: { value: 0 },
     enter: { value: 0 },
+    erode: { value: 0 },
   }
   const mesh = new T.Mesh(
     geo,
@@ -40,7 +41,7 @@ export function calvingFace(
     }`,
       fragmentShader: `
     uniform sampler2D plates,inclusion,fault,image;
-    uniform float transmit,advance,enter;
+    uniform float transmit,advance,enter,erode;
     varying vec3 P,N;
     varying vec2 basin;
     varying vec4 projected;
@@ -117,7 +118,7 @@ export function calvingFace(
       col=mix(drift,col,toe);
       float time=abs(advance-seam.b);
       float wave=1.-smoothstep(.0,.114,time);
-      float signal=.82+.42*wave;
+      float signal=.82+.739*wave;
       col+=vec3(.031,.519,.756)*seam.g*(.335+.582*wave);
       col+=vec3(.857,1.,1.)*smoothstep(.4,.825,seam.r)*signal;
       vec3 sun=normalize(vec3(.61,.82,-.58));
@@ -125,24 +126,43 @@ export function calvingFace(
       col+=vec3(1.,.96,.874)*(shiver+slice*smoothstep(.65,.8,chip.r+.47*flake.g))*(1.-enter);
       float fog=1.-exp(-.000224*dot(P-cameraPosition,P-cameraPosition));
       float skirt=smoothstep(-.054,.239,P.y+.173*(flow.b-.489))*smoothstep(30.134,32.797,-P.z+.473*(chip.b-.37));
-      gl_FragColor=vec4(mix(col,vec3(.813,.929,.981),fog),skirt);
+      col=mix(col,vec3(.813,.929,.981),fog);
+      if(erode>0.){
+        // Glass veins emerge along the real split. The moving liquid
+        // interface refracts the approaching forks before it lets go.
+        vec2 q=basin-.5;
+        float depth=dot(q,vec2(.94,.036))+.747*length(q)+.484*(uv.x-.411)+.221*(.5-uv.y);
+        float split=clamp(.244+.861*depth-.211*seam.g+.075*(flow.r-.5)+.116*(chip.r-.52),.061,.758);
+        float travel=4.*erode*(1.-erode);
+        vec2 st=clamp(uv+travel*(.038*through.xy+.016*realN.xy),.002,.998);
+        vec3 arbor=texture2D(image,st).rgb;
+        float signalFront=smoothstep(.111,.44,arbor.b);
+        float edge=erode-.122-split+.103*signalFront;
+        float opening=smoothstep(-.119,.159,edge);
+        float coat=exp(-abs(edge)*13.)*travel;
+        col*=1.-.527*smoothstep(.02,.574,erode);
+        col+=vec3(.063,.518,.747)*coat*(.29*seam.g+.71*sheen);
+        col=mix(col,arbor+col*.111,signalFront*travel*.936);
+        col+=vec3(.472,.711,.831)*travel*(.047+.61*sheen+.114*seam.g);
+        col*=1.-.155*coat;
+        skirt*=1.-max(opening,smoothstep(.786,.999,erode));
+      }
+      gl_FragColor=vec4(col,skirt);
     }`,
     }),
   )
-  const focus = new T.Vector3(5.61, 1.61, -34.9)
   return {
     mesh,
     view(image: T.Texture | null) {
       u.image.value = image
       if (!image) u.transmit.value = 0
     },
-    apply(t: number, macro: number, camera: T.PerspectiveCamera) {
-      u.advance.value = travel(macro, 0, 0.867)
-      u.enter.value = travel(macro, 0.173, 0.931)
-      u.transmit.value = travel(t, 0.587, 0.75) * (1 - travel(macro, 0, 0.179))
-      focus.set(5.61, 1.61, -34.9).project(camera)
-      focus.set(0.5 + focus.x * 0.5, 0.5 + focus.y * 0.5, 1)
+    apply(t: number, macro: number, p: number) {
+      u.advance.value = travel(p, 0.187, 0.527, 0.184)
+      u.enter.value = 0.811 * travel(p, 0.231, 0.599, 0.071)
+      u.erode.value =
+        0.614 * travel(p, 0.27, 0.61, -0.351) + 0.386 * travel(p, 0.508, 0.675, -0.081)
+      u.transmit.value = travel(t, 0.587, 0.75) * (1 - travel(macro, 0, 0.379))
     },
-    lens: () => focus,
   }
 }

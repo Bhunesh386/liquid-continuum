@@ -68,14 +68,3 @@ def chase(out):
             positions.append([round(v,5) for v in (x,z,-y)])
         result.append(positions)
     (out/'chase.json').write_text(json.dumps(result,separators=(',',':'))+'\n')
-
-
-def network(out):
-    # An open filament folds through the projected origin at two different depths.
-    trace = [(3.85,-5.34,0,.06),(.14,-2.23,.19,.32),(-.62,-.37,.32,.41),
-             (-.37,.45,.24,.31),(.4,.72,.16,.27),(1.52,.51,.03,.074),
-             (2.89,.97,.32,.18),(3.79,2.01,.18,.31),(3.36,2.55,-.24,.26),
-             (2.44,2.06,-.32,.21),(1.52,.55,.4,.095),(.34,-.55,.72,.23),
-             (.41,-1.68,.41,.32),(2.47,-3.4,.3,.11)]
-    samples = profile('Signal path',trace,False)
-    (out/'signal.json').write_text(json.dumps(samples,separators=(',',':'))+'\n')

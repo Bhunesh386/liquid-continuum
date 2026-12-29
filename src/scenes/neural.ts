@@ -1,223 +1,294 @@
+import * as T from 'three'
 import signal from './signal.json'
 import { travel } from '../motion'
-import { rail, frameShot } from '../render/camera'
-import * as T from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { random, type Pose } from '../timeline'
-import { batch, environment, crystal } from './common'
+import { crystal, studioMap } from '../render/crystal'
+import { landing, bearing, signalCamera } from './signal'
+import type { Pose } from '../timeline'
+import { environment, model, release } from './common'
 
-export async function neural() {
-  const scene = environment(0x010609, 0x001528, 0.055)
-  const { mesh, camera } = scene,
-    rng = random(132)
-  const wires: T.BufferGeometry[] = [],
-    nodes: T.Vector3[] = [],
-    weights: number[] = []
-  const twigs: T.Vector3[] = []
-  const origin = new T.Vector3(1.52, 0.59, 0)
-  const grove = new T.Group()
-  grove.position.copy(origin)
-  mesh.add(grove)
-  function split(start: T.Vector3, direction: number, len: number, depth: number) {
-    const end = start
-      .clone()
-      .add(
-        new T.Vector3(
-          Math.cos(direction) * len,
-          Math.sin(direction) * len,
-          (rng() - 0.5) * len * 1.34,
-        ),
-      )
-    const mid = start
-      .clone()
-      .lerp(end, 0.5)
-      .addScalar((rng() - 0.5) * len * 0.53)
-    const radius = 0.004 + depth ** 3 * 0.00055
-    const curve = new T.CatmullRomCurve3([start, mid, end])
-    const tube = new T.TubeGeometry(curve, depth > 1 ? 6 : 3, radius, depth > 1 ? 4 : 3)
-    const attr = tube.attributes.position
-    const order = new Float32Array(attr.count)
-    tube.setAttribute('order', new T.BufferAttribute(order, 1))
-    for (let i = 0; i < attr.count; i++) {
-      const t = tube.attributes.uv.getX(i)
-      order[i] = 4 - depth + t
-      const v = new T.Vector3().fromBufferAttribute(attr, i).lerp(curve.getPointAt(t), t * 0.64)
-      attr.setXYZ(i, v.x, v.y, v.z)
-    }
-    wires.push(tube)
-    nodes.push(end)
-    weights.push(depth)
-    if (depth)
-      for (const sign of [-1, 1])
-        split(end, direction + sign * (0.11 + rng() * 0.77), len * (0.6 + rng() * 0.19), depth - 1)
-  }
-  for (let i = 0; i < 9; i++) split(new T.Vector3(), i * 0.698, 0.97 + rng() * 0.86, 4)
-  for (const [i, tip] of nodes.entries()) {
-    if (weights[i] > 1) continue
-    const axis = tip.clone().normalize()
-    for (let k = 0; k < 3; k++) {
-      const end = tip.clone().addScaledVector(axis, 0.045 + rng() * 0.23)
-      end.x += (rng() - 0.5) * 0.265
-      end.y += (rng() - 0.5) * 0.265
-      twigs.push(tip, end)
-    }
-  }
-  const tips = new T.LineBasicMaterial({ color: 0xc0eeff, transparent: true })
-  grove.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(twigs), tips))
-  const mat = crystal(),
-    growth = { value: 0 }
-  const branches = new T.Mesh(
-    mergeGeometries(wires),
+const current = `
+ uniform float phase,propagation,thaw,turn;
+ uniform vec3 root;
+ float impulse(float t){
+   float x=abs(t-propagation);
+   float trailing=exp(-x*3.2);
+   float head=exp(-x*x*53.);
+   float d=sin((t*.87-phase)*1.43);
+   return head+.29*trailing+.51*pow(max(.0,d),14.)*smoothstep(.54,.97,thaw);
+ }
+ // The whole arbor flexes in the same vector field, so neither a junction
+ // nor the light travelling across it can drift off the parent strand.
+ vec3 tide(vec3 p){
+   vec3 q=p-root;
+   float pull=dot(q,vec3(.47,.55,.328));
+   float weight=min(1.,length(q)*.63);
+   vec3 drift=vec3(.034*sin(phase+q.y*.96),.048*sin(phase*1.41+q.x*.851),
+       .065*sin(phase*.86+pull))*(.41+.59*thaw);
+   vec3 wake=vec3(-.044,.114,.568)*sin(3.4*thaw+pull);
+   return p+weight*(drift+(1.-thaw)*wake+turn*vec3(-.08*q.y,.16*q.x,q.z*.91));
+ }
+`
+export async function neural(signalAbort: AbortSignal) {
+  const [body, branches, smallFold, fine] = await Promise.all(
+    ['axon', 'synapse', 'coil', 'fibre'].map((name) => model(name, signalAbort)),
+  )
+  const scene = environment(0x03070a, 0x010a11, 0.03)
+  const { mesh, camera } = scene
+  const dark = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
-      uniforms: { growth, phase: mat.uniforms.phase },
-      vertexShader: `attribute float order;varying float arrival;varying vec3 N,P;void main(){arrival=order;N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying float arrival; varying vec3 N,P;uniform float phase,growth;
-    void main(){
-      if(growth<arrival)discard;
-      float light=pow(max(0.,cos(arrival*2.8-phase)),16.)+exp(-abs(growth-arrival)*8.);
-      float frost=1.-smoothstep(.0,1.3,growth-arrival);
-      float glint=pow(abs(normalize(N).y),3.);
-      vec3 c=mix(vec3(.088,.34,.52),vec3(.87,.988,1.),glint);
-      c=mix(c,vec3(.38,.84,.98),frost)+vec3(.39,.81,1.)*light;
-      c+=vec3(.29,.47,.61)*pow(1.-abs(normalize(N).z),3.);
-      gl_FragColor=vec4(c*(1.-smoothstep(.96,3.4,abs(P.z))*.75),1.);
-    }`,
+      depthWrite: false,
+      vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}`,
+      fragmentShader: `varying vec2 v;
+   void main(){
+     vec2 d=(v-vec2(.69,.69))*vec2(1.53,1.);
+     float sky=exp(-5.8*dot(d,d));
+     gl_FragColor=vec4(vec3(.005,.009,.013)+sky*vec3(.006,.059,.098),1.);
+   }`,
     }),
   )
-  wires.forEach((g) => g.dispose())
-  grove.add(branches)
-  const beads = nodes.filter((_, i) => weights[i] >= 2)
-  const spheres = batch(
-    grove,
-    new T.SphereGeometry(0.065, 7, 4),
-    beads.length,
-    (o, i) => {
-      o.position.copy(beads[i])
-      o.scale.setScalar(0.62 + rng() * 0.72)
-      return 0xffffff
-    },
-    mat,
+  dark.renderOrder = -3
+  dark.frustumCulled = false
+  mesh.add(dark)
+  const u = {
+    studioMap,
+    root: { value: landing },
+    phase: { value: 0 },
+    turn: { value: 0 },
+    thaw: { value: 1 },
+    propagation: { value: 0 },
+    gather: { value: 1 },
+    height: { value: 720 },
+    windowMap: { value: null as T.Texture | null },
+    transmit: { value: 0 },
+  }
+  function pressed(main: boolean) {
+    return new T.ShaderMaterial({
+      defines: main ? { FOLD: 1 } : {},
+      transparent: !main,
+      uniforms: u,
+      vertexShader: `
+    varying vec3 V,N,P;
+    varying vec2 channel;
+    varying vec4 clip;
+    uniform float gather,height;
+    ${current}
+    void main(){
+      channel=uv;
+      vec3 p=tide(position);
+      #ifdef FOLD
+        // Return wall is already attached to the fork. The second wall
+        // draws out and overtakes it before the camera leaves the branch.
+        float arc=.5-.5*cos(6.2831853*(uv.x-.737));
+        float open=smoothstep(.0,.841,gather*1.23-.328*arc);
+        float sway=sin(6.2831853*uv.x+phase);
+        p+=normal*(.013*sway+.031*(1.-open)*sin(12.566371*uv.x-phase));
+        float spread=smoothstep(.0,.422,gather)*(.84+.16*open);
+        vec3 spine=vec3(p.x,root.y+(root.x-p.x)*.397-arc*1.984,root.z-1.416*arc);
+        p=mix(root,mix(spine,p,open),.002+.998*spread);
+        p.z-=sin(open*3.1415926)*.39;
+        p.y+=.069*open*sin(3.1415926*open);
+      #endif
+      vec4 eye=modelViewMatrix*vec4(p,1.);
+      P=p;
+      V=eye.xyz;
+      N=normalMatrix*normal;
+      #ifndef FOLD
+        // A small lower bound on the projected stem diameter keeps the
+        // narrowest stations connected under oblique projection.
+        float radius=uv.y*.22;
+        float px=2.*abs(eye.z)/(height*projectionMatrix[1][1]);
+        eye.xy+=normalize(N).xy*max(.0,px*1.02-radius);
+      #endif
+      clip=projectionMatrix*eye;
+      gl_Position=clip;
+    }`,
+      fragmentShader: `
+    varying vec3 V,N,P;
+    varying vec2 channel;
+    varying vec4 clip;
+    uniform sampler2D windowMap;
+    uniform float transmit;
+    ${current}
+    ${crystal}
+    void main(){
+      vec3 toward=normalize(-V);
+      vec3 east=normalize(cross(vec3(0.,1.,0.),toward));
+      vec3 up=cross(toward,east);
+      vec3 s=normalize(N);
+      vec3 n=normalize(vec3(dot(s,east),dot(s,up),abs(dot(s,toward))));
+      float t=channel.x;
+      float h=channel.y;
+      float rim=1.-n.z;
+      float light=impulse(12.*t);
+      vec3 base=vec3(.002,.026,.046);
+      float path=.26;
+      vec3 back=normalize(vec3(n.xy*.402+P.zy*.148,-.98));
+      #ifdef FOLD
+        vec2 lip=vec2(cos(12.56637*h-37.699*t+.29*phase),sin(18.84956*h+25.13274*t-.417*phase));
+        n=normalize(n+vec3(lip*.052,0.));
+        float turn=6.283185*t;
+        back=normalize(vec3(.521*n.xy+vec2(.329*cos(3.*turn-6.283185*h),.327*sin(4.*turn+12.56637*h)),-.91));
+        float bend=abs(dot(n.xy,back.xy));
+        path=.47+.5*smoothstep(.0,.69,n.z)+.16*cos(turn*2.-.49);
+        vec2 at=clip.xy/clip.w*.5+.5;
+        vec2 offset=(n.xy-.391*back.xy)*vec2(.109,.195)*path;
+        vec3 view=texture2D(windowMap,clamp(at-offset,.003,.997)).rgb;
+        base+=view*vec3(.715,.856,.979)*transmit;
+        base+=vec3(.03,.18,.263)*(.46+.54*bend);
+        light=impulse(2.8-2.8*cos(turn-4.64));
+      #endif
+      vec3 through=refract(vec3(0.,0.,-1.),n,1./1.456);
+      vec3 col=crystal(n,through,back,base,P*.362,.942,path);
+      float strength=dot(col,vec3(.279,.562,.159));
+      float alpha=1.;
+      col=mix(col,vec3(strength),.359)*.946;
+      float edge=smoothstep(.38,.968,rim);
+      float caustic=pow(max(0.,dot(n,normalize(vec3(-.32,.672,.68)))),11.);
+      vec3 frozen=vec3(.863,.949,.998);
+
+      #ifdef FOLD
+        float surf=sin(6.283185*h*3.+12.56637*t+.28*phase);
+        float ribbon=pow(max(0.,surf),9.);
+        float focus=1.-smoothstep(.025,.124,abs(dot(through,back)-.895));
+        float accent=ribbon*focus;
+        col*=.863+.193*cos(t*12.56637-2.91)*rim;
+        col+=vec3(.811,.927,1.)*.432*pow(max(0.,dot(n,normalize(vec3(.653,.426,.641)))),63.);
+        col+=vec3(.013,.473,.659)*(accent*(.671+.36*light)+.23*caustic);
+        col+=frozen*(.184+.232*rim)*edge+.227*caustic;
+        float key=.5+.5*cos(6.2831853*t-.813);
+        float wash=pow(max(0.,dot(n,normalize(vec3(-.35,.418,.68)))),5.);
+        float silk=smoothstep(.532,.74,n.y+.168*n.x)*(1.-smoothstep(.76,.979,n.y-.118*n.x));
+        col+=vec3(1.,.969,.927)*((.204*wash*wash*wash+.176*silk*silk)*(.26+.55*key));
+        float gather=1.-smoothstep(.12,.48,abs(cos(6.283185*h*4.+4.*t-.32*phase)-.81));
+        col+=light*vec3(.023,.208,.289)*(.537*rim+.283*surf+.213);
+        col+=gather*(.21+focus*.61)*vec3(.014,.372,.516);
+        col+=vec3(1.,.914,.819)*(.69*smoothstep(.75,.984,caustic))*(.462+.347*cos(12.56637*t));
+        col=mix(col,vec3(.99,.981,.939),.177*smoothstep(.5,.9,col.r));
+      #else
+        float seated=smoothstep(.082,.477,h);
+        float pin=pow(max(.0,dot(n,normalize(vec3(-.48,.606,.712)))),31.);
+        col+=frozen*(.075+.09*edge+.53*pin);
+        col+=vec3(.043,.69,.953)*(.086+.821*light)*(.22+.69*seated+.4*rim);
+        float luster=sin(P.y*14.+P.z*4.+P.x*4.+phase*.471);
+        float beacon=smoothstep(.176,.487,h);
+        float measure=length(fwidth(s));
+        alpha=mix(1.,smoothstep(.0,.791,n.z),.738*smoothstep(.091,.696,measure));
+        col+=frozen*pow(max(0.,n.x*.63+n.y*.338+n.z*.744),21.);
+        col*=.386+.591*smoothstep(-.979,.221,P.z)+.15*light;
+        col+=vec3(.383,.926,1.)*beacon*pow(max(0.,n.z),6.)*(.29+.43*light);
+        col+=vec3(.07,.307,.42)*smoothstep(.097,.27,h)*.396*luster;
+        col=mix(col,frozen,.075*(1.-thaw));
+        col+=vec3(.36,.74,1.)*pow(abs(luster),11.)*.236*max(0.,s.y);
+        col+=vec3(1.,.933,.798)*pow(max(0.,s.x*.437+s.z*.903),19.)*.324;
+      #endif
+      gl_FragColor=vec4(max(col,vec3(.003)),alpha);
+    }`,
+    })
+  }
+  const arbor = new T.Mesh(branches, pressed(false)),
+    fold = new T.Mesh(body, pressed(true))
+  arbor.frustumCulled = fold.frustumCulled = false
+  mesh.add(arbor)
+  // These are light footprints on named tips in the Blender model, not
+  // substitutes for the actual tapered, rounded glass at those stations.
+  const tips = new T.BufferGeometry()
+  tips.setAttribute(
+    'position',
+    new T.Float32BufferAttribute(
+      signal.nodes.flatMap((p) => p.slice(0, 3)),
+      3,
+    ),
   )
-  const base = Array.from({ length: spheres.count }, (_, i) => {
-    const matrix = new T.Matrix4()
-    spheres.getMatrixAt(i, matrix)
-    return matrix
-  })
-  const ranks = weights.filter((v) => v >= 2)
-  const sparks = new T.BufferGeometry().setFromPoints(nodes)
-  sparks.setAttribute('weight', new T.Float32BufferAttribute(weights, 1))
-  const pointMaterial = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-    uniforms: { growth, phase: mat.uniforms.phase, resolution: { value: 1 } },
-    vertexShader: `attribute float weight;uniform float phase,resolution,growth;varying float intensity;
-    void main(){vec4 p=modelViewMatrix*vec4(position,1.);
-      float order=5.-weight;
-      intensity=smoothstep(order-.17,order+.21,growth)*(.45+.55*pow(max(0.,cos(order*2.8-phase)),6.));
-      gl_Position=projectionMatrix*p;
-      gl_PointSize=clamp(resolution*(.092+weight*weight*.04)*(intensity+.5)/-p.z,3.,112.);
-    }`,
-    fragmentShader: `varying float intensity;
-    void main(){vec2 p=abs(gl_PointCoord-.5);float d=length(p);
-     float rays=exp(-min(p.x,p.y)*118.-d*7.);
-     gl_FragColor=vec4(vec3(.12,.61,1.)*(rays+exp(-d*10.)*2.1)+vec3(.89,1.,1.)*(1.-smoothstep(.073,.17,d)),intensity);
-    }`,
-  })
-  const points = new T.Points(sparks, pointMaterial)
-  points.renderOrder = 4
-  grove.add(points)
-  const path = new T.CatmullRomCurve3(signal.map(([x, y, z]) => new T.Vector3(x, y, z)))
-  const taper = new T.SplineCurve(signal.map(([, , , r], i) => new T.Vector2(i, r)))
-  const main = new T.TubeGeometry(path, 148, 1, 14)
-  const attr = main.attributes.position
-  for (let i = 0; i < attr.count; i++) {
-    const t = main.attributes.uv.getX(i),
-      a = main.attributes.uv.getY(i) * Math.PI * 2
-    const width =
-      taper.getPoint(path.getUtoTmapping(t, 0)).y * (1 + 0.17 * Math.sin(a * 2 + t * 23))
-    const v = path
-      .getPointAt(t)
-      .addScaledVector(new T.Vector3().fromBufferAttribute(main.attributes.normal, i), width)
-    attr.setXYZ(i, v.x, v.y, v.z)
-  }
-  // Keep the growing path, the travelling signal and the junction at the same coordinates.
-  const filament = crystal()
-  filament.uniforms.phase = mat.uniforms.phase
-  filament.uniforms.fade = mat.uniforms.fade
-  const loop = new T.Mesh(main, filament)
-  mesh.add(loop)
-  const portal = new T.Mesh(new T.SphereGeometry(1, 26, 15), mat)
-  portal.position.copy(origin)
-  portal.position.z = 0.69
-  mesh.add(portal)
-  const tracks = [false, true].map((m) => {
-    const home: [number, number, number] = m ? [1.24, -1.74, 9.7] : [0, 0, 7]
-    return {
-      emerge: rail([1.91, 0.46, 1.33], [1.22, 0.73, 2.14], [0.56, 0.91, 3.84], home),
-      approach: rail(
-        home,
-        [m ? 1.55 : 0.48, m ? -0.55 : 0.16, m ? 7 : 5.6],
-        [1.73, 0.86, 3.75],
-        [1.52, 0.59, 2.05],
-      ),
-    }
-  })
-  let previous = -1
-  const axis = new T.Vector3(),
-    transform = new T.Matrix4()
-  const focus = new T.Vector3()
-  function apply({ s, p }: Pose, w: number, m: boolean, time: number) {
-    const opening = s === 8 ? p : 0,
-      thaw = s === 6 ? p : 1
-    const pull = travel(opening, 0, 0.674, 0.13),
-      reveal = travel(thaw, 0.263, 1, -0.12)
-    const rig = tracks[+m],
-      eye = s === 6 ? rig.emerge(reveal) : rig.approach(pull)
-    const look = travel(opening, 0, 0.53, 0.38) + 1 - travel(thaw, 0.35, 1)
-    focus.set(m ? 1.24 : 0, m ? -1.74 : 0, 0).lerp(origin, look)
-    frameShot(
-      camera,
-      w,
-      eye,
-      focus,
-      (m ? 54 : 45) + 4 * (1 - reveal) - 3 * pull,
-      0.118 * (1 - reveal) - 0.077 * Math.sin(pull * Math.PI),
-    )
-    growth.value = 0.27 + 6.32 * travel(thaw, 0.27, 0.798, 0.18)
-    if (previous !== growth.value) {
-      previous = growth.value
-      base.forEach((matrix, i) => {
-        const amount = travel(growth.value, 4.88 - ranks[i], 5.42 - ranks[i])
-        spheres.setMatrixAt(i, transform.copy(matrix).scale(axis.setScalar(amount)))
-      })
-      spheres.instanceMatrix.needsUpdate = true
-    }
-    tips.opacity = 0.54 * travel(thaw, 0.583, 0.81)
-    const bloom = travel(thaw, 0.39, 0.81)
-    const pinch = travel(opening, 0.07, 0.51)
-    const stretch = 0.38 * (1 - bloom) + 0.31 * pinch
-    // Contract around the live junction, never around world zero.
-    loop.scale.set(1 - stretch, 1 - stretch * 0.84, 1 + 0.37 * stretch)
-    loop.position.copy(origin).multiplyScalar(stretch)
-    loop.position.y *= 0.84
-    grove.scale.set(1 - 0.32 * (1 - reveal), 1 + 0.15 * (1 - reveal), 1 + 0.54 * pull)
-    filament.uniforms.flow.value = 1.12 * (1 - bloom) + 0.22 * pinch
-    portal.scale.setScalar(0.113 + travel(opening, 0.052, 0.55) * 0.73)
-    grove.rotation.z = 0.31 * (1 - reveal) - 0.127 * pull + 0.021 * Math.sin(time * 0.47)
-    grove.rotation.y = -0.29 * (1 - reveal) + 0.173 * pull
-    mat.uniforms.phase.value = time * 2.7 + pull * 12 - 14 * (1 - reveal)
-    mat.uniforms.fade.value = travel(thaw, 0.42, 0.79)
-    pointMaterial.uniforms.resolution.value = innerHeight
-  }
-  function lens() {
-    const point = portal.position.clone().project(camera)
-    return new T.Vector3(
-      0.5 + 0.5 * point.x,
-      0.5 + 0.5 * point.y,
-      (portal.scale.x * 0.5 * camera.projectionMatrix.elements[5]) /
-        portal.position.distanceTo(camera.position),
+  tips.setAttribute(
+    'pulse',
+    new T.Float32BufferAttribute(
+      signal.nodes.flatMap((p) => p.slice(3)),
+      2,
+    ),
+  )
+  const light = new T.Points(
+    tips,
+    new T.ShaderMaterial({
+      uniforms: u,
+      blending: T.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+     attribute vec2 pulse;
+     uniform float height;
+     varying float weight,thickness;
+     ${current}
+     void main(){
+       vec4 eye=modelViewMatrix*vec4(tide(position),1.);
+       float power=impulse(pulse.y);
+       weight=.832+.91*power;
+       thickness=height*projectionMatrix[1][1]/max(.01,-eye.z)*pulse.x;
+       eye.z+=pulse.x*1.29;
+       gl_Position=projectionMatrix*eye;
+       gl_PointSize=clamp(thickness*4.65,3.,214.);
+       thickness=thickness/gl_PointSize;
+     }`,
+      fragmentShader: `
+     varying float weight,thickness;
+     void main(){
+       float radius=length(gl_PointCoord-.5);
+       float flare=exp(-radius*10.7);
+       vec2 q=(gl_PointCoord-.5)/max(.01,thickness);
+       float caustic=1.-smoothstep(.02,.249,length(q+vec2(.156,.227)));
+       float dome=1.-smoothstep(.341,.496,length(q));
+       vec3 light=vec3(.083,.593,.907)*(flare+.576*dome)+vec3(.916,.987,1.)*exp(-radius*31.);
+       gl_FragColor=vec4(light+.653*caustic,weight);
+     }`,
+    }),
+  )
+  light.frustumCulled = false
+  light.renderOrder = 2
+  mesh.add(light)
+  const portal = landing.clone()
+  function apply(pose: Pose, w: number, m: boolean, time: number, level: number) {
+    const { opening, thaw, peel } = signalCamera(camera, pose, w, m)
+    // Keep the high-density joint when it fills the lens. Use matching
+    // sparse rails in the portrait pullback and under the outgoing portal.
+    const compact = (m || !level) && thaw > 0.763
+    fold.geometry = compact ? smallFold : body
+    arbor.geometry = compact ? fine : branches
+    const wave = travel(thaw, 0.241, 0.842, 0.073)
+    u.propagation.value = wave * 7 + opening * 3
+    u.gather.value = travel(thaw, 0.541, 0.817, 0.041)
+    u.phase.value = time * 0.744 + opening * 2.46
+    u.turn.value = peel
+    u.height.value = innerHeight
+    u.thaw.value = wave
+    bearing(arbor, m)
+    bearing(fold, m)
+    bearing(light, m)
+    fold.visible = u.gather.value > 0.05
+    portal.copy(landing).project(camera)
+    portal.set(
+      0.5 + 0.5 * portal.x,
+      0.5 + 0.5 * portal.y,
+      0.055 + travel(opening, 0.06, 0.61) * 0.518,
     )
   }
-  return { ...scene, apply, lens }
+  return {
+    ...scene,
+    apply,
+    lens: () => portal,
+    pane: {
+      mesh: fold,
+      view(tex: T.Texture | null) {
+        u.windowMap.value = tex
+        u.transmit.value = tex ? 1 : 0
+      },
+    },
+    dispose() {
+      fold.geometry = body
+      arbor.geometry = branches
+      fine.dispose()
+      smallFold.dispose()
+      scene.dispose()
+      release(fold)
+    },
+  }
 }
