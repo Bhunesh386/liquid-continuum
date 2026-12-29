@@ -121,6 +121,7 @@ try {
       })
       console.log(b.version(), env)
       if (mode === 'keys') {
+        const counters = []
         for (const [i, [s, t]] of (process.env.SHOTS
           ? JSON.parse(process.env.SHOTS)
           : [
@@ -156,8 +157,10 @@ try {
           )
           assert.deepEqual(errors, [])
           assert(await p.locator('html.film.loaded').count(), 'Graphics fell back during seek')
+          counters.push(await p.evaluate(() => window.continuum))
           await p.screenshot({ path: file + String(i).padStart(2, '0') + '.jpg', quality: 92 })
         }
+        writeFileSync(file + '-keys.json', JSON.stringify(counters))
       } else {
         await p.waitForTimeout(movie ? 850 : 2300)
         if (movie && !mobile && !cut) {
@@ -191,7 +194,14 @@ try {
             if (cut) {
               for (const s of selection) {
                 scrollTo(0, stops[s])
-                await wait(510)
+                const start = performance.now()
+                function unsettled() {
+                  const { s: k, p } = window.continuum
+                  return Math.abs(stops[k] + p * (stops[k + 1] - stops[k]) - stops[s]) > 1
+                }
+                while (unsettled() && performance.now() - start < 8000) await wait(25)
+                if (unsettled()) throw Error('Shot did not settle at ' + s)
+                await wait(300)
                 segment = s
                 await run(s, period, false)
                 await wait(225)

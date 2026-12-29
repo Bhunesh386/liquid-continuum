@@ -1,24 +1,28 @@
 import { route, odometer, tracking } from './tracking'
 import { travel as glide } from '../motion'
 import { relief } from '../render/relief'
-import { sky, ice } from './weather'
+import { sky, ice, spindrift } from './weather'
 import * as T from 'three'
-import { ease, random, type Pose } from '../timeline'
-import { batch, crystal, environment, model, thread } from './common'
+import { random, type Pose } from '../timeline'
+import { batch, crystal, environment, model } from './common'
 const height = (x: number, z: number) =>
   0.065 * Math.sin(x * 0.6 + z * 0.91) + 0.044 * Math.cos(z * 1.5 + x)
 export async function canyon(signal: AbortSignal) {
-  const [body, tire, prism, terrain, rock] = await Promise.all([
+  const [body, tire, prism, terrain, gorge, fracture, divide, ablation] = await Promise.all([
     model('chassis', signal),
     model('wheel', signal),
     model('crystal', signal),
     relief(signal),
-    model('crag', signal),
+    model('gorge', signal),
+    relief(signal, 'cleavage'),
+    relief(signal, 'divide'),
+    relief(signal, 'ablation'),
   ])
   const scene = environment(0x79b5d5, 0xd4f3ff, 0.023)
   const { mesh, camera } = scene
   const travel = { value: 0 }
-  sky(mesh, terrain)
+  sky(mesh, terrain, false, divide)
+  const wind = spindrift(mesh, terrain, travel)
   const rng = random(84)
   const rover = new T.Group()
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true })
@@ -138,41 +142,20 @@ export async function canyon(signal: AbortSignal) {
     }),
   )
   beams.renderOrder = 4
-  const ground = new T.PlaneGeometry(42, 134, 36, 86).rotateX(-Math.PI / 2).translate(0, 0, -24)
+  const ground = new T.PlaneGeometry(1, 1, 24, 102).rotateX(-Math.PI / 2)
   const a = ground.attributes.position
   for (let i = 0; i < a.count; i++) {
-    const x = a.getX(i),
-      z = a.getZ(i)
-    a.setY(i, height(x, z) + Math.max(0, Math.abs(x) - 10.5) * (0.2 + rng() * 0.4))
+    const f = 2 * a.getX(i),
+      t = 2 * a.getZ(i)
+    const x = 14 * f + 24 * f ** 3,
+      z = t * 62 + 72 * t ** 3 - 17
+    const rise = Math.max(0, Math.abs(x) - 6)
+    const snow = (0.096 + rng() * 0.107) * rise + 0.00036 * Math.max(0, Math.abs(z + 12) - 47) ** 2
+    a.setXYZ(i, x, height(x, z) + snow, z)
   }
   ground.computeVertexNormals()
-  mesh.add(new T.Mesh(ground, ice(terrain, travel, true)))
-
-  // A folded wall on each side avoids hundreds of overlapping cliff faces.
-  for (const sign of [-1, 1]) {
-    const wall = new T.PlaneGeometry(1, 1, 134, 13)
-    const pos = wall.attributes.position
-
-    const field = random(sign + 9)
-    for (let i = 0; i < pos.count; i++) {
-      const t = pos.getX(i),
-        u = pos.getY(i) + 0.5,
-        z = t * 128 - 24
-      const crest = 10 + 4 * Math.sin(t * 32) + 3 * Math.cos(t * 79) + 1.7 * Math.cos(t * 286)
-      const rib = 0.5 + 0.5 * Math.sin(t * 220 + u * 1.4)
-      const x = 11.5 + u * 3 + 3.7 * rib + 1.4 * Math.cos(t * 42) + field() * 1.47
-      pos.setXYZ(i, x * sign, crest * u + field() - 0.8, z)
-    }
-    wall.computeVertexNormals()
-    mesh.add(new T.Mesh(wall, ice(terrain, travel, false)))
-  }
-  batch(mesh, rock, 57, (o, i) => {
-    o.position.set((i % 2 ? 1 : -1) * (10.3 + rng() * 9), 0.4, 20 - rng() * 92)
-    o.scale.setScalar(0.12 + rng() * 0.95)
-    o.scale.y *= 1.1 + 2.3 * Math.sin(i * 1.34) ** 2
-    o.rotation.set(0.24 * Math.cos(i), i * 2.4, 0.29 * Math.sin(i))
-    return 0x91b6c9
-  })
+  mesh.add(new T.Mesh(ground, ice(terrain, travel, true, fracture)))
+  mesh.add(new T.Mesh(gorge, ice(terrain, travel, false, fracture, ablation)))
   const gems = batch(mesh, prism, 38, (o, i) => {
     o.position.set(i === 0 ? 6.4 : 7 + rng() * 4, 0, i === 0 ? -32 : -32 + (rng() - 0.5) * 14)
     o.scale.setScalar(i === 0 ? 2.1 : 0.24 + rng() * 1.1)
@@ -204,20 +187,6 @@ export async function canyon(signal: AbortSignal) {
   gems.material = fissure
   jewel.material.dispose()
   jewel.material = fissure
-  const ribbon = new T.Mesh(
-    thread(
-      [
-        new T.Vector3(-2, -1, -10),
-        new T.Vector3(-5, 2, -2),
-        new T.Vector3(-7, 8, -8),
-        new T.Vector3(-11, 19, -11),
-      ],
-      0.268,
-    ),
-    crystal(),
-  )
-  mesh.add(ribbon)
-  ribbon.frustumCulled = false
   const shade = new T.Mesh(
     new T.CircleGeometry(1, 32),
     new T.ShaderMaterial({
@@ -284,8 +253,7 @@ export async function canyon(signal: AbortSignal) {
   function apply({ s, p }: Pose, w: number, m: boolean, time: number, level: number) {
     const enter = s === 3 ? 1 - glide(p, 0.39, 1, 0.28) : 0
     const t = s < 5 ? 0 : s === 5 ? p : 1
-    ribbon.visible = t < 0.19 && !m && enter < 0.9
-    ribbon.scale.setScalar((1 - ease(t, 0, 0.19)) * (1 - ease(enter, 0.1, 0.9)))
+
     const distance = odometer(t)
     const macro = s === 6 ? glide(p, 0, 0.595, 0.14) : 0
     // Retain the hero prism and thin the surrounding field on narrow screens.
@@ -319,6 +287,7 @@ export async function canyon(signal: AbortSignal) {
     wheels.instanceMatrix.needsUpdate = true
     tread.instanceMatrix.needsUpdate = true
     travel.value = distance
+    wind.value = time
     snow.position.set(car.x, 3, car.z)
     snow.material.uniforms.age.value = time
     flakes.setDrawRange(0, level ? (m ? 680 : 900) : 450)
@@ -328,7 +297,11 @@ export async function canyon(signal: AbortSignal) {
   return {
     ...scene,
     apply,
+    fracture,
     dispose() {
+      fracture.dispose()
+      divide.dispose()
+      ablation.dispose()
       terrain.dispose()
       scene.dispose()
     },

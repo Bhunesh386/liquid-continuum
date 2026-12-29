@@ -9,6 +9,8 @@ export interface Pack {
   dispose(): void
   mesh: T.Object3D
   camera?: T.Camera
+  mist?: T.Texture
+  fracture?: T.Texture
   disc?: T.Vector3
   lens?(): T.Vector3
 }
@@ -189,7 +191,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     if (composite) {
       draw(other)
       const destination = captureTransmission(level === 2 ? 2 : 1, m)!
-      blend.configure(destination, s, x, w)
+      blend.configure(destination, s, x, w, pack?.mist)
       renderer.clear()
     }
     if (pack) draw(pack)
@@ -198,18 +200,18 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       if (s === 6 && other.lens) blend.track(other.lens())
       renderer.render(blend.surface, camera)
     } else if (other) draw(other)
-    const lens = composite
-      ? null
-      : captureTransmission(
-          id === 'orbit' && pose.orbit > 0.12 && pose.descent < 0.46 ? level : 0,
-          m,
-        )
+    const ice = s === 3 || s === 4 || (s === 5 && p < 0.48)
+    const lens =
+      composite && !ice
+        ? null
+        : captureTransmission(ice || (id === 'orbit' && pose.orbit > 0.12) ? level : 0, m)
     glass.transmission(
       lens,
       lens ? ease(pose.orbit, 0.123, 0.218) * (0.54 + 0.46 * ease(pose.orbit, 0.42, 0.59)) : 0,
       pack?.disc,
+      other?.fracture ?? pack?.fracture,
     )
-    if (s <= 2 || (s === 3 && p < 0.46) || s === 17 || (s === 16 && p > 0.33)) {
+    if (s <= 2 || ice || s === 17 || (s === 16 && p > 0.33)) {
       glass.apply(pose, w, m, intro, time, input, level)
       renderer.clearDepth()
       renderer.render(glass.group, camera)

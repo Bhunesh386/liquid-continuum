@@ -31,3 +31,29 @@ test('native reversal settles and the return portal can be canceled before the s
   await expect(page.locator('.seam')).toHaveCSS('opacity', '0')
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
+
+test('a cold descent keeps live lettering paired with the rendered scene', async ({ page }) => {
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/gorge.glb', async (route) => {
+    await gate
+    await route.continue()
+  })
+  await page.goto('/?diagnostic=still#hero')
+  await page.waitForFunction(() => Reflect.get(window, 'continuum')?.stops)
+  const request = page.waitForRequest('**/gorge.glb')
+  await page.evaluate(() => scrollTo(0, Reflect.get(window, 'continuum').stops[4] + 5))
+  await request
+  try {
+    await expect(page.locator('#stage')).toHaveAttribute('data-pack', 'studio')
+    await expect(page.locator('html')).toHaveAttribute('data-scene', 'hero')
+    await expect(page.locator('#thawline')).toBeHidden()
+  } finally {
+    release()
+  }
+  await expect(page.locator('#stage')).toHaveAttribute('data-pack', 'canyon')
+  await expect(page.locator('html')).toHaveAttribute('data-scene', 'thawline')
+  await expect(page.locator('#thawline')).toBeVisible()
+})

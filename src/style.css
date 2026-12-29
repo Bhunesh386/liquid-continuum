@@ -1363,6 +1363,20 @@ nav a:is(:hover, :focus-visible):after {
   }
 }
 
+.film.loaded #thawline:before {
+  background: none;
+}
+.film.loaded #thawline .copy p:last-of-type {
+  background: none;
+}
+@media (min-aspect-ratio: 19/20) and (min-width: 781px) {
+  .film #thawline h2 {
+    font-size: min(15.65vw, 27svh);
+  }
+  .film #thawline .number {
+    font-size: min(17vw, 27svh);
+  }
+}
 /* A grazing edge around the liquid controls, with a quiet center for the label. */
 .liquid {
   position: relative;

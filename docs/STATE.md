@@ -1,6 +1,8 @@
-# Liquid Continuum continuation · 28 December 2026
+# Liquid Continuum continuation · 29 December 2026
 
 ## V10.4 - Optical reconstruction
+
+- SB03. The upper orbital wall now banks and freezes across two moving cloud banks, carrying fractured fins, melt droplets and the THAWLINE split. Sculpted a two-bank gorge with receding shelves, a baked distant divide, ablation and fracture maps, moving spindrift and separate approach rails. Blender Workbench and the production site were inspected. Fixed a delayed-load lettering mismatch seen in Chrome. Compared SB03, V3 and .cache/snowbefore104 with .cache/descent104, including intermediate keys and live forward/reverse desktop and emulated portrait recordings. Seven Meshopt GLBs validated. Typecheck, 17 targeted unit tests and both motion browser tests passed, including delayed GLB delivery. The high pass is still brighter and the far slopes less detailed than V4. Next rebuild the rover from SB04 side and rear details, deepen its tracks, coordinate wheel spray and follow the illuminated right face into SB05. Continue SB06–15 and validate the full route.
 
 - SB02. Reworked the cut through the right shoulder and the projected sky so Earth is first seen as a limb within the glass. The optical wall now covers the boundary during the pullback. Reframed the rising horizon, night lights, weather, lettering and orbital glints. Fixed a visible ring cutoff over land at 60%. Inspected SB02, SB03 and V3 against .cache/orbit104 including intermediate frames and live Chrome forward/reverse movies in both viewports. Typecheck and 11 affected tests passed. The baked 185 KB cloud atlas is artistic, not geospatial data. The returning foreground is still more curved than the board. Next carry the arc through cloud to the diagonal frozen edge in SB03, then address the rover and remaining boards.
 

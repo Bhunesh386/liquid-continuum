@@ -107,6 +107,9 @@ function jump(hash: string, focus = true) {
   playing = false
   input.clear()
   settings.open = false
+  // An anchor moves keyboard focus immediately. Use the matching static
+  // composition until its first GPU frame is available.
+  if (active !== i && !direct()) root.classList.remove('loaded')
   pos = { s: stable[i], p: 0 }
   dirty = true
   scrollTo(0, positionY(pos))
@@ -179,7 +182,11 @@ function paint(y = presentation.reset(scrollY)) {
     const el = sections[page],
       travel = extra[page] || 0
     const voyage =
-      state.s === 1 ? 1 - ease(state.orbit, 0.049, 0.174) + ease(state.orbit, 0.729, 0.892) : 1
+      state.s === 1
+        ? 1 - ease(state.orbit, 0.049, 0.174) + ease(state.orbit, 0.729, 0.892)
+        : state.s === 3
+          ? 1 - ease(state.p, 0.034, 0.176) + ease(state.p, 0.786, 0.951)
+          : 1
     root.style.setProperty('--voyage', String(voyage))
     root.toggleAttribute('data-immersed', voyage < 0.1)
     if (page === 0) {
@@ -188,7 +195,10 @@ function paint(y = presentation.reset(scrollY)) {
     }
     if (page === 1) el.style.setProperty('--arrival', String(ease(state.orbit, 0.855, 0.985)))
     el.style.opacity = String(opacity)
-    el.inert = opacity < 0.65 || (state.s === 1 && page === 1 && state.p < 0.955)
+    el.inert =
+      opacity < 0.65 ||
+      (state.s === 1 && page === 1 && state.p < 0.955) ||
+      (state.s === 3 && page === 2 && state.p < 0.932)
     const progress = pos.s === stable[page] ? pos.p : pos.s > stable[page] ? 1 : 0
     if (page === 5)
       exhibits.forEach((card, i) => {
@@ -320,7 +330,10 @@ function frame(now: number) {
   const target = scrollY
   const moving = presentation.y !== target
   const y = frozen ? presentation.reset(target) : presentation.follow(target, delta)
-  const state = dirty || moving ? paint(y) : pose(pos)
+  // A fast scroll can outrun an incoming GLB. Hold the entire last frame,
+  // including its type, until the corresponding GPU pass is ready.
+  const repaint = dirty || moving
+  const state = pose(repaint ? locate(y, a) : pos)
   dirty = false
   age += dt
   input.tick(dt)
@@ -334,9 +347,12 @@ function frame(now: number) {
     const start = performance.now()
     if (frozen) input.clear()
     const ok = gpu.frame(state, intro, frozen ? stillTime : age, input, frozen ? 1 : tier)
+    if (ok && repaint) paint(y)
     if (ok && diagnostic) record(gpu.renderer, pos, a, tier, delta, performance.now() - start)
-    if (!ok) dirty = true
-    else if (!failed) root.classList.add('loaded')
+    if (!ok) {
+      dirty = true
+      if (active >= 0 && active !== state.page) sections[active].inert = true
+    } else if (!failed) root.classList.add('loaded')
     if (ok && !frozen && delta && quality.selectedIndex === 0) adaptive.sample(delta)
   } catch (e) {
     console.error(e)

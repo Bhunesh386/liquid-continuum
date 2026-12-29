@@ -50,15 +50,14 @@ def chase(out):
         bpy.ops.object.camera_add()
         camera = bpy.context.object
         camera.name = 'Follow portrait' if narrow else 'Follow'
-        r = 13.4 if narrow else 16.5
-        path = [(sin(2.75)*r,2.76,cos(2.75)*r),
-                (8.05 if narrow else 7.23,3.5,-7.43),
-                (9.31 if narrow else 7.86,2.73,.67),
-                (6.03,1.77,9.05 if narrow else 5.54),
-                (2.19,1.25,10.45 if narrow else 5.95),
-                (-3.74,.95,9.86 if narrow else 5.44),
-                (-9.92 if narrow else -6.25,1.15,2.94),
-                (-10.01 if narrow else -6.34,1.52,-.56)]
+        # Stay on the outside of the bend while the vehicle passes us.
+        # The far sweep is wide, the rear angle tightens toward wheel height.
+        path = [(-7.61,4.08,-18.97),(-9.16,3.6,-9.92),(-9.45,2.94,.7),
+                (-7.91,2.22,7.83),(-5.76,1.62,10.21),(-4.29,1.14,9.88),
+                (-7.37,1.06,6.07),(-10.01,1.48,.32)] if narrow else [
+                (-6.21,4.08,-17.86),(-8.11,3.6,-9.32),(-8.59,3.18,.68),
+                (-6.96,2.64,5.39),(-4.13,1.67,7.02),(-2.86,1.01,6.45),
+                (-5.13,1.01,3.92),(-6.34,1.36,.09)]
         for i,(x,y,z) in enumerate(path):
             camera.location = (x,-z,y)
             camera.keyframe_insert(data_path='location',frame=i*12)

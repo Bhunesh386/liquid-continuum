@@ -34,7 +34,7 @@ execFileSync(
   ],
   { stdio: 'inherit' },
 )
-for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar']) {
+for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar', 'gorge']) {
   const file = exportDir + '/' + name + '.glb'
   const raw = readFileSync(file)
   const { issues } = await validator.validateBytes(raw)
@@ -87,7 +87,9 @@ for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar']) {
   assert(
     triangles > 0 &&
       triangles <=
-        { chassis: 1200, wheel: 700, crystal: 70, tower: 164, crag: 40, cedar: 72 }[name],
+        { chassis: 1200, wheel: 700, crystal: 70, tower: 164, crag: 40, cedar: 72, gorge: 10700 }[
+          name
+        ],
     name + ' ' + triangles,
   )
   console.log(name, triangles, 'triangles')
@@ -96,6 +98,9 @@ for (const name of ['chassis', 'wheel', 'crystal', 'tower', 'crag', 'cedar']) {
 }
 writeFileSync('src/scenes/signal.json', readFileSync(exportDir + '/signal.json'))
 writeFileSync('src/scenes/chase.json', readFileSync(exportDir + '/chase.json'))
+writeFileSync('public/assets/ablation.webp', readFileSync(exportDir + '/ablation.webp'))
+writeFileSync('public/assets/divide.webp', readFileSync(exportDir + '/divide.webp'))
+writeFileSync('public/assets/cleavage.webp', readFileSync(exportDir + '/cleavage.webp'))
 writeFileSync('public/assets/atmosphere.webp', readFileSync(exportDir + '/atmosphere.webp'))
 writeFileSync('public/assets/studio.webp', readFileSync(exportDir + '/studio.webp'))
 writeFileSync('src/render/studio.json', readFileSync(exportDir + '/studio.json'))

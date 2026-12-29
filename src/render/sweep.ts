@@ -2,6 +2,7 @@ import * as T from 'three'
 import { key, mix, type Pose } from '../timeline'
 import { travel } from '../motion'
 import studio from './studio.json'
+import { iceRoute } from './freeze'
 import { aperture } from './aperture'
 
 const tau = Math.PI * 2
@@ -18,7 +19,10 @@ export function shell(rows: number, sides: number) {
         b = ((i + 1) % rows) * sides,
         q = (j + 1) % sides
       position.setXYZ(a + j, Math.cos((tau * j) / sides), Math.sin((tau * j) / sides), i)
-      index.set([a + j, a + q, b + j, b + j, a + q, b + q], 6 * (a + j))
+      index.set(
+        [a + j, a + q, b + j, b + j, a + q, b + q],
+        6 * (((i + Math.floor(rows / 4)) % rows) * sides + j),
+      )
     }
   g.setIndex(new T.BufferAttribute(index, 1))
   g.setAttribute('position', position)
@@ -68,7 +72,8 @@ export function coefficients(rows: number) {
     const contact = pose.s >= 16,
       o = contact ? 0 : pose.orbit
     const gather = pose.s === 16 ? travel(pose.p, 0.53, 0.753) : 1
-    const id = [w, m, intro, o, contact, gather].join()
+    const drive = pose.s === 5 ? pose.p : 0
+    const id = [w, m, intro, o, contact, gather, pose.descent, drive].join()
     if (last === id) return
     last = id
     if (contact) {
@@ -96,6 +101,7 @@ export function coefficients(rows: number) {
       map.needsUpdate = true
       return
     }
+    const ice = pose.descent > 0 ? iceRoute(w, m, pose.descent, drive) : null
     const rim = aperture(o, m)
     const expand = travel(intro, 0, 0.223, 0.25)
     const opening = travel(intro, 0.187, 0.415, -0.07)
@@ -217,6 +223,7 @@ export function coefficients(rows: number) {
       data[k + 5] = v
       data[k + 6] = shear
       data[k + 7] = flute
+      if (ice) ice.apply(data, k, sin, cos)
     }
     map.needsUpdate = true
   }

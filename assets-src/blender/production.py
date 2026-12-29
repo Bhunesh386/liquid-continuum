@@ -129,7 +129,16 @@ def cedar():
           ['324C25','4E762D','507326','749D34','96AF43'],fracture=True)
 
 
-for build in (crystal, chassis, wheel, tower, crag, cedar):
+sys.path.insert(0, str(Path(__file__).parent))
+sys.dont_write_bytecode = True
+import glacier
+
+
+def gorge():
+    glacier.gorge(paint)
+
+
+for build in (crystal, chassis, wheel, tower, crag, cedar, gorge):
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
     build()
@@ -138,14 +147,16 @@ for build in (crystal, chassis, wheel, tower, crag, cedar):
         export_yup=True,export_extras=False)
 
 
-sys.path.insert(0, str(Path(__file__).parent))
-sys.dont_write_bytecode = True
 from curves import studio
 studio(out)
 from light import bake
 bake(out)
 from atmosphere import bake as weather
 weather(out)
+from cleavage import bake as freeze
+freeze(out)
+glacier.divide(out)
+glacier.ablation(out)
 from curves import chase, network
 chase(out)
 network(out)

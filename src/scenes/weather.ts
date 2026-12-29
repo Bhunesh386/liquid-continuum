@@ -1,17 +1,17 @@
 import * as T from 'three'
 
 // Eye rays intersect a cloud deck, with a second, finer layer close to the horizon.
-export function sky(mesh: T.Scene, relief: T.Texture, warm = false) {
+export function sky(mesh: T.Scene, relief: T.Texture, warm = false, divide?: T.Texture) {
   const dome = new T.Mesh(
     new T.SphereGeometry(162, 24, 12),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { relief: { value: relief } },
+      uniforms: { relief: { value: relief }, divide: { value: divide ?? null } },
       defines: warm ? { SUNSET: 1 } : {},
       vertexShader: `varying vec3 ray;
    void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
-      fragmentShader: `varying vec3 ray;uniform sampler2D relief;
+      fragmentShader: `varying vec3 ray;uniform sampler2D relief,divide;
    float field(vec2 p){return texture2D(relief,p).r;}
    void main(){
      vec3 d=normalize(ray);
@@ -26,19 +26,16 @@ export function sky(mesh: T.Scene, relief: T.Texture, warm = false) {
      vec3 c=mix(air,cloud,max(density,smoothstep(0.,.23,-d.y)));
      c+=vec3(1.,.67,.29)*(.31*exp(-s*2.8)+1.1*exp(-s*18.)+1.-smoothstep(.021,.024,s));
      #else
-     vec3 c=mix(vec3(.84,.946,1.),vec3(.055,.238,.37),smoothstep(0.,.54,h));
-     c=mix(c,vec3(.96,.99,1.),density*.74);
-     // Serrated, snow-lit distant massif, seen through several kilometres of haze.
-     float az=atan(d.x,d.z);
-     for(int i=0;i<3;i++){
-       float k=float(i);
-       float ridge=.067+field(vec2(az*.34,k*.2))*.24+field(vec2(az*1.94,k*.31))*.045-k*.057;
-       float y=ridge-h;
-       float g=field(vec2(az*.68+h*.36,h*.42+k*.15));
-       vec3 rock=mix(vec3(.156,.37,.51),vec3(.936,.99,1.),smoothstep(.39,.76,g+.08-y*1.25));
-       if(y>0.)c=mix(rock,vec3(.878,.953,1.),.6-k*.18+.27*(1.-smoothstep(.0,.12,h)));
-     }
-     c+=vec3(.79,.937,1.)*.105*exp(-h*9.);
+     float a=atan(d.x,d.z);
+     vec3 c=mix(vec3(.91,.98,1.),vec3(.109,.331,.49),smoothstep(.052,.537,d.y));
+     c=mix(c,vec3(.96,.984,1.),density*.71);
+     float lift=(d.y+.046)/.357;
+     vec4 summit=texture2D(divide,vec2(.5+a*.15915494,1.-clamp(lift,.003,.997)));
+     c=mix(c,summit.rgb*vec3(.884,.955,1.),smoothstep(.19,.88,summit.a));
+     vec3 floorAir=mix(vec3(.742,.864,.935),vec3(.912,.963,.993),smoothstep(.27,.79,field(d.xz*1.58+d.y)));
+     c=mix(c,floorAir,1.-smoothstep(-.147,.076,d.y));
+     float sun=length(d-normalize(vec3(.681,.398,-1.)));
+     c+=vec3(1.,.93,.798)*(.22*exp(-sun*4.)+.43*exp(-sun*15.)+.94*exp(-sun*73.));
      #endif
      gl_FragColor=vec4(c,1.);
    }`,
@@ -49,14 +46,25 @@ export function sky(mesh: T.Scene, relief: T.Texture, warm = false) {
   mesh.add(dome)
 }
 
-export function ice(relief: T.Texture, distance: { value: number }, ground: boolean) {
+export function ice(
+  relief: T.Texture,
+  distance: { value: number },
+  ground: boolean,
+  fracture: T.Texture,
+  ablation?: T.Texture,
+) {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { relief: { value: relief }, distanceTravelled: distance },
+    uniforms: {
+      relief: { value: relief },
+      fracture: { value: fracture },
+      ablation: { value: ablation ?? null },
+      distanceTravelled: distance,
+    },
     defines: ground ? { FLOOR: 1 } : {},
-    vertexShader: `varying vec3 P,N;
-   void main(){P=position;N=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform sampler2D relief;uniform float distanceTravelled;varying vec3 P,N;
+    vertexShader: `varying vec3 P,N;varying vec2 coords;
+   void main(){P=position;N=normal;coords=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `uniform sampler2D relief,fracture,ablation;uniform float distanceTravelled;varying vec3 P,N;varying vec2 coords;
    float field(vec2 p){return texture2D(relief,p).r;}
    void main(){
     float depth=length(P-cameraPosition);
@@ -68,7 +76,8 @@ export function ice(relief: T.Texture, distance: { value: number }, ground: bool
     float grain=field(uv*.6);
     float ridge=field(uv*vec2(.12,.036)+grain*.012);
     vec3 col=mix(vec3(.346,.578,.725),vec3(.987,1.,1.),clamp(.13+slope*.66+ridge*.43+grain*.14+n.z*.38,.0,1.));
-    float track=abs(P.x-1.7*(1.-cos(P.z/17.)))-1.22;
+    float curve=1.7*(1.-cos(P.z/17.))+2.26*sin(.186*P.z)*smoothstep(1.,19.,P.z)+.227*max(0.,P.z-8.);
+    float track=abs(P.x-curve)-1.22;
     float rut=1.-smoothstep(.255,.37,abs(track)+grain*.065);
     float edge=1.-smoothstep(.0,.086,abs(abs(track)-.349)+.044*grain);
     float tread=smoothstep(.01,.086,abs(fract(P.z*4.04+abs(track)*1.41)-.5));
@@ -80,21 +89,108 @@ export function ice(relief: T.Texture, distance: { value: number }, ground: bool
     col+=trail*edge*vec3(.174,.19,.23);
     col+=smoothstep(.86,.99,grain)*.46;
     #else
-    vec2 uv=vec2(P.z+P.x*.41+P.y*.12,P.y);
-    float ice=field(uv*vec2(.129,.018));
-    float chips=field(uv*.58);
-    float seam=field(uv*vec2(.26,.029)+chips*.013);
-    float ledge=field(uv*vec2(.042,.31)+ice*.029);
-    float f=clamp(.28*abs(n.z)+.73*ice+.21*ledge+.21*chips-.32,0.,1.);
-    vec3 col=mix(vec3(.008,.08,.126),vec3(.163,.649,.804),f);
-    float split=1.-smoothstep(.0,.029,abs(seam-.4));
-    col+=vec3(.16,.63,.82)*(.28*split+smoothstep(.58,.83,seam)*.47);
-    float dust=smoothstep(.68,.93,.29*ledge+.35*chips+.26*ice+abs(n.y)*.52);
-    col=mix(col,vec3(.87,.97,1.),dust);
-    col+=vec3(.065,.44,.6)*exp(-abs(P.z+29.)*.41)*ice;
-    col=mix(col,air,(1.-smoothstep(0.,3.+chips*3.,P.y))*.68);
+    vec3 facet=normalize(cross(dFdx(P),dFdy(P)));
+    n=normalize(n+.214*facet);
+    vec2 uv=vec2(P.z-P.x*.46-P.y*.167,P.y+.39*P.x);
+    vec3 weights=pow(abs(n),vec3(3.));
+    weights/=max(.01,weights.x+weights.y+weights.z);
+    vec3 reliefN=texture2D(ablation,vec2(P.z*.064-.014*P.y,P.y*.056)).rgb*weights.x;
+    reliefN+=texture2D(ablation,P.xz*.079).rgb*weights.y;
+    reliefN+=texture2D(ablation,vec2(P.x*.071+.017*P.y,P.y*.061)).rgb*weights.z;
+    vec3 flutes=texture2D(ablation,vec2(.147*uv.x,.169*uv.y)+.033*reliefN.b).rgb;
+    flutes=mix(flutes,texture2D(ablation,P.xz*.21).rgb,.84*weights.y);
+    vec2 incl=2.42*(reliefN.rg-.5)+1.12*(flutes.rg-.5);
+    vec3 axis=normalize(vec3(.36,.0,1.));
+    n=normalize(n+axis*incl.x+vec3(0.,incl.y,0.));
+    float rough=field(uv*.162);
+    float grit=field(uv*.689);
+    vec3 face=texture2D(fracture,coords*vec2(2.86,.68)+vec2(.081,.034)*rough).rgb;
+    vec3 chips=texture2D(fracture,uv*vec2(.063,.21)+.017*grit).rgb;
+    float shelf=field(vec2(uv.x*.026,uv.y*.172+.64*coords.y)+.037*rough);
+    float fold=field(uv*vec2(.187,.018)+.054*face.r);
+    float groove=smoothstep(.17,.63,fold*.58+face.r*.67-.12);
+    float key=clamp(dot(n,normalize(vec3(-.412,.716,-.538)))+.59*(rough-.36),0.,1.);
+    float carve=clamp(.535*face.r+.334*fold+.181*shelf+.32*grit+.25*chips.r-.361,0.,1.);
+    float ice=clamp(.122*groove+.53*carve+.43*key,0.,1.);
+    vec3 col=mix(vec3(.006,.034,.063),vec3(.21,.462,.623),ice);
+    col*=.37+.34*key+.61*reliefN.b+.174*flutes.b;
+    float gritLine=face.g*groove+.42*chips.g+.225*smoothstep(.57,.95,fold);
+    col+=vec3(.3,.52,.624)*gritLine;
+    // A trapped band catches the sky under a lip of wind-packed snow.
+    float seam=length((P.zy-vec2(5.6,5.26))*vec2(.9,.48));
+    col+=vec3(.01,.478,.638)*exp(-seam*.37)*step(0.,P.x)*(.35+groove+face.g*3.);
+    col+=vec3(.039,.19,.27)*exp(-abs(P.z+29.)*.31)*groove;
+    float facing=smoothstep(-.043,.944,n.y);
+    float layer=.514*facing+.154*rough+.18*shelf+.093*chips.r+.156*grit+.165*reliefN.b;
+    float dust=smoothstep(.651,.877,layer)+.296*smoothstep(.53,.91,layer);
+    vec3 snow=mix(vec3(.39,.583,.723),vec3(.977,.993,1.),clamp(.69*key+.59*face.r+.37*grit,0.,1.));
+    col=mix(col,snow,min(1.,dust));
+    // White spindrift gathers in the hollows, rather than veiling the whole face.
+    float cloud=field(uv*vec2(.053,.129)+vec2(.004,.02)*grit);
+    float skirt=1.-smoothstep(.06,1.13+cloud*4.2,P.y);
+    col=mix(col,air,skirt*(.36+.396*cloud));
     #endif
-    gl_FragColor=vec4(mix(col,air,1.-exp(-.00078*depth*depth)),1.);
+    float haze=1.-exp(-.000193*depth*depth);
+    gl_FragColor=vec4(mix(col,air,haze),1.);
    }`,
   })
+}
+
+// Wind strips powder off ledges with the strongest crosswind. These banks
+// have a fixed depth in the gorge and can be passed, occluded and retraced.
+export function spindrift(mesh: T.Scene, relief: T.Texture, distance: { value: number }) {
+  const clock = { value: 0 }
+  const cloud = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 1),
+    new T.ShaderMaterial({
+      uniforms: { relief: { value: relief }, clock, distance },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+   varying vec2 st;
+   varying float layer,amount;
+   void main(){
+    layer=float(gl_InstanceID);
+    vec3 anchor=instanceMatrix[3].xyz;
+    vec4 eye=viewMatrix*vec4(anchor,1.);
+    vec2 span=vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+    st=uv;
+    amount=smoothstep(3.,13.,-eye.z)*(1.-smoothstep(39.,67.,-eye.z));
+    eye.xy+=position.xy*span;
+    gl_Position=projectionMatrix*eye;
+   }`,
+      fragmentShader: `
+   uniform float clock,distance;
+   uniform sampler2D relief;
+   varying vec2 st;
+   varying float layer,amount;
+   void main(){
+    vec2 wind=vec2(.025,-.016)*(clock*.27+.086*distance);
+    vec2 u=st*vec2(.89,.426)+.57*layer;
+    float v=texture2D(relief,u*.48-wind).r;
+    float f=.49*v+.34*texture2D(relief,u*1.32+v*.11-wind*2.).r+.17*texture2D(relief,u*3.91-wind*2.3).r;
+    float t=length((st-.5)*vec2(1.78,1.91));
+    float feather=1.-smoothstep(.256,.971,t+.479*(.5-f));
+    gl_FragColor=vec4(mix(vec3(.554,.731,.841),vec3(.974,.995,1.),f*1.32),
+     feather*amount*smoothstep(.341,.727,f)*.812);
+   }`,
+    }),
+    26,
+  )
+  const matrix = new T.Matrix4()
+  for (let i = 0; i < cloud.count; i++) {
+    const z = (i >> 1) * 8.2 - 49 + 1.4 * Math.sin(i * 4.16)
+    const side = i % 2 ? -1 : 1
+    const h = 0.95 + 1.48 * Math.sin(4.481 * i)
+    cloud.setMatrixAt(
+      i,
+      matrix
+        .makeScale(16 + 5 * Math.cos(9 * i), 6.2 + 1.093 * h, 1)
+        .setPosition((8.811 + 2.4 * Math.sin(z * 0.43)) * side, h + 1.194, z),
+    )
+  }
+  cloud.frustumCulled = false
+  cloud.renderOrder = 1
+  mesh.add(cloud)
+  return clock
 }

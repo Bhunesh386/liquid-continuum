@@ -1,3 +1,4 @@
+import { frozenEdge } from './freeze'
 import { receiver } from './receiver'
 import { coefficients, shell } from './sweep'
 import { glassVertex } from './wall'
@@ -57,6 +58,8 @@ export function sculpture() {
     type = nameMap()
   const u = {
     studioMap,
+    freeze: { value: 0 },
+    plates: { value: null as T.Texture | null },
     sections: { value: null as T.DataTexture | null },
     loose: { value: false },
     beadSize: { value: 0 },
@@ -84,7 +87,7 @@ export function sculpture() {
  varying vec3 world,norm;
  varying float thickness;
  varying vec4 rear;uniform sampler2D ink; uniform float night,letters,alpha,clock;
- uniform vec2 size; uniform vec4 touch;
+ uniform vec2 size; uniform vec4 touch;uniform float freeze;uniform sampler2D plates;varying vec2 wall;
  uniform vec3 planet; uniform sampler2D sceneMap;uniform float transmit;
  uniform vec4 bounds;uniform vec3 reveal;
  float imprint(vec2 p){
@@ -101,6 +104,19 @@ export function sculpture() {
  void main(){
  vec2 uv=world.xy/size+.5;
  vec3 n=normalize(norm+.008*sin(world.yxz*8.+clock*.66));
+ // As ice advances, the flowing internal reflection splits along
+ // conchoidal planes. Keep the outer wall smooth and the fractures inside it.
+ vec3 salt=vec3(0.);
+ float pocket=0.;
+ if(freeze>0.){
+   vec2 grain=vec2(wall.x*.196+wall.y*.306,wall.y*1.89-.353*wall.x);
+   vec3 ice=texture2D(plates,grain).rgb;
+   vec3 vein=texture2D(plates,vec2(.23,.5)+grain*vec2(-1.19,1.48)+ice.rb*.034).rgb;
+   pocket=smoothstep(-.45,.62,wall.x*.41+.38*cos(24.*wall.y)+.98*(ice.b-.49));
+   float weight=freeze*(.32+.68*pocket);
+   salt=weight*vec3(ice.r-.5,ice.g+.62*vein.g,ice.b*ice.b);
+   n=normalize(n+vec3(ice.r-.5,vein.r-.5,0.)*weight*.83);
+ }
  const float ior=1.456;
  vec3 inner=refract(vec3(0.,0.,-1.),n,1./ior);
  float chord=max(.0001,rear.w);
@@ -122,16 +138,22 @@ export function sculpture() {
    base=mix(base,vec3(.014,.028,.045),face*letters*.88*smoothstep(-.04,.19,world.z));
  }
  vec3 col=crystal(n,inner,exitN,base,world,night,chord);
+ col+=vec3(.57,.45,.29)*salt.r+vec3(.51,.63,.72)*salt.g+vec3(.21,.23,.24)*salt.b;
+ col=mix(col,vec3(.86,.958,1.),salt.b*.49);
+ col=mix(col,mix(base,vec3(.94,.975,.99),.43),freeze*.28*smoothstep(.43,.82,n.z));
  col*=1.-night*.24*smoothstep(.0,.35,-world.z);
  float edge=smoothstep(-.023,max(.1,.9*fwidth(n.z)),n.z);
+ float boundary=1.-abs(wall.x);
+ float cut=1.-freeze*(1.-smoothstep(-.0005,max(.001,fwidth(wall.x)*.61),boundary));
  float behind=smoothstep(.01,.135,-world.z)*(1.-smoothstep(-.002,.002,length(uv*vec2(size.x*.5,1.)-planet.xy)-planet.z));
- gl_FragColor=vec4(col,alpha*(1.-behind)*(1.-front)*(.47+.53*edge));
+ gl_FragColor=vec4(col,alpha*cut*(1.-behind)*(1.-front)*(.47+.53*edge));
  }`,
   })
   const body = new T.Mesh(new T.BufferGeometry(), material)
   body.frustumCulled = false
   const floor = receiver(type.texture)
-  group.add(floor.mesh, body)
+  const ice = frozenEdge()
+  group.add(floor.mesh, ice.sheet, body, ice.chips, ice.drops)
   const bead = new T.SphereGeometry(1, 32, 18)
   const drops = Array.from({ length: 4 }, () => {
     const mat = new T.ShaderMaterial({
@@ -163,18 +185,25 @@ export function sculpture() {
     u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, input.strain)
     u.origin.value.set((input.rippleX - 0.5) * width, (input.rippleY - 0.5) * 2)
     u.wave.value = input.age
-    u.stretch.value = input.speed
+    u.stretch.value = input.speed * (1 - ease(d, 0.23, 0.51))
     u.clock.value = time
-    u.night.value = contact ? 1 : ease(open, 0.396, 0.559)
+    u.night.value = contact ? 1 : ease(open, 0.396, 0.559) * (1 - ease(d, 0.22, 0.58))
     u.reveal.value.set(ease(intro, 0.39, 0.65), ease(intro, 0.58, 0.82), ease(open, 0, 0.31))
     u.letters.value = contact ? 0 : 1 - ease(open, 0.111, 0.271)
-    u.alpha.value = contact ? (s === 16 ? travel(p, 0.541, 0.748) : 1) : 1 - ease(d, 0.13, 0.46)
-    body.position.y = contact ? 0 : -travel(d, 0, 0.58) * 1.25
-    const id = String(m) + level
+    u.alpha.value = contact ? (s === 16 ? travel(p, 0.541, 0.748) : 1) : 1
+    const drive = s === 5 ? p : 0
+    const cold = !contact && d > 0.249
+    const id = String(m) + level + String(cold)
     if (!field || quality !== id) {
       quality = id
       const rows = m ? [144, 192, 216][level] : [192, 264, 336][level]
-      const sides = m ? [32, 44, 56][level] : [36, 52, 68][level]
+      const sides = cold
+        ? m
+          ? [20, 28, 32][level]
+          : [28, 42, 52][level]
+        : m
+          ? [32, 44, 56][level]
+          : [36, 52, 68][level]
       body.geometry.dispose()
       field?.map.dispose()
       field = coefficients(rows)
@@ -182,6 +211,9 @@ export function sculpture() {
       body.geometry = shell(rows, sides)
     }
     field.update(pose, w, m, intro)
+    body.geometry.setDrawRange(0, body.geometry.index!.count * (cold ? 0.5 : 1))
+    u.freeze.value =
+      ice.apply(field.map, w, contact ? 0 : d, drive, u.sceneMap.value) * (u.plates.value ? 1 : 0)
     floor.apply(intro, contact ? 1 : open, m, time)
     const orbitDrops = !contact && o > 0.705 && d < 0.36
     const positions = orbitDrops
@@ -229,7 +261,8 @@ export function sculpture() {
     group,
     apply,
     sync: type.sync,
-    transmission(texture: T.Texture | null, amount: number, disc?: T.Vector3) {
+    transmission(texture: T.Texture | null, amount: number, disc?: T.Vector3, plates?: T.Texture) {
+      u.plates.value = plates ?? null
       if (disc) u.planet.value.copy(disc)
       else u.planet.value.set(0, 0, -1)
       u.sceneMap.value = texture

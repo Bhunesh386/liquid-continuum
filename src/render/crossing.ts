@@ -4,7 +4,7 @@ import { ease } from '../timeline'
 // All windows are local to existing scroll segments. Outside a window the
 // destination renders directly, without an intermediate framebuffer.
 export const crossings: Record<number, [string, string, number, number]> = {
-  3: ['orbit', 'canyon', 0.461, 0.695],
+  3: ['orbit', 'canyon', 0.262, 0.697],
   6: ['canyon', 'neural', 0.24, 0.711],
   8: ['neural', 'islands', 0.216, 0.668],
   10: ['islands', 'particles', 0.394, 0.762],
@@ -14,6 +14,7 @@ export const crossings: Record<number, [string, string, number, number]> = {
 
 export function crossing() {
   const uniforms = {
+    cloudMap: { value: null as T.Texture | null },
     destination: { value: null as T.Texture | null },
     progress: { value: 0 },
     sceneId: { value: 0 },
@@ -31,7 +32,7 @@ export function crossing() {
       vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader: `
     varying vec2 v;
-    uniform sampler2D destination;
+    uniform sampler2D destination,cloudMap;
     uniform float progress,sceneId,aspect,lens;
     uniform vec2 focus;
     float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -99,18 +100,32 @@ export function crossing() {
         }
         mask=smoothstep(.04,.97,cut);
         if(sceneId==3.){
-          // Descend through two advecting banks. Occlude both worlds before
-          // opening gaps onto the canyon, rather than blending their surfaces.
+          // The camera clears one bank at a time. The crest line advances
+          // diagonally with the glass, retaining a crescent of space above it.
           vec2 q=(v-.5)*vec2(aspect,1.);
-          float spin=.58*t;
-          vec2 wind=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q/(.23+.59*t)+vec2(.34,-.49)*t;
-          float vapor=cloud(wind*4.)*.57+cloud(wind*11.+t)*.27+.16*grain;
-          float fog=smoothstep(.0,.46,t+.47*envelope*(vapor-.5));
-          float holes=smoothstep(.56,1.,t+envelope*(.62-vapor)*.67);
-          vec3 mist=mix(vec3(.52,.72,.84),vec3(.99,1.,1.),smoothstep(.05,.91,vapor));
-          vec2 drift=vec2(-.035,.084)*envelope+q*.053*envelope*(vapor-.5);
-          vec3 canyon=texture2D(destination,v+drift).rgb;
-          gl_FragColor=vec4(mix(mist,canyon,holes),fog);
+          vec2 drift=vec2(-.08,.14)*t;
+          vec2 wind=q/(1.94+1.67*t)+drift;
+          float fig=texture2D(cloudMap,clamp(wind*vec2(.5,.94)+vec2(.75,.45),vec2(.504,.016),vec2(.997,.977))).r;
+          vec2 flow=(q+vec2(-.15,.32))/(1.94+1.91*t)+vec2(-.17,.30)*t;
+          vec2 lookup=clamp(flow*vec2(.5,.94)+vec2(.77,.281),vec2(.509,.02),vec2(.995,.985));
+          float low=texture2D(cloudMap,lookup).r;
+          float light=texture2D(cloudMap,lookup+vec2(.002,.009)).r;
+          float shelf=1.-v.y-.49*(1.-v.x);
+          float crossT=t*1.84-.503+shelf*(.85-.28*t);
+          float border=smoothstep(-.117,.12,shelf-.107+.35*smoothstep(.321,.508,t));
+          float cover=smoothstep(-.056,.239,crossT+(fig-.5)*.51)*smoothstep(0.,.16,t)*border;
+          float gaps=smoothstep(.13,.45,crossT+(fig-.5)*.34+(low-.5)*.42);
+          float near=smoothstep(.412,.761,low+.11*(grain-.5));
+          vec3 mist=mix(vec3(.193,.362,.507),vec3(.974,.997,1.),
+                         clamp(.15+.86*low+.86*(low-light)+.21*(grain-.5),0.,1.));
+          vec2 offset=(vec2(.5)-v)*.031*envelope;
+          vec3 canyon=texture2D(destination,v+offset).rgb;
+          float bank=near*(1.-smoothstep(.44,.94,t))*.94;
+          float crest=smoothstep(.537,.934,v.y+fig*.129);
+          float veil=crest*(1.-smoothstep(.628,.917,t));
+          float roll=smoothstep(.395,.653,t+.115*(low-.5));
+          vec3 world=mix(mist,canyon,gaps*(1.-bank)*(1.-veil));
+          gl_FragColor=vec4(world,max(cover,roll));
           return;
         }
         uv+=envelope*(grain-.5)*.029;
@@ -134,8 +149,9 @@ export function crossing() {
       uniforms.focus.value.set(center.x, center.y)
       uniforms.lens.value = center.z
     },
-    configure(texture: T.Texture, s: number, p: number, w: number) {
+    configure(texture: T.Texture, s: number, p: number, w: number, mist?: T.Texture) {
       uniforms.sceneId.value = s
+      uniforms.cloudMap.value = mist ?? null
       uniforms.aspect.value = w
       uniforms.progress.value = p
       uniforms.destination.value = texture

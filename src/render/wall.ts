@@ -9,6 +9,7 @@ uniform vec4 touch;
 uniform float wave,stretch,clock;
 varying vec3 world,norm;
 varying float thickness;
+varying vec2 wall;
 varying vec4 rear;
 struct Slice{vec4 c;vec4 a;};
 Slice readAt(int i){
@@ -28,7 +29,7 @@ vec3 safe(vec3 n,vec3 fallback){
   return dot(n,n)>1e-17?normalize(n):fallback;
 }
 void main(){
- vec3 v;
+ vec3 v;wall=vec2(0.);
  if(loose){
    v=(modelMatrix*vec4(position,1.)).xyz;
    norm=normalMatrix*normal;
@@ -45,6 +46,7 @@ void main(){
    rear=vec4(safe(cross(across(s,b),point(n,b)-point(p,b)),pole),abs(v.z-other.z));
    thickness=s.c.w;
    float arc=position.z/float(rows);
+   wall=vec2(q.x,sin(arc*6.2831853));
    vec2 flow=sin(vec2(18.84956,31.41593)*arc+clock*vec2(-1.4,.9));
    v+=norm*thickness*dot(flow,vec2(.027,.017));
    v.y+=.0035*sin(v.x*4.5+clock);

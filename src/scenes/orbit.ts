@@ -148,16 +148,18 @@ export async function orbit(signal: AbortSignal) {
   col+=vec3(.65,.844,1.)*(dash*.42*(1.-smoothstep(0.,width,abs(dist)))+1.4*exp(-sat*340.))*approach;
  }
  if(tilt.w>.05){
-   // Nearer banks expand and overtake the storm eye before the whiteout.
-   for(int i=0;i<2;i++){
-    float layer=float(i),t=tilt.w;
-    vec2 nearP=(xy-.5*vec2(params.x,1.))/(.09+t*(.27+.24*layer));
-    nearP+=vec2(t*.7-layer,t*.35+layer*.42);
-    float density=clouds(nearP*.45);
-    vec3 vapor=mix(vec3(.26,.51,.68),vec3(.987,1.,1.),smoothstep(.28,.7,density));
-    col=mix(col,vapor,smoothstep(.57-.27*t,.82-.29*t,density)*smoothstep(.05+.16*layer,.87,t));
-   }
-  }
+   // Slip through the upper atmosphere at a tangent to the rotating limb.
+   vec2 nearUV=vec2(.75,.43)+(v-vec2(.57,.53))*vec2(.45,.91)/(1.+.63*tilt.w);
+   nearUV.y+=.286*tilt.w+.13*(.5-v.x);
+   nearUV.x-=.021*tilt.w;
+   nearUV=clamp(nearUV,vec2(.509,.013),vec2(.996,.981));
+   float bank=texture2D(atmosphere,nearUV).r;
+   float relief=texture2D(atmosphere,nearUV+vec2(.002,.012)).r;
+   float angle=.56*(1.-v.x)+v.y;
+   float amount=smoothstep(.08,.63,tilt.w)*smoothstep(.24,.79,bank);
+   vec3 mist=mix(vec3(.18,.353,.475),vec3(.93,.977,1.),clamp(bank*1.12+.23+.91*(bank-relief),0.,1.));
+   col=mix(col,mist,amount*(1.-smoothstep(.56,.957,angle-.36*tilt.w)));
+ }
  // The leading edge of the world moves down the inside of the eye.
  // Keep the outside of the sculpture in the original studio until the
  // camera crosses its wall. The wide band hides the last of the seam.
@@ -179,6 +181,7 @@ export async function orbit(signal: AbortSignal) {
   return {
     mesh,
     disc,
+    mist: weather,
     dispose() {
       bitmap.close()
       map.dispose()
@@ -204,26 +207,26 @@ export async function orbit(signal: AbortSignal) {
         (m ? 0.326 : 0.708) * (1 - retreat) +
         (m ? 0.396 : 0.867) * approach +
         (m ? 0.385 : 0.954) * settle +
-        dive * (m ? 2.8 : 5.7)
+        dive * (m ? 1.32 : 1.7)
       const x =
         w *
         (0.555 +
           (m ? 0.213 : 0.341) * (1 - retreat) +
           0.166 * approach +
           (m ? 0.06 : 0.173) * settle +
-          0.35 * dive -
-          0.123 * bank)
+          0.2 * dive -
+          0.042 * bank)
       const top =
         0.554 +
         (distant - 0.055) * retreat +
         (m ? 0.12 : 0.09) * approach -
         (m ? 0.163 : 0.154) * settle
-      const y = top - radius + 0.74 * dive + bank * 0.18
+      const y = top - radius + 0.44 * dive + bank * 0.053
       const sun =
         x +
         Math.min(w * (m ? 0.11 : 0.145), radius * 0.74) * (0.91 - 1.45 * settle) -
-        0.45 * w * dive
-      uniforms.approach.value = travel(o, 0.512, 0.974) * (1 - travel(d, 0.05, 0.43))
+        0.076 * w * dive
+      uniforms.approach.value = travel(o, 0.512, 0.974) * (1 - travel(d, 0.076, 0.499))
       uniforms.tilt.value.set(0.316 + arc.x - 0.59 * dive, arc.y + 0.306 * dive, time, dive)
       uniforms.params.value.set(
         w,
