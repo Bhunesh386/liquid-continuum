@@ -19,7 +19,6 @@ export function crossing() {
     progress: { value: 0 },
     sceneId: { value: 0 },
     aspect: { value: 1 },
-    lens: { value: 0 },
     focus: { value: new T.Vector2() },
   }
   const surface = new T.Mesh(
@@ -33,7 +32,7 @@ export function crossing() {
       fragmentShader: `
     varying vec2 v;
     uniform sampler2D destination,cloudMap;
-    uniform float progress,sceneId,aspect,lens;
+    uniform float progress,sceneId,aspect;
     uniform vec2 focus;
     float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float cloud(vec2 p){
@@ -44,7 +43,7 @@ export function crossing() {
       float t=progress,envelope=4.*t*(1.-t);
       vec2 uv=v;
       vec2 xy=(v-focus)*vec2(aspect,1.);
-      float d=length(xy),mask=t,beads=0.,inset=0.;
+      float mask=t,beads=0.;
       vec3 glint=vec3(0.);
       if(sceneId==10.){
         // A single bead suspended in the falling sheet becomes the pupil.
@@ -70,20 +69,6 @@ export function crossing() {
           glint+=bead*(vec3(.14,.35,.47)+vec3(.84,.95,1.)*(exp(-abs(edge)*256.)+exp(-length(normal-vec2(-.34,.43))*6.)));
           beads=max(beads,bead);
         }
-      }else if(sceneId==8.){
-        float radius=lens*smoothstep(0.,.125,t)+t*t*t*length(vec2(aspect,1.))*.51+.0001;
-        float angle=atan(xy.y,xy.x);
-        float edge=d-radius*(1.+envelope*(.032*sin(angle*3.+t*5.)+.017*cos(angle*5.-t*8.)));
-        float rim=exp(-abs(edge)*63.);
-        inset=d/radius;float bend=clamp(inset,0.,1.);
-        // A convex center opens first. Roll the internal reflection along the moving rim.
-        float sag=sqrt(max(0.,1.-bend*bend));
-        uv=focus+(v-focus)*(1.-envelope*(.12+.44*sag+.11*rim));
-        uv+=vec2(-xy.y/aspect,xy.x)*sag*envelope*.13;
-        mask=(1.-smoothstep(-.018,.018,edge))*smoothstep(0.,.037,t);
-        float sun=pow(max(0.,cos(angle-1.68+1.19*t)),21.);
-        glint=(vec3(.16,.39,.56)*rim+vec3(.15,.32,.43)*exp(-abs(edge+.028)*142.)
-               +vec3(1.,.94,.78)*sun*exp(-abs(edge)*21.)*1.42)*envelope;
       }else{
         vec2 p=xy*vec2(4.,3.)+t*.21;
 
@@ -122,12 +107,6 @@ export function crossing() {
         uv+=envelope*(grain-.5)*.029;
       }
       vec4 img=texture2D(destination,uv);
-      if(sceneId==8.){
-        vec2 dispersion=(v-focus)*envelope*.006;
-        img.r=texture2D(destination,uv-dispersion).r;
-        img.b=texture2D(destination,uv+dispersion).b;
-        img.rgb*=1.-envelope*.68*exp(-abs(inset-.93)*44.);
-      }
       if(sceneId==10.)img.rgb+=vec3(.003,.012,.018);
       gl_FragColor=vec4(img.rgb+glint,clamp(mask+.72*beads+glint.g*.38,0.,1.));
     }`,
@@ -136,10 +115,6 @@ export function crossing() {
   surface.frustumCulled = false
   return {
     surface,
-    track(center: T.Vector3) {
-      uniforms.focus.value.set(center.x, center.y)
-      uniforms.lens.value = center.z
-    },
     configure(texture: T.Texture, s: number, p: number, w: number, mist?: T.Texture) {
       uniforms.sceneId.value = s
       uniforms.cloudMap.value = mist ?? null

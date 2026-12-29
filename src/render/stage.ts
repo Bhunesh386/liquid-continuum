@@ -13,7 +13,7 @@ export interface Pack {
   fracture?: T.Texture
   pane?: { mesh: T.Mesh; view(tex: T.Texture | null): void }
   disc?: T.Vector3
-  lens?(): T.Vector3
+  portal?: { surface: T.Mesh; plate(source: T.Texture, world: T.Texture | null): void }
 }
 const factories: Record<string, (signal: AbortSignal) => Promise<Pack>> = {
   signature: () => import('../scenes/signature').then((m) => m.signature()),
@@ -61,6 +61,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
   camera.position.z = 4
   const glass = sculpture()
   let transmission: T.WebGLRenderTarget | undefined
+  let chamber: T.WebGLRenderTarget | undefined
   function captureTransmission(level: number, m: boolean) {
     if (!level) {
       transmission?.dispose()
@@ -74,10 +75,11 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     const w = Math.max(1, Math.floor(canvas.width * scale)),
       h = Math.max(1, Math.floor(canvas.height * scale))
     transmission ??= new T.WebGLRenderTarget(w, h, { depthBuffer: false })
-    transmission.setSize(w, h)
+    const target = transmission
+    target.setSize(w, h)
     // Downsample the rendered planet without a GPU readback or a second scene pass.
     const gl = renderer.getContext() as WebGL2RenderingContext
-    renderer.setRenderTarget(transmission)
+    renderer.setRenderTarget(target)
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
     gl.blitFramebuffer(
       0,
@@ -92,7 +94,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       gl.LINEAR,
     )
     renderer.setRenderTarget(null)
-    return transmission.texture
+    return target.texture
   }
   const packs = new Map<string, Pack>()
   const pending = new Map<string, AbortController>()
@@ -111,6 +113,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
           // not delay a direct jump or issue a hidden render to warm the GPU.
           if (renderer.extensions.has('KHR_parallel_shader_compile')) {
             const jobs = [renderer.compileAsync(pack.mesh, pack.camera ?? camera)]
+            if (pack.portal) jobs.push(renderer.compileAsync(pack.portal.surface, camera))
             if (pack.pane) jobs.push(renderer.compileAsync(pack.pane.mesh, pack.camera ?? camera))
             // The first cloud crossing also needs the full-screen compositor.
             // Link it while preparing the globe, before the canyon is visible.
@@ -208,6 +211,43 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
             ? ink
             : null
     document.documentElement.style.setProperty('--sky', base ? '#' + base.getHexString() : '')
+    // Save the outgoing branches once for the moving plane of focus. The
+    // full-resolution destination stays on the canvas behind the membrane.
+    if (s === 8 && p > 0.018 && pack?.portal && pack.pane) {
+      pack.apply(pose, w, m, time, level)
+      // Build a focus pyramid from the real outgoing network. Drawing it
+      // here also avoids copying sharp subpixel branches before filtering.
+      const scale = Math.min(1, (m ? 896 : 1600) / Math.max(canvas.width, canvas.height))
+      const width = Math.max(1, Math.floor(canvas.width * scale))
+      const height = Math.max(1, Math.floor(canvas.height * scale))
+      chamber ??= new T.WebGLRenderTarget(width, height, {
+        minFilter: T.LinearMipmapLinearFilter,
+        generateMipmaps: true,
+      })
+      chamber.setSize(width, height)
+      renderer.setRenderTarget(chamber)
+      renderer.clear()
+      renderer.render(pack.mesh, pack.camera ?? camera)
+      renderer.setRenderTarget(null)
+      const source = chamber.texture
+      let world: T.Texture | null = null
+      if (other) {
+        renderer.clear()
+        draw(other)
+        world = level ? captureTransmission(level, m) : null
+      }
+      renderer.clearDepth()
+      pack.portal.plate(source, world)
+      renderer.render(pack.portal.surface, camera)
+      pack.pane.view(level ? source : null)
+      renderer.render(pack.pane.mesh, pack.camera ?? camera)
+      canvas.dataset.pack = id
+      return true
+    }
+    if (chamber) {
+      chamber.dispose()
+      chamber = undefined
+    }
     const composite = other && s !== 12
     if (composite) {
       draw(other)
@@ -219,7 +259,6 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     }
     if (pack) draw(pack)
     if (composite && !throughIce) {
-      if (pack?.lens) blend.track(pack.lens())
       renderer.render(blend.surface, camera)
     } else if (other && !composite) draw(other)
     const ice = s === 3 || s === 4 || (s === 5 && p < 0.48)
@@ -247,6 +286,8 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     renderer,
     reset() {
       for (const id of [...pending.keys(), ...packs.keys()]) release(id)
+      chamber?.dispose()
+      chamber = undefined
       captureTransmission(0, false)
       linkedBlend = false
       size = ''

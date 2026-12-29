@@ -190,7 +190,9 @@ function paint(y = presentation.reset(scrollY)) {
             ? 1 - ease(state.p, 0, 0.155)
             : state.s === 6
               ? ease(state.p, 0.764, 0.923)
-              : 1
+              : state.s === 8
+                ? 1 - ease(state.p, 0.004, 0.092) + ease(state.p, 0.864, 0.987)
+                : 1
     root.style.setProperty('--voyage', String(voyage))
     root.toggleAttribute('data-immersed', voyage < 0.1)
     if (page === 0) {
@@ -215,10 +217,17 @@ function paint(y = presentation.reset(scrollY)) {
       )
       el.style.setProperty('--ready', String(intro ? ease(state.p, 0.839, 0.985) : 1))
     }
-    el.style.opacity = String(state.s === 6 && page === 3 ? 1 : opacity)
+    el.style.opacity = String(
+      state.s === 8 && page === 3
+        ? 1 - ease(state.p, 0.006, 0.127)
+        : state.s === 6 && page === 3
+          ? 1
+          : opacity,
+    )
     el.inert =
       opacity < 0.65 ||
       (state.s === 1 && page === 1 && state.p < 0.955) ||
+      (state.s === 8 && page === 3 && state.p > 0.043) ||
       (state.s === 3 && page === 2 && state.p < 0.932)
     const progress = pos.s === stable[page] ? pos.p : pos.s > stable[page] ? 1 : 0
     if (page === 5)

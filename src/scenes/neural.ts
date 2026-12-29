@@ -1,7 +1,8 @@
 import * as T from 'three'
 import signal from './signal.json'
+import { portal as passageway, skylight, unfurl } from './portal'
 import { travel } from '../motion'
-import { crystal, studioMap } from '../render/crystal'
+import { crystal } from '../render/crystal'
 import { landing, bearing, signalCamera } from './signal'
 import type { Pose } from '../timeline'
 import { environment, model, release } from './common'
@@ -50,8 +51,9 @@ export async function neural(signalAbort: AbortSignal) {
   dark.renderOrder = -3
   dark.frustumCulled = false
   mesh.add(dark)
+  const portal = passageway()
   const u = {
-    studioMap,
+    ...portal.u,
     root: { value: landing },
     phase: { value: 0 },
     turn: { value: 0 },
@@ -71,6 +73,9 @@ export async function neural(signalAbort: AbortSignal) {
     varying vec3 V,N,P;
     varying vec2 channel;
     varying vec4 clip;
+    #ifdef FOLD
+      ${unfurl}
+    #endif
     uniform float gather,height;
     ${current}
     void main(){
@@ -91,8 +96,11 @@ export async function neural(signalAbort: AbortSignal) {
       #endif
       vec4 eye=modelViewMatrix*vec4(p,1.);
       P=p;
-      V=eye.xyz;
       N=normalMatrix*normal;
+      #ifdef FOLD
+        if(passage>0.)wrap(eye,N,uv);
+      #endif
+      V=eye.xyz;
       #ifndef FOLD
         // A small lower bound on the projected stem diameter keeps the
         // narrowest stations connected under oblique projection.
@@ -107,6 +115,11 @@ export async function neural(signalAbort: AbortSignal) {
     varying vec3 V,N,P;
     varying vec2 channel;
     varying vec4 clip;
+    #ifdef FOLD
+      ${skylight}
+      uniform sampler2D orchard;
+      uniform float progress;
+    #endif
     uniform sampler2D windowMap;
     uniform float transmit;
     ${current}
@@ -165,6 +178,25 @@ export async function neural(signalAbort: AbortSignal) {
         col+=gather*(.21+focus*.61)*vec3(.014,.372,.516);
         col+=vec3(1.,.914,.819)*(.69*smoothstep(.75,.984,caustic))*(.462+.347*cos(12.56637*t));
         col=mix(col,vec3(.99,.981,.939),.177*smoothstep(.5,.9,col.r));
+        if(passage>.0){
+          vec2 foldUV=clamp(at+(through.xy-.146*back.xy)*.44,.003,.997);
+          vec3 horizon=texture2D(orchard,foldUV).rgb;
+          float spill=smoothstep(.216,.432,progress);
+          vec3 color=mix(view,horizon,spill)*transmit;
+          float glaze=.51+.422*(.5+.5*cos(t*37.69+h*11.86+phase*.67));
+          vec3 glass=col*vec3(.838,.811,.783)*glaze+color*vec3(.248,.271,.282);
+          float jet=smoothstep(.581,.879,sin(h*18.84956+8.*sin(6.2831853*t)-phase*.48));
+          float bay=1.-smoothstep(.089,.281,abs(t-.746));
+          glass+=bay*(1.-.563*spill)*jet*vec3(.154,.69,.991)*(.44+focus);
+          float curl=cos(43.9823*h+56.5487*t+.92*sin(6.2831853*t+phase*.39));
+          float flow=pow(clamp(1.-abs(curl-.462),.0,1.),5.);
+          glass+=vec3(.31,.769,.982)*flow*max(0.,.47+.63*back.y);
+          glass+=vec3(.027,.497,.714)*accent*(.57+.43*cos(56.55*t+.72*phase));
+          glass+=vec3(1.,.891,.683)*.218*max(.0,n.z-.398)*pow(1.-abs(curl),3.);
+          glass+=vec3(.955,.982,.976)*pow(max(.0,reflect(through,back).y),31.);
+          glass+=frozen*(.38*smoothstep(.72,.97,col.r)+.37*accent);
+          col=mix(col,glass,passage)+glint(at,n,focus)*smoothstep(.144,.21,progress);
+        }
       #else
         float seated=smoothstep(.082,.477,h);
         float pin=pow(max(.0,dot(n,normalize(vec3(-.48,.606,.712)))),31.);
@@ -245,7 +277,6 @@ export async function neural(signalAbort: AbortSignal) {
   light.frustumCulled = false
   light.renderOrder = 2
   mesh.add(light)
-  const portal = landing.clone()
   function apply(pose: Pose, w: number, m: boolean, time: number, level: number) {
     const { opening, thaw, peel } = signalCamera(camera, pose, w, m)
     // Keep the high-density joint when it fills the lens. Use matching
@@ -264,17 +295,12 @@ export async function neural(signalAbort: AbortSignal) {
     bearing(fold, m)
     bearing(light, m)
     fold.visible = u.gather.value > 0.05
-    portal.copy(landing).project(camera)
-    portal.set(
-      0.5 + 0.5 * portal.x,
-      0.5 + 0.5 * portal.y,
-      0.055 + travel(opening, 0.06, 0.61) * 0.518,
-    )
+    portal.apply(opening, w, m, level)
   }
   return {
     ...scene,
     apply,
-    lens: () => portal,
+    portal,
     pane: {
       mesh: fold,
       view(tex: T.Texture | null) {
@@ -285,6 +311,7 @@ export async function neural(signalAbort: AbortSignal) {
     dispose() {
       fold.geometry = body
       arbor.geometry = branches
+      release(portal.surface)
       fine.dispose()
       smallFold.dispose()
       scene.dispose()
