@@ -1,85 +1,212 @@
+import * as T from 'three'
 import { clamp } from '../timeline'
 import type { Controls, Lab } from './catalog'
-type Body = { x: number; y: number; vx: number; vy: number; m: number; trail: number[][] }
+import { dial, orrery, type Orbit } from './orrery'
+
+type Body = Pick<Orbit, 'x' | 'y' | 'vx' | 'vy' | 'm'>
 export function kick(bodies: Body[], dt: number) {
   for (const a of bodies)
     for (const b of bodies) {
       if (a === b) continue
       const dx = b.x - a.x,
-        dy = b.y - a.y,
-        force = (dt * 0.009 * b.m) / (dx * dx + dy * dy + 0.002) ** 1.5
+        dy = b.y - a.y
+      const force = (dt * 0.009 * b.m) / (dx * dx + dy * dy + 0.002) ** 1.5
       a.vx = clamp(a.vx + dx * force, -1, 1)
       a.vy = clamp(a.vy + dy * force, -1, 1)
     }
 }
-export function create(c: Controls): Lab {
-  const {
-    canvas: { width: w, height: h },
-    ctx: g,
-  } = c
-  const bodies: Body[] = []
-  function add(x: number, y: number, vx: number, vy: number, m: number) {
-    if (bodies.length >= (c.mobile ? 24 : 48)) bodies.splice(1, 1)
-    bodies.push({ x, y, vx, vy, m, trail: [] })
+export function create(c: Controls, gpu?: T.WebGLRenderer): Lab {
+  const g = c.ctx,
+    map = dial(c)
+  const { span, project, unproject, right, down, w, h } = map
+  const limit = c.mobile ? 24 : 48
+  const space = gpu ? orrery(c, gpu, map, limit) : null
+  const bodies: Orbit[] = []
+  let elapsed = 0,
+    tick = 0,
+    aim = false
+  const start = new T.Vector2(),
+    origin = new T.Vector2(),
+    velocity = new T.Vector2()
+  const p = new T.Vector3()
+  function add(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    m: number,
+    radius: number,
+    surface: number,
+  ) {
+    if (bodies.length >= limit) bodies.splice(1, 1)
+    bodies.push({
+      x,
+      y,
+      vx,
+      vy,
+      m,
+      radius,
+      surface,
+      head: 0,
+      used: 0,
+      trail: new Float32Array(256),
+    })
+  }
+  function edge(a: Body, axis: T.Vector2, half: number) {
+    const d = a.x * axis.x + a.y * axis.y,
+      bound = Math.max(1, half * 0.968)
+    if (Math.abs(d) < bound) return
+    const inv = 1 / axis.lengthSq()
+    const gap = (d - Math.sign(d) * bound) * inv
+    const dot = a.vx * axis.x + a.vy * axis.y
+    a.x -= axis.x * gap
+    a.y -= axis.y * gap
+    if (dot * d > 0) {
+      a.vx -= axis.x * dot * 1.897 * inv
+      a.vy -= axis.y * dot * 1.897 * inv
+    }
+  }
+  function advance(system: Body[], dt: number) {
+    kick(system, dt * 0.5)
+    for (const a of system) {
+      a.x += a.vx * dt
+      a.y += a.vy * dt
+      edge(a, right, 0.5 * w)
+      edge(a, down, 0.5 * h)
+    }
+    kick(system, dt * 0.5)
+  }
+  function track(b: Orbit, x: number, y: number) {
+    b.trail[b.head * 2] = x
+    b.trail[b.head * 2 + 1] = y
+    b.head = (b.head + 1) % 128
+    b.used = Math.min(128, b.used + 1)
+  }
+  function launch() {
+    unproject(start.x - 0.5 * w, start.y - 0.5 * h, origin)
+    const dx = c.x * w - start.x,
+      dy = c.y * h - start.y
+    if (Math.hypot(dx, dy) > 6) unproject(dx, dy, velocity).multiplyScalar(2.61).clampLength(0, 1)
+    else {
+      const a = c.values.Angle * 0.06283185
+      unproject(Math.cos(a), -Math.sin(a), velocity).setLength(c.values.Speed * 0.01)
+    }
+    const m = 0.039 + c.values.Mass * 0.013
+    add(
+      origin.x,
+      origin.y,
+      velocity.x,
+      velocity.y,
+      m,
+      0.009 + 0.027 * Math.sqrt(m),
+      (bodies.length % 2) + 1,
+    )
+    aim = false
+  }
+  function fallback() {
+    for (const b of bodies) {
+      project(b.x, b.y, p)
+      g.beginPath()
+      g.moveTo(p.x, p.y)
+      for (let j = 0; j < b.used; j++) {
+        const k = ((b.head - j + 127) % 128) * 2
+        project(b.trail[k], b.trail[k + 1], p)
+        g.lineTo(p.x, p.y)
+      }
+      g.strokeStyle = '#8ddaef8c'
+      g.stroke()
+    }
+    for (const b of bodies) {
+      project(b.x, b.y, p)
+      const r = b.radius * span
+      const lamp = g.createRadialGradient(p.x - r * 0.4, p.y - r * 0.4, 0, p.x, p.y, r)
+      lamp.addColorStop(0, '#fff')
+      lamp.addColorStop(0.34, b.surface ? '#84bddc' : '#ffe7ca')
+      lamp.addColorStop(0.91, b.surface ? '#112430' : '#ba9081')
+      lamp.addColorStop(1, '#fff')
+      g.beginPath()
+      g.arc(p.x, p.y, r, 0, Math.PI * 2)
+      g.fillStyle = lamp
+      g.fill()
+    }
   }
   return {
     reset() {
       bodies.length = 0
-      add(0.5, 0.5, 0, 0, 5)
-      add(0.78, 0.5, 0, 0.4, 0.34)
-      add(0.32, 0.5, 0, -0.5, 0.25)
+      elapsed = tick = 0
+      aim = false
+      add(0, 0, 0, 0, 5, 0.063, 0)
+      // Circular velocities use the softened law in kick. Cancel the
+      // initial total momentum before sampling the pre-launch trails.
+      for (const [r, theta, m, size, kind] of [
+        [0.149, 2.94, 0.041, 0.009, 2],
+        [0.242, 4.247, 0.066, 0.014, 2],
+        [0.335, 5.63, 0.094, 0.018, 2],
+        [0.461, 1.704, 0.134, 0.048, 1],
+      ]) {
+        const x = Math.cos(theta) * r,
+          y = Math.sin(theta) * r
+        const omega = Math.sqrt(0.045 / (r * r + 0.002) ** 1.5)
+        add(x, y, -y * omega, x * omega, m, size, kind)
+        bodies[0].vx += (y * omega * m) / 5
+        bodies[0].vy -= (x * omega * m) / 5
+      }
+      const history = bodies.map((b) => ({ ...b }))
+      for (let i = 127; i >= 0; i--) {
+        for (let t = 0; t < 4; t++) advance(history, -1 / 60)
+        for (const [j, b] of bodies.entries()) {
+          b.used = 128
+          b.trail[2 * i] = history[j].x
+          b.trail[2 * i + 1] = history[j].y
+        }
+      }
     },
     act() {
-      const a = c.values.Angle * 0.06283,
-        v = c.values.Speed * 0.01
-      add(c.x, c.y, Math.cos(a) * v, -Math.sin(a) * v, c.values.Mass * 0.04 + 0.05)
+      if (aim) return
+      start.set(c.x * w, c.y * h)
+      if (c.down) aim = true
+      else launch()
+    },
+    release() {
+      if (aim) launch()
+    },
+    cancel() {
+      aim = false
     },
     step(dt) {
-      kick(bodies, dt * 0.5)
-      for (const a of bodies) {
-        a.x += a.vx * dt
-        a.y += a.vy * dt
-        if (a.x < 0.02 || a.x > 0.98) a.vx *= -1
-        if (a.y < 0.03 || a.y > 0.97) a.vy *= -1
-        a.x = clamp(a.x, 0.02, 0.98)
-        a.y = clamp(a.y, 0.03, 0.97)
-        a.trail.push([a.x, a.y])
-        if (a.trail.length > 128) a.trail.shift()
-      }
-      kick(bodies, dt * 0.5)
+      if (tick++ % 4 === 0) for (const b of bodies) track(b, b.x, b.y)
+      advance(bodies, dt)
+      elapsed += dt
     },
     draw() {
-      const sun = bodies[0]
-      g.save()
-      g.translate(sun.x * w, sun.y * h)
-      g.rotate(0.33)
-      for (let i = 0; i < 8; i++) {
+      if (!space || gpu?.getContext().isContextLost()) fallback()
+      else space.draw(bodies, elapsed)
+      if (!aim) return
+      const dx = w * c.x - start.x,
+        dy = h * c.y - start.y
+      const angle = Math.atan2(dy, dx),
+        len = Math.hypot(dx, dy)
+      g.translate(start.x, start.y)
+      g.rotate(angle)
+      g.strokeStyle = '#a9e7ff'
+      g.lineWidth = 1.8
+      g.fillStyle = '#f5f5f2'
+      g.beginPath()
+      g.arc(0, 0, span * (0.009 + 0.027 * Math.sqrt(0.039 + c.values.Mass * 0.013)), 0, Math.PI * 2)
+      g.stroke()
+      if (len > 6) {
         g.beginPath()
-        g.ellipse(0, 0, w * (0.112 + i * 0.044), h * (0.086 + 0.031 * i), 0.03 * i, 0, 7)
-        g.strokeStyle = i % 3 ? '#78c9ff4d' : '#c9f6ffad'
+        g.moveTo(0, 0)
+        g.lineTo(len, 0)
+        g.lineTo(len - 9, -4.8)
+        g.moveTo(len, 0)
+        g.lineTo(len - 9, 4.8)
         g.stroke()
       }
-      g.restore()
-      for (const a of bodies) {
-        g.beginPath()
-        a.trail.forEach(([x, y]) => g.lineTo(x * w, y * h))
-        g.strokeStyle = '#49b4ff'
-        g.stroke()
-        g.beginPath()
-        const x = a.x * w,
-          y = a.y * h,
-          r = a === sun ? 44 : 15
-        g.arc(x, y, r, 0, 7)
-        g.shadowColor = '#72c7ff'
-        g.shadowBlur = 16
-        const gradient = g.createRadialGradient(x - r * 0.36, y - r * 0.41, 0, x, y, r)
-        gradient.addColorStop(0, '#ffffff')
-        gradient.addColorStop(0.46, a === sun ? '#ffeed8' : '#68b9de')
-        gradient.addColorStop(0.92, a === sun ? '#ffc889' : '#0c2536')
-        gradient.addColorStop(1, '#f5ffff')
-        g.fillStyle = gradient
-        g.fill()
-      }
+    },
+    dispose() {
+      space?.dispose()
+      bodies.length = 0
     },
   }
 }

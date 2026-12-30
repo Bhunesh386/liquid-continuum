@@ -14,6 +14,7 @@ export type Lab = {
   act: (drag: boolean) => void
   reset: () => void
   release?: () => void
+  cancel?: () => void
   dispose?: () => void
 }
 export type Controls = {
@@ -45,7 +46,7 @@ export const specs: [string, string, string[], Record<string, number>][] = [
     { Force: 65 },
   ],
   [
-    'Place a body. Speed and angle set its launch velocity.',
+    'Drag a launch vector or tap to use the speed and angle.',
     'Launch',
     [],
     { Mass: 45, Speed: 38, Angle: 15 },

@@ -195,7 +195,10 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     dirty = true
   }
   canvas.onlostpointercapture = canvas.onpointercancel = () => {
-    if (c.down) c.hover = false
+    if (c.down) {
+      c.hover = false
+      lab?.cancel?.()
+    }
     c.down = false
     dirty = true
   }
@@ -218,7 +221,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
   async function load() {
     if (i === 7) return (await import('./physics')).create(c)
     if (i === 4) return (await import('./fluid')).create(c)
-    if (i === 2) return (await import('./gravity')).create(c)
+    if (i === 2) return (await import('./gravity')).create(c, gpu)
     if (i === 1) return (await import('./particles')).create(c, gpu)
     const optical = await import('./optical')
     if (!live) return
@@ -259,7 +262,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
       ctx.save()
       lab.draw()
       ctx.restore()
-      if ([2, 4, 7].includes(i) && ring < 1 && !paused) {
+      if ([4, 7].includes(i) && ring < 1 && !paused) {
         ctx.beginPath()
         ctx.arc(
           tapX * canvas.width,
