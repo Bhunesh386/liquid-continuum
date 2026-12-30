@@ -37,6 +37,7 @@ export function illumination(stone: T.Texture, nimbus: T.Texture, bough: T.Textu
     bough: { value: bough },
     sun: { value: new T.Vector3(-0.419, 0.337, -1).normalize() },
     age: { value: 0 },
+    plunge: { value: 0 },
   }
 }
 type Light = ReturnType<typeof illumination>
@@ -107,6 +108,16 @@ export function daybreak(mesh: T.Scene, camera: T.PerspectiveCamera, u: Light) {
     [-27, 15, -64, 24, 12, 0.96],
     [28, 11, -55, 24, 8, 0.391],
   )
+  for (let j = 0; j < 14; j++) {
+    fields.push([
+      9 + seeds() * 16,
+      -5.4 - seeds() * 3.23,
+      -20 + seeds() * 14.7,
+      11 + seeds() * 9,
+      10.3 + seeds() * 4,
+      seeds(),
+    ])
+  }
   fields.sort((a, b) => a[2] - b[2])
   const clouds = batch(
     mesh,
@@ -125,7 +136,8 @@ export function daybreak(mesh: T.Scene, camera: T.PerspectiveCamera, u: Light) {
       vertexShader: `
     uniform float age;varying vec2 tile;varying vec3 P;
     void main(){
-      vec4 eye=instanceMatrix*vec4(position,1.);
+      vec4 eye=instanceMatrix[3];
+      eye.xyz+=vec3(position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y),.0)*mat3(viewMatrix);
       float k=instanceMatrix[3].x;
       eye.x+=.121*sin(.139*age+k*.711);
       P=eye.xyz;
@@ -133,7 +145,7 @@ export function daybreak(mesh: T.Scene, camera: T.PerspectiveCamera, u: Light) {
       gl_Position=projectionMatrix*modelViewMatrix*eye;
     }`,
       fragmentShader: `
-    uniform sampler2D nimbus;
+    uniform sampler2D nimbus;uniform float plunge;
     varying vec2 tile;varying vec3 P;
     ${air}
     void main(){
@@ -146,7 +158,7 @@ export function daybreak(mesh: T.Scene, camera: T.PerspectiveCamera, u: Light) {
       vec3 tint=mix(vec3(.219,.363,.489),vec3(.362,.557,.687),fog);
       vec3 c=mix(tint,vec3(.982,.989,1.),smoothstep(.083,1.027,layer.r));
       c+=vec3(.098,.059,.016)*layer.g+golden(line)*(.61+.357*layer.g);
-      gl_FragColor=vec4(c,a*mix(.934,.658,fog));
+      gl_FragColor=vec4(c,a*mix(.934,.658,fog)*(1.-plunge*(1.-smoothstep(2.31,6.61,length(P-cameraPosition)))));
     }`,
     }),
   )

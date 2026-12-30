@@ -1,6 +1,9 @@
 import { travel } from '../motion'
 import * as T from 'three'
 import { random, ease, mix, type Pose } from '../timeline'
+import { release } from './common'
+import { beads } from './beads'
+import { undertow } from './undertow'
 import { ridge, rows } from './ridge'
 export async function particles() {
   const mesh = new T.Group(),
@@ -33,34 +36,38 @@ export async function particles() {
   const stars = new T.Points(geo, mat)
   stars.frustumCulled = false
   mesh.add(stars)
+  const water = new T.Group()
+  const drops = beads(water)
+  const wake = undertow(water)
+  mesh.add(water)
   return {
     mesh,
+    pane: drops.pane,
+    sync: drops.sync,
     apply({ s, p }: Pose, w: number, m: boolean, time: number) {
-      const landing = s === 10
-      const count = m ? (landing ? 720 : 980) : 1800
+      water.visible = s === 10 || s === 11
+      stars.visible = !water.visible
+      if (water.visible) {
+        const t = s === 10 ? p : 1
+        wake(t, w, m, time)
+        drops.apply(t, w, m, time, s === 11 ? p : 0)
+        return
+      }
+      drops.pane.mesh.visible = false
+      const count = m ? 980 : 1800
       geo.setDrawRange(0, count)
       mat.uniforms.scale.value = innerHeight / 545
-      mat.uniforms.fade.value = landing
-        ? 1 - ease(p, 0.78, 1)
-        : ease(p, 0.01, 0.17) * (1 - ease(p, 0.46, 0.78))
+      mat.uniforms.fade.value = ease(p, 0.01, 0.17) * (1 - ease(p, 0.46, 0.78))
       for (let i = 0; i < count; i++) {
         const [u, v, j] = seeds[i]
         const delay = 0.16 * j + 0.038 * Math.sin(i)
         const collect = travel(p, 0.066 + delay, 0.51 + delay, 0.28)
-        const turn = travel(p, 0.446 + 0.096 * j, 0.927)
         const arm = (i % 3) * 2.094
         const spiral = 4 * collect * (1 - collect)
-        const a = 15 * u + (landing ? turn * 5.1 : collect * (3.7 + 2.2 * j)) + arm + time * 0.076
+        const a = 15 * u + collect * (3.7 + 2.2 * j) + arm + time * 0.076
         const depth = 0.55 + 1.17 * j
         const radial = depth * (v + 0.13 * Math.sin(u * 11 + p * 4))
-        if (landing) {
-          pos.setXYZ(
-            i,
-            mix((u - 0.5) * w * 2.42 * depth, w * (0.25 + u * Math.cos(a) * 0.62), turn),
-            mix((v - 0.5) * 2.6 * depth - (p - 0.55) * 1.34, 0.41 * u * Math.sin(a) - 0.38, turn),
-            j,
-          )
-        } else {
+        {
           const point = ridge(i % rows, u, w, m, ease(p, 0.36, 0.87))
           pos.setXYZ(
             i,
@@ -75,8 +82,9 @@ export async function particles() {
       pos.needsUpdate = true
     },
     dispose() {
-      geo.dispose()
-      mat.dispose()
+      drops.dispose()
+      release(drops.pane.mesh)
+      release(mesh)
     },
   }
 }

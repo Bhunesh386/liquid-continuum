@@ -11,7 +11,8 @@ export interface Pack {
   camera?: T.Camera
   mist?: T.Texture
   fracture?: T.Texture
-  pane?: { mesh: T.Mesh; view(tex: T.Texture | null): void }
+  sync?(): void
+  pane?: { mesh: T.Object3D; view(tex: T.Texture | null): void }
   disc?: T.Vector3
   portal?: { surface: T.Mesh; plate(source: T.Texture, world: T.Texture | null): void }
 }
@@ -37,7 +38,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     '',
     'islands',
     '',
-    '',
+    'particles',
     '',
     'signature',
     'signature',
@@ -181,7 +182,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     const throughIce = s === 6 && other && pack?.pane
     const networkPass =
       level > 0 && (s === 7 || (s === 6 && p > 0.52) || (s === 8 && !other && p < 0.216))
-    const roadPass = level > 0 && ((s === 8 && p > 0.216) || s === 9 || (s === 10 && !other))
+    const roadPass = level > 0 && ((s === 8 && p > 0.216) || s === 9 || s === 10 || s === 11)
     function draw(pack: Pack) {
       pack.apply(pose, w, m, time, level)
       // Once the ice fills the lens the network is the scene behind it.
@@ -251,6 +252,16 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       chamber.dispose()
       chamber = undefined
     }
+    // The two streams of water must stay under the nearer droplets.
+    // Draw the spray over the landscape before sampling the live spiral
+    // and knot. The falling sheet occludes the cliff before its release.
+    if (s === 10 && other && pack) {
+      draw(pack)
+      renderer.clearDepth()
+      draw(other)
+      canvas.dataset.pack = id
+      return true
+    }
     const composite = other && s !== 12
     if (composite) {
       draw(other)
@@ -285,7 +296,10 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
   }
   return {
     frame,
-    sync: glass.sync,
+    sync() {
+      glass.sync()
+      for (const pack of packs.values()) pack.sync?.()
+    },
     renderer,
     reset() {
       for (const id of [...pending.keys(), ...packs.keys()]) release(id)

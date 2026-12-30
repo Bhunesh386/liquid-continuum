@@ -180,7 +180,7 @@ def summits(paint,green=False):
       # Low skerries keep separate silhouettes in front of the cloud sea.
       (-2.08,-1.874,-9.238,2.079,1.481,3.92,20,9,78,.31),
       (6.496,-1.034,-10.843,1.53,1.143,3.76,18,9,57,-.135),
-      (3.277,-1.561,-14.324,.991,.82,2.44,14,4,28,.07)]
+      (5.218,-2.618,-11.86,.839,.68,1.83,14,4,28,.07)]
     for i,row in enumerate(terra):
         island(turf,leaves,i,*row)
     if green:

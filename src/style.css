@@ -2069,3 +2069,36 @@ dialog:not(.experiment) .controls button {
     0 0 12px #080a0cb0;
   background: linear-gradient(#080a0c61, transparent);
 }
+
+/* The live knot and the two releases occupy the same slots as their
+   fallback plates. Retain those images for the non-WebGL layout. */
+.film.loaded #lab:before {
+  content: none;
+}
+.film.loaded .exhibit:nth-child(-n + 2) img {
+  visibility: hidden;
+}
+.film.loaded #lab h2 {
+  clip-path: inset(0 0 calc((1 - var(--words, 1)) * 100%) 0);
+}
+.film.loaded #lab :is(#surprise, #gallery) {
+  opacity: var(--play, 1);
+}
+
+@media (min-width: 701px) {
+  .film #lab .exhibit:nth-child(-n + 2) img {
+    height: min(31svh, 20.5vw);
+  }
+  .film #lab #gallery {
+    padding-top: 0;
+  }
+  .film #lab .exhibit:nth-child(2) {
+    top: -2.1vw;
+  }
+  .film #lab h2 {
+    margin-block: 0.124em;
+  }
+  .film #lab .liquid {
+    margin-block: 0.76em 1.04em;
+  }
+}

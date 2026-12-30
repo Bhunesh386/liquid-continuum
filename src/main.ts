@@ -219,18 +219,24 @@ function paint(y = presentation.reset(scrollY)) {
       )
       el.style.setProperty('--ready', String(intro ? ease(state.p, 0.839, 0.985) : 1))
     }
+    if (page === 5) {
+      el.style.setProperty('--words', String(state.s === 10 ? ease(state.p, 0.704, 0.878) : 1))
+      el.style.setProperty('--play', String(state.s === 10 ? ease(state.p, 0.844, 0.988) : 1))
+    }
     if (page === 4)
       el.style.setProperty('--meadow', String(state.s === 8 ? ease(state.p, 0.853, 0.969) : 1))
     el.style.opacity = String(
-      page === 4 && state.s === 8
-        ? ease(state.p, 0.704, 0.848)
-        : page === 4 && state.s === 10
-          ? 1 - ease(state.p, 0.013, 0.209)
-          : state.s === 8 && page === 3
-            ? 1 - ease(state.p, 0.006, 0.127)
-            : state.s === 6 && page === 3
-              ? 1
-              : opacity,
+      page === 5 && state.s === 10
+        ? ease(state.p, 0.68, 0.78)
+        : page === 4 && state.s === 8
+          ? ease(state.p, 0.704, 0.848)
+          : page === 4 && state.s === 10
+            ? 1 - ease(state.p, 0.013, 0.209)
+            : state.s === 8 && page === 3
+              ? 1 - ease(state.p, 0.006, 0.127)
+              : state.s === 6 && page === 3
+                ? 1
+                : opacity,
     )
     el.inert =
       opacity < 0.65 ||

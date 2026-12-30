@@ -25,30 +25,35 @@ const courses = [false, true].map((m) => {
     dive: rail(
       station,
       m ? [2.627, 1.27, -5] : [-0.717, 1.135, -4.22],
-      [1.936, 2.141, -9.892],
-      [3.293, 1.285, -13.49],
-      [2.333, -0.478, -14.493],
-      [1.93, -2.74, -15.126],
-      [1.63, -4.5, -15.276],
+      [0.461, 1.631, -9.892],
+      [-0.131, 1.322, -13.11],
+      [-0.213, 0.417, -14.293],
+      [0.143, -1.368, -14.86],
+      [0.621, -3.611, -15.018],
     ),
-    fall: rail(
-      look,
-      [2.24, 0.743, -19.217],
-      [2.081, 0.926, -16.898],
-      [1.536, -0.559, -16.361],
-      [1.544, -3.45, -16.574],
-      [1.519, -4.744, -16],
-    ),
+    fall: rail(look, [1.213, 1.079, -20.37], [2.021, 1.16, -18.095], [1.578, 0.877, -16.746]),
   }
 })
+const ahead = new T.Vector3()
 export function flight(camera: T.PerspectiveCamera, pose: Pose, w: number, m: boolean) {
   const p = pose.s === 8 ? pose.p : 1,
     t = pose.s === 10 ? pose.p : 0
   const approach = travel(p, 0.308, 1, -0.229)
-  const dive = travel(t, 0, 0.609, 0.187)
+  const dive = travel(t, 0, 0.611, 0.146)
   const rig = courses[+m]
   const eye = t ? rig.dive(dive) : rig.entry(approach)
-  const gaze = t ? rig.fall(travel(t, 0, 0.576, 0.03)) : rig.gaze(approach)
+  const gaze = t ? rig.fall(travel(t, 0, 0.414, 0.06)) : rig.gaze(approach)
+  if (t > 0) {
+    // Track a point ahead in the current rather than aiming back at
+    // the ledge once the eye has dipped below the waterline.
+    const tip = travel(t, 0.239, 0.443, 0.036)
+    const yaw = 0.093 + 1.074 * tip - 0.416 * travel(t, 0.417, 0.565)
+    const down = 0.043 + 0.61 * tip + 0.281 * travel(t, 0.4, 0.547)
+    gaze.lerp(
+      ahead.set(Math.sin(yaw), -Math.tan(down), -Math.cos(yaw)).multiplyScalar(3).add(eye),
+      travel(t, 0.196, 0.393),
+    )
+  }
   const bank = Math.sin(approach * Math.PI) * (0.091 - 0.173 * approach)
   const fov = m ? 51 : 46
   frameShot(
@@ -57,7 +62,7 @@ export function flight(camera: T.PerspectiveCamera, pose: Pose, w: number, m: bo
     eye,
     gaze,
     fov + 4.35 * (1 - approach) + mix(0, 5.26, dive),
-    bank - 0.187 * Math.sin(dive * Math.PI),
+    bank - 0.104 * Math.sin(dive * Math.PI) + 0.321 * travel(t, 0.264, 0.421),
     0,
     (m ? 0.074 : 0.145) * (1 - travel(p, 0.611, 0.801)),
   )

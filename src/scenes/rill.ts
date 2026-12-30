@@ -97,6 +97,16 @@ export function valleyRoad(line: Float32Array, p: number, t: number, m: boolean)
       line[j + 3] *= 0.614
     }
     line[j + 3] *= 1 - 0.931 * aim * (i / 15) ** 3
+    const pull = travel(t, 0.39, 0.534, -0.1)
+    const hx = 0.608 + 0.033 * pull
+    const hy = 0.433 + 0.049 * pull
+    const draw = travel(t, 0.356 + 0.034 * (1 - i / 14), 0.54, 0.13)
+    line[j] = mix(line[j], hx + 0.004 * (i - 7), draw)
+    line[j + 1] = mix(line[j + 1], hy - 0.007 * (i - 7), draw)
+    line[j + 3] *=
+      (1 - travel(t, 0.424, 0.538)) *
+      (1 - travel(t, 0.4, 0.474) * (1 - travel(i, 0, 4.3))) *
+      (1 + 0.333 * pull * Math.sin(0.76 * i + 8 * draw))
   }
 }
 
@@ -205,7 +215,7 @@ export function rill() {
     },
     apply(p: number, t: number, w: number, m: boolean, age: number, camera: T.PerspectiveCamera) {
       mesh.geometry = m ? compact : high
-      mesh.visible = t < 0.58
+      mesh.visible = t < 0.541
       u.aspect.value = w
       u.age.value = age
       const road = u.line.value

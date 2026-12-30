@@ -7,7 +7,7 @@ export const crossings: Record<number, [string, string, number, number]> = {
   3: ['orbit', 'canyon', 0.262, 0.697],
   6: ['canyon', 'neural', 0.27, 0.675],
   8: ['neural', 'islands', 0.216, 0.668],
-  10: ['islands', 'particles', 0.394, 0.762],
+  10: ['islands', 'particles', 0.338, 0.582],
   12: ['particles', 'signature', 0.312, 0.802],
   16: ['signature', '', 0.34, 0.79],
 }
@@ -43,33 +43,8 @@ export function crossing() {
       float t=progress,envelope=4.*t*(1.-t);
       vec2 uv=v;
       vec2 xy=(v-focus)*vec2(aspect,1.);
-      float mask=t,beads=0.;
-      vec3 glint=vec3(0.);
-      if(sceneId==10.){
-        // A single bead suspended in the falling sheet becomes the pupil.
-        vec2 axis=vec2(.5+.067*envelope,.5+.107*envelope*(1.-2.*t));
-        vec2 q=(v-axis)*vec2(aspect,1.);
-        q.y*=1.-.28*envelope*(1.-t);
-        float r=.15*smoothstep(0.,.27,t)+pow(t,3.4)*length(vec2(aspect,1.))*.68;
-        float theta=atan(q.y,q.x);
-        float delta=length(q)-r*(1.+.083*envelope*sin(3.*theta-t*5.));
-        float fresnel=exp(-abs(delta)*82.);
-        float shell=exp(-abs(delta+.023)*94.);
-        float warp=clamp(length(q)/max(.001,r),0.,1.);
-        uv=axis+(v-axis)*(1.+envelope*(.74-.89*warp*warp));
-        mask=(1.-smoothstep(-.012,.012,delta))*smoothstep(.0,.12,t);
-        glint=(vec3(.69,.93,1.)*fresnel+vec3(.18,.46,.58)*shell)*envelope;
-        // Released satellites stay in the same falling sheet as the primary bead.
-        for(int i=0;i<5;i++){
-          float k=float(i);
-          vec2 offset=vec2(sin(3.8*k+1.)*(.18+.29*t),.36-.14*k+.23*t-.6*t*t);
-          float edge=length(q-offset)-(.013+.004*k)*envelope;
-          float bead=(1.-smoothstep(-.002,.003,edge))*envelope*(1.-mask);
-          vec2 normal=(q-offset)/max(.001,(.013+.004*k)*envelope);
-          glint+=bead*(vec3(.14,.35,.47)+vec3(.84,.95,1.)*(exp(-abs(edge)*256.)+exp(-length(normal-vec2(-.34,.43))*6.)));
-          beads=max(beads,bead);
-        }
-      }else{
+      float mask=t;
+      {
         vec2 p=xy*vec2(4.,3.)+t*.21;
 
         float grain=cloud(p)*.52+cloud(p*3.)*.29+cloud(p*9.)*.14+cloud(p*23.)*.05;
@@ -107,8 +82,7 @@ export function crossing() {
         uv+=envelope*(grain-.5)*.029;
       }
       vec4 img=texture2D(destination,uv);
-      if(sceneId==10.)img.rgb+=vec3(.003,.012,.018);
-      gl_FragColor=vec4(img.rgb+glint,clamp(mask+.72*beads+glint.g*.38,0.,1.));
+      gl_FragColor=vec4(img.rgb,clamp(mask,0.,1.));
     }`,
     }),
   )
