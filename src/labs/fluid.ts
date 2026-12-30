@@ -1,6 +1,13 @@
+import type { WebGLRenderer } from 'three'
+import { marbling } from './marbling'
 import { clamp } from '../timeline'
 import type { Controls, Lab } from './catalog'
-export function create(c: Controls): Lab {
+export function create(c: Controls, gpu?: WebGLRenderer): Lab {
+  if (gpu) {
+    const study = marbling(c, gpu)
+    if (study) return study
+  }
+  c.canvas.dataset.detail = 'simplified'
   const n = 96,
     len = n * n
   const make = () => new Float32Array(len)
@@ -58,7 +65,13 @@ export function create(c: Controls): Lab {
         clear()
         return
       }
-      paint(c.x, c.y, drag ? (c.x - x0) * 480 : 20, drag ? (c.y - y0) * 480 : -40)
+      const power = 0.092 + c.values.Strength * 0.0131
+      paint(
+        c.x,
+        c.y,
+        power * (drag ? (c.x - x0) * 480 : 20),
+        power * (drag ? (c.y - y0) * 480 : -40),
+      )
       x0 = c.x
       y0 = c.y
     },

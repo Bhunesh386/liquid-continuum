@@ -57,7 +57,7 @@ export const specs: [string, string, string[], Record<string, number>][] = [
     [],
     { Symmetry: 48, Twist: 45, Frequency: 50, Rotation: 35 },
   ],
-  ['Move across the field to paint a current.', 'Inject dye', [], { Viscosity: 24 }],
+  ['Move across the field to paint a current.', 'Inject dye', [], { Strength: 64, Viscosity: 24 }],
   [
     'Drag to orbit. Change the waterline or generate a landscape.',
     'Generate',

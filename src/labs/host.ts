@@ -220,7 +220,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
   }
   async function load() {
     if (i === 7) return (await import('./physics')).create(c)
-    if (i === 4) return (await import('./fluid')).create(c)
+    if (i === 4) return (await import('./fluid')).create(c, gpu)
     if (i === 2) return (await import('./gravity')).create(c, gpu)
     if (i === 1) return (await import('./particles')).create(c, gpu)
     const optical = await import('./optical')
@@ -235,7 +235,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
       }
       lab = result
       lab?.reset()
-      msg.textContent = ''
+      msg.textContent = canvas.dataset.detail === 'simplified' || !gpu ? 'Simplified view' : ''
       dirty = true
       canvas.dataset.ready = 'true'
     })
@@ -262,7 +262,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
       ctx.save()
       lab.draw()
       ctx.restore()
-      if ([4, 7].includes(i) && ring < 1 && !paused) {
+      if (i === 7 && ring < 1 && !paused) {
         ctx.beginPath()
         ctx.arc(
           tapX * canvas.width,
