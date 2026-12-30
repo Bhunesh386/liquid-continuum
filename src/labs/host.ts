@@ -48,9 +48,6 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     down: false,
     reveal: paused ? 1 : 0,
   }
-  let ring = 1,
-    tapX = 0,
-    tapY = 0
   let lab: Lab | undefined,
     live = true,
     acc = 0,
@@ -72,11 +69,6 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     if (!drag && seed) {
       c.seed = (c.seed % 9999) + 1
       seed.value = String(c.seed)
-    }
-    if (!drag && !paused) {
-      ring = 0
-      tapX = c.x
-      tapY = c.y
     }
     lab.act(drag)
     dirty = true
@@ -116,7 +108,6 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
   }
   resetButton.onclick = () => {
     c.x = c.y = 0.5
-    ring = 1
     c.seed = 17
     c.hover = false
     c.dx = c.dy = 0
@@ -219,7 +210,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     dirty = true
   }
   async function load() {
-    if (i === 7) return (await import('./physics')).create(c)
+    if (i === 7) return (await import('./physics')).create(c, gpu)
     if (i === 4) return (await import('./fluid')).create(c, gpu)
     if (i === 2) return (await import('./gravity')).create(c, gpu)
     if (i === 1) return (await import('./particles')).create(c, gpu)
@@ -250,7 +241,6 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
         c.reveal = Math.min(1, (c.reveal ?? 1) + dt / 0.937)
         acc = Math.min(0.05, acc + dt)
         while (acc >= 1 / 60) {
-          ring = Math.min(1, ring + 1 / 32)
           lab.step(1 / 60)
           acc -= 1 / 60
           dirty = true
@@ -262,19 +252,6 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
       ctx.save()
       lab.draw()
       ctx.restore()
-      if (i === 7 && ring < 1 && !paused) {
-        ctx.beginPath()
-        ctx.arc(
-          tapX * canvas.width,
-          tapY * canvas.height,
-          11 + 74 * (1 - (1 - ring) ** 3),
-          0,
-          Math.PI * 2,
-        )
-        ctx.strokeStyle = `rgba(162,230,255,${(1 - ring) ** 2})`
-        ctx.lineWidth = 1.6
-        ctx.stroke()
-      }
       if (i === 1 && (c.hover || c.down)) {
         const x = c.x * canvas.width,
           y = c.y * canvas.height

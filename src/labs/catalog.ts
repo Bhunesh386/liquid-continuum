@@ -71,7 +71,7 @@ export const specs: [string, string, string[], Record<string, number>][] = [
     { Distortion: 58, Speed: 35, Light: 65 },
   ],
   [
-    'Spawn a ball, then select it to throw.',
+    'Drag a casting to throw it. Tap empty space to spawn.',
     'Spawn',
     ['Spawn', 'Select', 'Throw'],
     { Force: 65, Direction: 20 },
