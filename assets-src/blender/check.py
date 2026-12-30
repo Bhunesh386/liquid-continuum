@@ -22,7 +22,17 @@ def add(name, at=(0,0,0),opposite=False):
                 obj.rotation_euler.z+=3.14159265
 
 
-if subject == 'junction':
+if subject == 'heath':
+    for part in ['heath','aerie']:
+        add(part)
+    add('holm',(11.86,19.8,2.11))
+    add('sails',(11.86,19.36,3.47))
+    eye,aim=(0.,.0,0.),(2.,22.,1.82)
+elif subject == 'aerie':
+    add(subject)
+    add('heath')
+    eye,aim=(1.616,14.021,5.619),(4.861,24.721,4.881)
+elif subject == 'junction':
     add('synapse')
     eye,aim=(.37,-1.672,1.608),(.22,.112,1.71)
 elif subject == 'synapse':
@@ -48,7 +58,7 @@ else:
 bpy.ops.object.camera_add(location=eye)
 camera=scene.camera=bpy.context.object
 camera.rotation_euler=(Vector(aim)-Vector(eye)).to_track_quat('-Z','Y').to_euler()
-camera.data.lens = 25 if subject=='gorge' else 43
+camera.data.lens = 25 if subject in ['gorge','heath'] else 43
 scene.render.engine='BLENDER_WORKBENCH'
 scene.render.resolution_x=832
 scene.render.resolution_y=468

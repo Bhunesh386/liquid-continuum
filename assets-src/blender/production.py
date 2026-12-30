@@ -113,6 +113,36 @@ import glacier
 import vehicle
 import rift
 import conduit
+import vale
+
+
+def heath():
+    vale.summits(paint)
+
+
+def grove():
+    vale.summits(paint,green=True)
+
+
+def aerie():
+    vale.fort(paint)
+
+
+def holm():
+    vale.holm(paint)
+
+
+def sails():
+    vale.wind(paint)
+
+
+def oak():
+    vale.canopy(paint)
+
+
+def spur():
+    vale.refuge(paint)
+
 
 
 def axon():
@@ -135,7 +165,8 @@ def gorge():
     glacier.gorge(paint)
 
 
-for build in (crystal, chassis, wheel, wishbone, carriage, snowtire, tower, crag, cedar, gorge, axon, synapse, fibre, coil):
+for build in (crystal, chassis, wheel, wishbone, carriage, snowtire, tower, crag, cedar, gorge, axon, synapse, fibre, coil,
+              heath, aerie, grove, holm, sails, oak, spur):
     if not selected(build.__name__):
         continue
     bpy.ops.object.select_all(action='SELECT')
@@ -165,5 +196,11 @@ if selected('chase'):
     chase(out)
 if selected('signal'):
     conduit.arbor(out=out)
+if selected('nimbus'):
+    from nimbus import bake as cumulus
+    cumulus(out)
+if selected('bough'):
+    from bough import bake as hedges
+    hedges(out)
 if selected('fault'):
     rift.bake(out)

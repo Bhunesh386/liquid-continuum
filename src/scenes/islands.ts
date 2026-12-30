@@ -1,367 +1,284 @@
-import { frameShot, rail } from '../render/camera'
-import { travel } from '../motion'
 import * as T from 'three'
 import { random, type Pose } from '../timeline'
-import { environment, model, batch, thread, crystal } from './common'
-import { sky } from './weather'
+import { travel } from '../motion'
 import { relief } from '../render/relief'
+import { model, batch, environment } from './common'
+import { air, illumination, daybreak, landscape } from './daybreak'
+import { flight } from './flight'
+import { rill } from './rill'
+
+function orchard(tree: T.BufferGeometry, u: ReturnType<typeof illumination>) {
+  const group = new T.Group()
+  const ground = new T.Group()
+  group.add(ground)
+  const trunk = new T.Mesh(tree, landscape(u))
+  group.add(trunk)
+  const r = random(74)
+  // Framing garden in three scales. Anchor individual sprays to the root
+  // and both leaders. Fast parallax carries the whole ledge out of view.
+  const cards: number[][] = []
+  for (let i = 0; i < 116; i++) {
+    const x = -2.686 + 2.782 * r()
+    const y = 1.428 + 0.447 * r() + 0.125 * x - 0.112 * Math.cos(4.525 * x)
+    const s = 0.229 + 0.464 * r()
+    cards.push([x, y, -3.713 + 0.829 * r(), s, s, i % 3 ? 2 : i % 2, r() - 0.5, 0.627 + r() * 0.56])
+  }
+  for (let i = 0; i < 356; i++) {
+    const x = -3.1 + 6.2 * r(),
+      z = -4.39 + 1.513 * r()
+    const y = -1.114 + 0.671 * Math.cos(0.922 * (x + 2.931)) + 0.32 * r() - 0.16
+    const a = 0.242 + 0.911 * r()
+    cards.push([x, y, z, a, a * (0.692 + 0.53 * r()), i % 2, 1.54 * r() - 0.74, 0.323 + 0.81 * r()])
+  }
+  for (let i = 0; i < 55; i++) {
+    const x = -2.61 + 5.527 * r()
+    const y = -0.856 + 0.589 * Math.cos(0.922 * (x + 2.931)) + 0.163 * r()
+    const a = 0.133 + 0.369 * r()
+    cards.push([x, y, -3.31 + 0.361 * r(), a, a, 4, 0.62 * r() - 0.27, 0.68 + 0.42 * r()])
+  }
+  const limb = cards.splice(0, 116)
+  for (let j = 0; j < 103; j++) {
+    const i = r()
+    const tx = -2.337 + 0.47 * i - 0.113 * Math.sin(i * Math.PI)
+    const s = 0.09 + 0.239 * r()
+    cards.push([
+      tx - 0.187 + r() * 0.263,
+      0.821 * i - 0.063,
+      -3.069 + r() * 0.042,
+      s,
+      s,
+      3,
+      r() - 0.5,
+      0.184 + 0.267 * r(),
+    ])
+  }
+  function arrange(cards: number[][], root: T.Group) {
+    const geo = new T.PlaneGeometry(),
+      data = new Float32Array(cards.length * 2)
+    const mat = landscape(u, true)
+    mat.vertexShader =
+      'attribute vec2 species;\n' +
+      mat.vertexShader
+        .replace(
+          'v=uv;',
+          `
+    v=vec2((mod(species.x,3.)+.016+.968*uv.x)/3.,(floor(species.x/3.)+.985-.97*uv.y)/2.);`,
+        )
+        .replace('sqrt(color.rgb)', 'vec3(species.y)')
+    geo.setAttribute('species', new T.InstancedBufferAttribute(data, 2))
+    const leaves = new T.InstancedMesh(geo, mat, cards.length)
+    const o = new T.Object3D()
+    cards.forEach(([x, y, z, w, h, id, a, light], i) => {
+      data[i * 2] = id
+      data[i * 2 + 1] = light
+      o.position.set(x, y, z)
+      o.rotation.set(0.24 * (r() - 0.5), a * 0.573, a + (id === 2 ? Math.PI : 0.0))
+      o.scale.set(w, h, 1)
+      o.updateMatrix()
+      leaves.setMatrixAt(i, o.matrix)
+    })
+    root.add(leaves)
+  }
+  const above = new T.Group()
+  group.add(above)
+  arrange(limb, above)
+  arrange(cards, ground)
+  function sway(narrow: boolean) {
+    above.position.y = narrow ? 1.326 : 0
+    trunk.scale.y = narrow ? 2.016 : 1
+    ground.position.y = narrow ? -0.48 : 0
+    trunk.position.y = narrow ? -0.159 : 0
+  }
+  return { group, sway }
+}
+
+function weirs(u: ReturnType<typeof illumination>) {
+  const geometry = new T.PlaneGeometry(1, 1, 12, 24)
+  const material = new T.ShaderMaterial({
+    uniforms: u,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+     uniform float age;
+     varying vec2 v;
+     varying vec3 P;
+     void main(){
+        v=uv;
+        float f=1.-uv.y;
+        float stagger=instanceMatrix[3].x;
+        float a=age*3.27+stagger;
+        vec3 p=vec3(position.x*(1.+f*f*.49),-f*f*7.21,.026+.939*f-.819*exp(-f*22.));
+        p.x+=f*(.087*sin(9.*f-a)+.137*sin(18.*f-a+uv.x*6.));
+        p.z+=.061*sin(uv.x*31.+a+7.*f);
+        P=(instanceMatrix*vec4(p,1.)).xyz;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
+     }`,
+    fragmentShader: `
+     varying vec2 v;
+     varying vec3 P;
+     ${air}
+     void main(){
+       float f=1.-v.y;
+       float a=age*.147;
+       float x=v.x+.028*sin(v.x*12.+f*13.-age*4.);
+       float pull=heightAt(vec2(x*.941,-f*1.9+a*7.384));
+       x+=(pull-.49)*(.098+.226*f);
+       float sheet=heightAt(vec2(x*1.748+.0067*age,-f*.883+a*3.27));
+       float thread=heightAt(vec2(x*6.282+.044*sheet,-f*.73+a*2.713));
+       float spray=heightAt(vec2(x*1.37,-f*2.63+a*4.79));
+       float lace=heightAt(vec2(x*9.188,-f*3.846+a*14.053));
+       float charge=clamp(.397*sheet+.479*thread+.383*spray+.236*lace-.098,0.,1.);
+       float cover=1.-smoothstep(.253,.493,abs(x-.5)+.162-.199*charge);
+       float strength=.24+.74*smoothstep(.29,.732,charge);
+       vec3 c=mix(vec3(.144,.416,.591),vec3(.97,1.,1.),smoothstep(.304,.778,charge+.16*f));
+       c+=vec3(.235,.286,.281)*smoothstep(.47,.836,lace);
+       c+=vec3(.254,.15,.083)*pow(abs(1.-v.x),4.);
+       gl_FragColor=vec4(haze(c,P),cover*strength*(1.-smoothstep(.692,.997,f)));
+     }`,
+  })
+  return { geometry, material }
+}
 
 export async function islands(signal: AbortSignal) {
-  const [tower, stone, buttress, cedar] = await Promise.all([
-    model('tower', signal),
+  const [[heath, aerie, grove, holm, sails, oak, spur], stone, cloud, flora] = await Promise.all([
+    Promise.all(
+      ['heath', 'aerie', 'grove', 'holm', 'sails', 'oak', 'spur'].map((name) =>
+        model(name, signal),
+      ),
+    ),
     relief(signal),
-    model('crag', signal),
-    model('cedar', signal),
+    relief(signal, 'nimbus'),
+    relief(signal, 'bough'),
   ])
   const scene = environment(0x70b4df, 0xfff6df, 0.022),
     { mesh, camera } = scene
-  sky(mesh, stone, true)
-  const rng = random(321)
-  const islands = [
-    [-4, 1, 0, 3.5],
-    [4, -0.65, 3, 2.86],
-    [0.94, 0.67, -8, 2.19],
-    [7, 3, -13, 3.4],
-    [-7, 1, -21, 5],
-    [0.35, 3.7, -36, 6],
-    [-11, -2, 5, 6],
-    [15, -1, -21, 4],
-    [-21, 3.1, -18, 2.63],
+  const u = illumination(stone, cloud, flora)
+  daybreak(mesh, camera, u)
+  const rock = landscape(u)
+  const mill = new T.Mesh(holm, rock),
+    vanes = new T.Mesh(sails, rock)
+  const plants = landscape(u, true)
+  // The ground contact under the western approach is steeper than
+  // the other terraces. Seat its canopies into the ledge, and break up
+  // the repeated edge of the trailing vines along the stonework.
+  const coords = grove.getAttribute('position'),
+    leafUV = grove.getAttribute('uv')
+  for (let j = 0; j < coords.count; j++) {
+    const x = coords.getX(j),
+      z = coords.getZ(j)
+    const ivy = leafUV.getY(j) > 0.5 && leafUV.getX(j) < 0.334
+    if (x < -6.8 && z > -9) coords.setY(j, coords.getY(j) - 0.417)
+    if (ivy) coords.setX(j, x + 0.029 * Math.sin(17.12 * coords.getY(j) + x * 3.2))
+  }
+  const hillside = new T.Mesh(grove, plants)
+  const garden = orchard(oak, u)
+  mesh.add(new T.Mesh(heath, rock), new T.Mesh(aerie, rock), hillside, mill, vanes, garden.group)
+  const scraps = [
+    [-8.06, 8.084, -45.38, 3.461],
+    [-3.225, 6.74, -43.735, 1.47],
+    [-12.7, 4.317, -37.06, 1.61],
+    [11.181, 8.32, -42.186, 1.358],
+    [15.066, 8.682, -44.76, 1.758],
+    [23.416, 7.934, -38.071, 0.813],
+    [16.133, -2.31, -28.132, 1.394],
+    [-21.589, 1.313, -32.076, 3.095],
   ]
-  batch(mesh, buttress, 54, (o, i) => {
-    const [x, y, z, r] = islands[i % 9],
-      a = i * 2.09 + i * 0.26
-    const b = r * (0.58 + rng() * 0.2)
-    o.position.set(x + Math.cos(a) * b, y - r * 0.26, z + Math.sin(a) * b)
-    o.scale.set(0.113 * r, r * (0.15 + 0.32 * rng()), 0.154 * r)
-    return i % 2 ? 0x394836 : 0x535835
-  })
-  // Near silhouettes resolve into wind-bent crowns and trunks above the mist.
   batch(
     mesh,
-    cedar,
-    20,
+    spur,
+    scraps.length,
     (o, i) => {
-      const [x, y, z, r] = islands[i % 3]
-      const bearing = i * 2.399
-      o.position.set(x + Math.cos(bearing) * r * 0.79, y - 0.034, z + Math.sin(bearing) * r * 0.79)
-      o.rotation.y = bearing
-      o.scale.setScalar(r * (0.14 + 0.09 * Math.sin(i) ** 2))
-      return 0xffffff
-    },
-    new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
-  )
-  const age = { value: 0 },
-    uniforms = { stone: { value: stone }, age }
-  const terrain = new T.PlaneGeometry(1, 1, 26, 10)
-  const p = terrain.attributes.position
-  const profile = [0.001, 0.34, 0.73, 0.96, 1, 0.993, 0.907, 0.83, 0.71, 0.4, 0.001]
-  for (let i = 0; i < p.count; i++) {
-    const j = Math.floor(i / 27),
-      a = ((i % 27) * Math.PI * 2) / 26
-    const radius =
-      profile[j] *
-      (1 + 0.105 * Math.sin(a * 8) + 0.088 * Math.sin(a * 13 + j * 0.22) + 0.047 * Math.cos(a * 5))
-    const y =
-      j <= 3 ? 0.04 - j * 0.014 : -0.042 - (j - 4) * 0.224 + Math.sin(a * 5 + j * 0.18) * j * 0.036
-    p.setXYZ(i, Math.cos(a) * radius, y, Math.sin(a) * radius)
-  }
-  terrain.computeVertexNormals()
-  batch(
-    mesh,
-    terrain,
-    islands.length,
-    (o, i) => {
-      const [x, y, z, r] = islands[i]
+      const [x, y, z, r] = scraps[i]
       o.position.set(x, y, z)
-      o.scale.set(r, r * (0.62 + 0.31 * Math.cos(i * 1.63)), r)
-      o.rotation.y = i * 2.3
+      o.rotation.y = 1.713 * i
+      o.scale.set(r, r * (0.823 + 0.231 * Math.sin(i * 0.813)), r * 0.91)
       return 0xffffff
     },
-    new T.ShaderMaterial({
-      uniforms,
-      side: T.DoubleSide,
-      vertexShader: `varying vec3 P,N;varying float altitude;
-   void main(){altitude=position.y;N=mat3(instanceMatrix)*normal;P=(instanceMatrix*vec4(position,1.)).xyz;
-   gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);}`,
-      fragmentShader: `varying vec3 P,N;varying float altitude;uniform sampler2D stone;
-   void main(){
-    float d=length(cameraPosition-P);
-    vec2 uv=vec2(P.x+.51*P.z,P.y);
-    float n=texture2D(stone,uv*vec2(.41,.085)).r;
-    float top=smoothstep(.32,.83,abs(normalize(N).y));
-    float g=mix(texture2D(stone,uv*.76).r,texture2D(stone,P.xz*.32).r,top);
-    n=mix(n,texture2D(stone,P.xz*.11+g*.048).r,top);
-    float light=.3+.67*abs(dot(normalize(N),normalize(vec3(.53,.95,-.35))));
-    vec3 rock=mix(vec3(.062,.115,.092),vec3(.546,.49,.306),n*n+g*.25);
-    vec3 grass=mix(vec3(.066,.208,.053),vec3(.74,.82,.199),g*n+.25);
-    vec3 c=mix(rock,grass,smoothstep(-.14,.014,altitude+n*.21-.112));
-    c*=light*(1.1+altitude*.49);
-    c=mix(c,vec3(.763,.875,.902),smoothstep(7.,52.,d)*.8+.47*smoothstep(2.,8.,-P.y));
-    gl_FragColor=vec4(c,1.);
-   }`,
-    }),
+    rock,
   )
-  // Stepped keeps, a shared belt of high windows and narrow copper spires.
-  const castle = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.73 })
-  castle.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 local;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nlocal=position;',
-      )
-    shader.fragmentShader =
-      'varying vec3 local;\n' +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-   float a=atan(local.x,local.z);
-   if(abs(sin(a*6.))<.365&&local.y>.44&&local.y<2.21&&fract(local.y*2.2)<.53) outgoingLight*=.125;
-   #include <opaque_fragment>`,
-      )
-  }
-  batch(
+  // Wind-clipped grasses belong to the headland and recede with it.
+  const hedge = new T.PlaneGeometry()
+  const green = landscape(u, true)
+  green.vertexShader = green.vertexShader.replace(
+    'v=uv;',
+    `
+    v=vec2((.019+.962*uv.x)/3.,(.978-.956*uv.y)/2.);`,
+  )
+  const rng = random(1938)
+  const hedges = batch(
     mesh,
-    tower,
-    46,
+    hedge,
+    102,
     (o, i) => {
-      const [x, y, z, r] = islands[i % islands.length],
-        a = i * 2.37
-      const k = i < islands.length ? 0 : r * (0.18 + 0.31 * rng())
-      o.position.set(x + Math.cos(a) * k, y, z + Math.sin(a) * k)
-      const h = r * (i < islands.length ? 0.226 : 0.09 + 0.07 * rng())
-      o.scale.set(h, h * (i % 2 ? 1.14 : 0.92), h)
+      const [x, y, z, r] = scraps[i % scraps.length]
+      const a = i * 2.4
+      o.position.set(x + 0.764 * r * Math.cos(a), y + 0.081 * r, z + r * 0.63 * Math.sin(a))
+      o.scale.setScalar((0.149 + 0.246 * rng()) * r)
       return 0xffffff
     },
-    castle,
+    green,
   )
-  batch(mesh, new T.BoxGeometry(), 68, (o, i) => {
-    const [x, y, z, r] = islands[i % islands.length],
-      a = i * 3.28
-    const k = r * (0.2 + 0.24 * rng())
-    o.position.set(x + Math.cos(a) * k, y + 0.07 * r, z + Math.sin(a) * k)
-    o.rotation.y = a
-    o.scale.set(0.16 * r, r * (0.11 + rng() * 0.19), 0.2 * r)
-    return i % 2 ? 0xc69c61 : 0xdbc17c
-  })
-  // Stone aqueduct entering the western citadel.
-  const arch = new T.Shape()
-  arch.moveTo(-0.76, 0)
-  arch.lineTo(0.76, 0)
-  arch.lineTo(0.76, -4.4)
-  arch.lineTo(0.61, -4.4)
-  arch.lineTo(0.61, -1)
-  arch.absarc(0, -1, 0.61, 0, Math.PI, false)
-  arch.lineTo(-0.61, -4.4)
-  arch.lineTo(-0.76, -4.4)
-  arch.closePath()
-  batch(
+  hedges.frustumCulled = false
+  const rim = batch(
     mesh,
-    new T.ExtrudeGeometry(arch, { depth: 0.44, bevelEnabled: false, curveSegments: 6 }),
-    7,
+    hedge,
+    76,
     (o, i) => {
-      o.position.set(-14.2 + i * 1.41, 1.16, 4.85 - i * 0.57)
-      o.rotation.y = 0.383
-      return 0xb1996c
-    },
-  )
-  // Sunlit crown cutouts and rolling banks of mist share eye-facing quads.
-  function layer(cloud: boolean) {
-    return new T.ShaderMaterial({
-      uniforms,
-      transparent: cloud,
-      depthWrite: !cloud,
-      defines: cloud ? { CLOUD: 1 } : {},
-      vertexShader: `uniform float age;varying vec2 v;varying vec3 seed;varying float depth;
-    void main(){v=uv;seed=instanceMatrix[3].xyz;
-     vec4 p=modelViewMatrix*vec4(seed,1.);
-     p.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
-     #ifdef CLOUD
-       p.x+=.64*sin(seed.x*.37+age*.19);
-       p.y+=.196*cos(age*.31+seed.y);
-     #else
-       p.x+=.047*uv.y*uv.y*sin(seed.x+seed.z+.72*age);
-     #endif
-     depth=-p.z;gl_Position=projectionMatrix*p;
-    }`,
-      fragmentShader: `varying vec2 v;varying vec3 seed;varying float depth;uniform sampler2D stone;
-    void main(){
-     float detail=texture2D(stone,v*.49+seed.xy).r;
-     float n=texture2D(stone,v*.134+seed.xz).r;
-     float d=length(v-.5)-.27+.19*(.3-detail)+.24*(.51-n);
-     #ifdef CLOUD
-      vec3 color=mix(vec3(.51,.663,.74),vec3(1.,.975,.863),v.y*.73+n*.37+detail*.18);
-      gl_FragColor=vec4(color,.67*(1.-smoothstep(-.11,.18,d)));
-     #else
-      if(d>0.)discard;
-      vec3 c=mix(vec3(.013,.102,.043),vec3(.624,.77,.086),smoothstep(.46,1.25,n*.71+detail*.42+v.y*.53));
-      c+=vec3(.34,.28,.06)*smoothstep(.69,.93,detail);
-      gl_FragColor=vec4(mix(c,vec3(.75,.822,.839),smoothstep(8.,44.,depth)),1.);
-     #endif
-    }`,
-    })
-  }
-  batch(
-    mesh,
-    new T.PlaneGeometry(),
-    1230,
-    (o, i) => {
-      if (i >= 1030) {
-        const t = rng(),
-          h = 0.11 + 0.71 * rng()
-        o.position.set(-5 + t * 2.6, 6.8 - 0.82 * t + 0.87 * rng(), 6.1 + rng())
-        o.scale.set(h, h, h)
-        return 0x607636
-      }
-      const [x, y, z, r] = islands[i % islands.length],
-        a = i * 2.4
-      const k = r * (0.37 + 0.625 * rng()),
-        h = r * (0.077 + rng() * 0.181)
-      o.position.set(x + k * Math.cos(a), y + h * 0.16, z + k * Math.sin(a))
-      o.scale.set(h, h * (0.88 + 1.31 * rng()), h)
-      return 0x46832e
-    },
-    layer(false),
-  )
-  batch(
-    mesh,
-    new T.PlaneGeometry(),
-    85,
-    (o, i) => {
-      o.position.set(
-        (rng() - 0.5) * 63,
-        i < 65 ? -5.5 + rng() * 2.5 : 5 + rng() * 6,
-        i < 65 ? 2.4 - rng() * 46 : -32 - rng() * 22,
-      )
-      const r = 4 + rng() * 10
-      o.scale.set(r * 1.6, r * 0.84, r)
+      const f = i * 2.367
+      o.position.set(2.171 * Math.cos(f), 0.066 + 0.18 * rng(), 1.483 * Math.sin(f))
+      o.scale.setScalar(0.212 + rng() * 0.77)
       return 0xffffff
     },
-    layer(true),
+    green,
   )
+  const { geometry, material } = weirs(u)
   const falls = batch(
     mesh,
-    new T.PlaneGeometry(1, 1, 8, 17),
-    islands.length,
+    geometry,
+    2,
     (o, i) => {
-      const [x, y, z, r] = islands[i]
-      o.position.set(x, y - 6.93, z + r * 1.005)
-      o.scale.set(r * 0.395, 14, 1)
+      o.position.set(i ? 1.803 : 0.779, 1.38, -16.271)
+      o.scale.x = i ? 1.146 : 0.828
       return 0xffffff
     },
-    new T.ShaderMaterial({
-      uniforms,
-      transparent: true,
-      depthWrite: false,
-      side: T.DoubleSide,
-      vertexShader: `uniform float age; varying vec2 v;void main(){v=uv;vec3 p=position;
-   p.z+=.034*sin(uv.x*25.+age*4.+uv.y*15.)*(1.-uv.y);
-   p.z+=.09+sqrt(1.-uv.y)*.86;
-   p.x*=1.28-uv.y*.36;
-   gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);}`,
-      fragmentShader: `varying vec2 v;uniform float age;uniform sampler2D stone;
-   void main(){
-    float fall=sqrt(max(0.,1.-v.y));
-    float strand=v.x+.082*fall*sin(fall*17.-age*3.+v.x*6.);
-    float n=texture2D(stone,vec2(strand*.46,-fall*.23+age*.095)).r;
-    float lace=texture2D(stone,vec2(v.x*.14,v.y*.43+age*.091)).r;
-    float streak=texture2D(stone,vec2(strand*3.,-fall*.49+age*.195)).r;
-    n+=.24*(streak-.5);
-    float froth=smoothstep(.52,.91,n*.57+lace*.59);
-    float a=(1.-smoothstep(.25,.52,abs(v.x-.5)+n*.134))*(.68+.32*froth)*smoothstep(.31,.85,v.y);
-    gl_FragColor=vec4(mix(vec3(.34,.671,.736),vec3(1.),.22+froth*.53+.34*streak),a);
-   }`,
-    }),
+    material,
   )
+  falls.frustumCulled = false
   falls.renderOrder = 2
-  const drops = new T.BufferGeometry().setFromPoints(
-    Array.from({ length: 680 }, () => new T.Vector3((rng() - 0.5) * 1.33, rng() * 7, rng() * 0.44)),
-  )
-  const spray = new T.Points(
-    drops,
-    new T.ShaderMaterial({
-      uniforms,
-      transparent: true,
-      depthWrite: false,
-      vertexShader: `uniform float age;
-  void main(){vec3 p=position;float u=fract(p.y/7.+age*.34);
-   p.y=1.-7.*u*u;
-   p.x+=.22*u*u*sin(position.y*19.+age);
-   p.z+=sqrt(max(0.,1.-p.y))*.21;
-   vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(11./-q.z,1.,12.);}`,
-      fragmentShader: `void main(){gl_FragColor=vec4(.9,.988,1.,.79*(1.-smoothstep(.1,.5,length(gl_PointCoord-.5))));}`,
-    }),
-  )
-  spray.position.set(-4, 0, 3.48)
-  spray.frustumCulled = false
-  mesh.add(spray)
-  const glass = crystal()
-  glass.uniforms.night.value = 0.34
-  const stream = new T.Mesh(
-    thread(
-      [
-        [-3.1, -2.12, 21],
-        [-1.34, -1.42, 14.7],
-        [1, -0.56, 10],
-        [2.27, 0.93, 7],
-        [5.27, 1.03, 3],
-        [1.13, 1.21, 1],
-        [-2.2, 1.55, 0],
-        [-1.02, 1.23, -3],
-        [4.8, 2.38, -8],
-        [7, 3, -13],
-      ].map((p) => new T.Vector3(...p)),
-      0.196,
-      146,
-    ),
-    glass,
-  )
-  stream.renderOrder = 3
-  mesh.add(stream)
-  const paths = [false, true].map((m) => {
-    const home: [number, number, number] = m ? [-1.66, 2.41, 19] : [0, 2.32, 14.6]
-    const lock: [number, number, number] = m ? [-1.66, -0.78, 0] : [0, 0.79, 0]
-    return {
-      entry: rail([5.7, 4.82, 26], [4.31, 2.69, 22.3], [m ? 0.5 : 2.18, 1.87, m ? 20 : 17.6], home),
-      watch: rail([-0.54, 1.32, 1], [0.57, 1.1, 0], lock),
-      dive: rail(
-        home,
-        [m ? -1.6 : -0.45, 2.1, 11.44],
-        [-2.68, 1.35, 7.16],
-        [-3.85, 0.44, 5.38],
-        [-4, -2.2, 4.59],
-      ),
-      follow: rail(lock, [-2.45, 0.68, 1.59], [-3.9, -0.11, 3.1], [-4, -2.62, 3.39]),
-    }
-  })
-  function apply({ s, p }: Pose, w: number, m: boolean, time: number) {
-    const t = s === 10 ? p : 0,
-      approach = s === 8 ? travel(p, 0.263, 1, 0.12) : 1
-    const fall = travel(t, 0, 0.784, 0.29)
-    const rig = paths[+m]
-    const eye = t ? rig.dive(fall) : rig.entry(approach)
-    const target = t ? rig.follow(travel(t, 0, 0.759, 0.28)) : rig.watch(approach)
-    frameShot(
-      camera,
-      w,
-      eye,
-      target,
-      (m ? 54 : 45) + 4 * (1 - approach) + 2.5 * fall,
-      -0.071 * Math.sin(approach * Math.PI) + 0.087 * Math.sin(fall * Math.PI),
-    )
-    drops.setDrawRange(0, m ? 250 : 680)
-    age.value = time + t * 1.3 + (approach - 1) * 2.4
-    glass.uniforms.phase.value = age.value * 1.37 + 4 * fall
-    glass.uniforms.flow.value = 0.28 + 0.52 * fall + 0.37 * (1 - approach)
-    stream.rotation.y = 0.064 * Math.sin(Math.PI * approach) - 0.134 * fall
+  const pane = rill()
+  function apply(pose: Pose, w: number, m: boolean, time: number) {
+    const { p, t, landing, approach, dive } = flight(camera, pose, w, m)
+    const age = time + approach * 2.23 + dive * 1.44
+    u.age.value = age
+    u.sun.value
+      .set(m ? -0.146 : -0.396, 0.303 + 0.069 * Math.sin(approach * 3.14159), -1)
+      .normalize()
+    mill.position.set(m ? 7.34 : 11.147, m ? 2.793 : 2.113, -19.74)
+    mill.scale.setScalar(m ? 0.669 : 0.822)
+    rim.position.copy(mill.position)
+    rim.scale.copy(mill.scale)
+    vanes.scale.copy(mill.scale)
+    vanes.position.copy(mill.position)
+    vanes.position.y += 1.411 * mill.scale.y
+    vanes.position.z += 0.397
+    vanes.rotation.z = 1.553 - 0.217 * age
+    const anchored = landing * (1 - travel(t, 0, 0.222))
+    garden.sway(m)
+    garden.group.visible = anchored > 0.001
+    garden.group.position.set((m ? 3.531 : 0) - 5.56 * (1 - anchored), 0, m ? -0.468 : 0)
+    garden.group.scale.set(1, 1, 1)
+    pane.apply(p, t, w, m, age, camera)
   }
   return {
     ...scene,
     apply,
+    pane,
     dispose() {
+      pane.dispose()
       scene.dispose()
       stone.dispose()
+      cloud.dispose()
+      flora.dispose()
     },
   }
 }

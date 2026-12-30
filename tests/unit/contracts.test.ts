@@ -92,6 +92,13 @@ it('decodes Meshopt GLBs with material assignments and finite bounding boxes', a
     'synapse',
     'fibre',
     'coil',
+    'heath',
+    'aerie',
+    'grove',
+    'holm',
+    'sails',
+    'oak',
+    'spur',
   ]) {
     const doc = await io.readBinary(readFileSync('public/assets/' + name + '.glb'))
     const meshes = doc.getRoot().listMeshes()

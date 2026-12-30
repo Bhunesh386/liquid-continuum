@@ -181,6 +181,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     const throughIce = s === 6 && other && pack?.pane
     const networkPass =
       level > 0 && (s === 7 || (s === 6 && p > 0.52) || (s === 8 && !other && p < 0.216))
+    const roadPass = level > 0 && ((s === 8 && p > 0.216) || s === 9 || (s === 10 && !other))
     function draw(pack: Pack) {
       pack.apply(pose, w, m, time, level)
       // Once the ice fills the lens the network is the scene behind it.
@@ -195,7 +196,9 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       renderer.render(pack.mesh, pack.camera ?? camera)
       if (pack.pane) {
         pack.pane.view(
-          (icePass || networkPass) && pack.pane.mesh.visible ? captureTransmission(level, m) : null,
+          (icePass || networkPass || roadPass) && pack.pane.mesh.visible
+            ? captureTransmission(level, m)
+            : null,
         )
         renderer.render(pack.pane.mesh, pack.camera ?? camera)
       }
@@ -263,7 +266,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     } else if (other && !composite) draw(other)
     const ice = s === 3 || s === 4 || (s === 5 && p < 0.48)
     const lens =
-      icePass || networkPass || (composite && (!ice || !level))
+      icePass || networkPass || roadPass || (composite && (!ice || !level))
         ? null
         : captureTransmission(ice || (id === 'orbit' && pose.orbit > 0.12) ? level : 0, m)
     glass.transmission(

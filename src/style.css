@@ -2055,3 +2055,17 @@ dialog:not(.experiment) .controls button {
 .film #earth .explore:focus-visible {
   opacity: 1;
 }
+
+/* Open sky above the weir. Keep the index in view before the foreground
+   settles and the project copy clears the bank. */
+.film.loaded #verdant .copy > :not(.number),
+.film.loaded #verdant:before {
+  opacity: var(--meadow, 1);
+}
+.film.loaded[data-scene='verdant'] header {
+  color: #f5f5f2;
+  text-shadow:
+    0 1px 4px #080a0c,
+    0 0 12px #080a0cb0;
+  background: linear-gradient(#080a0c61, transparent);
+}

@@ -1,6 +1,8 @@
-# Liquid Continuum continuation · 29 December 2026
+# Liquid Continuum continuation · 30 December 2026
 
 ## V10.4 - Optical reconstruction
+
+- SB06 valley. Replaced the duplicated island props and stock tube with a Blender-built terraced valley, separate mill sails, belfries, twin viaducts, a split oak, six botanical studies and locally integrated cloud lighting. A refracting swept road follows the projected gate through the turn. Inspected Workbench and the Chrome development views in .cache/orchard104a, orchard104b, bend104 and turn104 against SB06 and the first SB07 frame. Corrected the airborne tip, double lens shift, title timing and obstructed portrait view. The distant cliffs still have a simpler silhouette and the canopy is denser than V4. Next SB07. The approach after s10 .2 still needs its own fall camera, spray and pinching beads. SB07–08 references already inspected. Under the 30 December override, use selected visual views through SB15, then consolidated functional testing, measured optimization and final evidence in that order. No new suite, timing or recording results at this checkpoint.
 
 - SB06 aperture. The same Blender axon keeps its UV stations as the shoulder opens around an inverted neural image, catches daylight and passes the camera. An on-demand mipmapped chamber and live island view replace the old screen ring. Inspected V4, doorbefore104, throat104 at 29 keys per viewport plus the forward and reverse Chrome recordings in .cache. Rebalanced reflection and removed doubled rods in three passes. Typecheck and 12 portal, signal and motion tests passed, including aperture coverage and reverse seeks. The destination still has repetitive cliffs, detached greenery and an angular stream. Next rebuild the view inside this lens from SB06 frames 4-6 and V3-05, then follow the falls into SB07.
 
