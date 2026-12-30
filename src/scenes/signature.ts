@@ -1,145 +1,136 @@
 import { closingCurve } from '../render/optics'
 import { travel } from '../motion'
 import * as T from 'three'
-import { crystal } from './common'
-import { ridge, rows } from './ridge'
+import { easel, rows } from './ridge'
 import { ease, mix, type Pose } from '../timeline'
+import { flutes, plinth } from './polish'
+
 export async function signature() {
-  const mesh = new T.Group(),
-    mat = crystal()
-  const ridges = new T.Mesh<T.BufferGeometry, T.ShaderMaterial>(new T.BufferGeometry(), mat)
-  ridges.frustumCulled = false
-  const axis = new T.Vector3(),
-    side = new T.Vector3(),
-    tangent = new T.Vector3(),
-    normal = new T.Vector3()
-  function surface(steps: number, sides: number) {
-    const count = rows * (steps + 1) * (sides + 1)
-    if (ridges.geometry.attributes.position?.count === count) return ridges.geometry
-    ridges.geometry.dispose()
-    const g = (ridges.geometry = new T.BufferGeometry())
-    for (const name of ['position', 'normal']) {
-      g.setAttribute(
-        name,
-        new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage),
-      )
-    }
-    const uv = new T.BufferAttribute(new Float32Array(count * 2), 2)
-    const indices = []
-    for (let i = 0; i < rows; i++)
-      for (let j = 0; j <= steps; j++)
-        for (let k = 0; k <= sides; k++) {
-          const a = (i * (steps + 1) + j) * (sides + 1) + k,
-            b = a + sides + 1
-          uv.setXY(a, j / steps, k / sides)
-          if (j < steps && k < sides) indices.push(a, b, a + 1, b, b + 1, a + 1)
-        }
-    g.setAttribute('uv', uv)
-    g.setIndex(indices)
-    return g
+  const table = plinth()
+  const { mesh, u } = table
+  const pane = new T.Group()
+  const camera = easel(),
+    station = new T.Vector4()
+  const about = document.getElementById('about')!
+  let lift = 0,
+    stamp = '',
+    curve: T.CatmullRomCurve3 | undefined,
+    width = 0
+  let steps = 0
+  let glass: ReturnType<typeof flutes> | undefined
+  function sync() {
+    lift = (Math.max(0, about.scrollHeight - innerHeight) * 2) / innerHeight
+    stamp = ''
   }
-  mesh.add(ridges)
-  let last = ''
+  sync()
   function apply({ s, p }: Pose, w: number, m: boolean, time: number, level: number) {
+    const turn = s === 12 ? p : 1
     const split = s < 14 ? 0 : s === 14 ? p : 1
-    const growth = s === 12 ? ease(p, 0.36, 0.87) : 1
-    const twist = s === 16 ? travel(p, 0.116, 0.678) : 0
-    mat.uniforms.night.value = 0.29 + 0.71 * twist
-    mat.uniforms.fade.value =
-      s === 12
-        ? ease(p, 0.33, 0.66)
-        : s === 14
-          ? 1 - ease(p, 0.69, 0.94)
-          : s === 15
-            ? 0
-            : s === 16
-              ? ease(p, 0.01, 0.2) * (1 - ease(p, 0.56, 0.79))
-              : 1
-    ridges.visible = mat.uniforms.fade.value > 0
-    if (!ridges.visible) return
-    mat.uniforms.phase.value = time * 0.57 + 8 * (growth + split + twist)
-    const id = [split, growth, w, m, level, twist].join()
-    if (last === id) return
-    last = id
-    const steps = level ? 62 : 33,
-      sides = level ? 13 : 8
-    const g = surface(steps, sides)
-    const { position, normal: n } = g.attributes
-    const cross = Array.from({ length: sides + 1 }, (_, k) => [
-      Math.cos((2 * Math.PI * k) / sides),
-      Math.sin((2 * Math.PI * k) / sides),
-    ])
-    let count = 0
-    const loop = closingCurve(w, m)
-    const centers = Array.from({ length: steps + 1 }, (_, j) =>
-      loop.getPointAt((j / steps) * (0.44 + 0.56 * travel(twist, 0.47, 1))),
-    )
-    const size = m ? Math.min(0.369, w) : Math.min(0.87, w * 0.53)
-    const settled = ease(split, 0.08, 0.555)
-    for (let i = 0; i < rows; i++) {
-      const keep = i >= 5 && i <= 11
-      if (!keep && settled === 1) continue
-      const pts = []
-      for (let j = 0; j <= steps; j++) {
-        const t = j / steps,
-          at = ridge(i, t, w, m, growth)
-        const lag = 0.037 * Math.sin(i * 0.91)
-        const unravel = travel(split, 0.06 + (1 - t) * 0.27 + lag, 0.474 + (1 - t) * 0.16 + lag)
-        const xx = (t * (m ? 1.8 : 1.25) - 0.92) * w
-        const yy = (i - 8) * 0.196 - 0.102
-        const tension = Math.sin(Math.PI * unravel)
-        const wave =
-          Math.sin(t * 8 + i * 0.35 - split * 7) * 0.186 * (1 - settled) +
-          tension * 0.046 * Math.sin(16 * t - 12 * split + i * 0.31)
-        const end = centers[j]
-        const foldDelay = (1 - t) * 0.17 + (i - 5) * 0.016
-        const fold = !keep ? 0 : travel(twist, foldDelay, 0.8 + foldDelay * 0.73, 0.12)
-        const bow = 4 * fold * (1 - fold)
-        const wind = t * 8.8 + i * 0.51 - twist * 6.4
-        pts.push(
-          new T.Vector3(
-            mix(mix(at.x, xx, unravel), end.x, fold) + bow * 0.143 * w * Math.cos(wind),
-            mix(mix(at.y, yy + wave, unravel), end.y, fold) + bow * 0.284 * Math.sin(wind),
-            mix(at.z, end.z, fold) +
-              bow * 0.2 * Math.cos(wind) +
-              0.091 * Math.sin(Math.PI * unravel),
-          ),
-        )
+    const fold = s === 16 ? travel(p, 0.116, 0.678) : 0
+    const height = m ? (s < 13 ? 0 : s === 13 ? p : 1) * lift : 0
+    const retreat = travel(split, 0.031, 0.286)
+    const frame = camera.camera(turn, w, m, height, retreat)
+    const alter = travel(split, 0.16, 0.597)
+    const fall = travel(p, 0.13, 0.72)
+    u.day.value = s === 16 ? 1 - fall : travel(turn, 0.546, 0.79)
+    u.room.value = s === 16 ? 0 : travel(turn, 0.396, 0.605)
+    u.macro.value = frame.macro
+    u.age.value = time * 0.731 + turn * 4.31 + split * 3.1416 + fold * 2.7
+    u.aspect.value = w
+    u.flow.value = 4 * alter * (1 - alter)
+    u.volume.value = 1
+    mesh.visible = s <= 14 && split < 0.736
+    pane.visible =
+      s === 12 || s === 13 || (s === 14 && split < 0.925) || (s === 16 && p > 0.003 && p < 0.791)
+    if (!pane.visible) return
+    const next = level === 0 ? 47 : m ? 66 : 94
+    if (next !== steps || !glass) {
+      if (glass) {
+        pane.remove(glass.mesh)
+        glass.dispose()
       }
-      const radius = mix(size * 0.043 * (2 - growth), keep ? 0.008 : 0, settled) + twist * 0.017
-      if (radius < 0.0005) continue
-      // Keep the same cross section at a given material coordinate as
-      // the ridge unravels. Reuse one indexed surface for all active strands.
-      for (let j = 0; j <= steps; j++) {
-        const t = j / steps
-        tangent.subVectors(pts[Math.min(j + 1, steps)], pts[Math.max(0, j - 1)]).normalize()
-        axis.set(-tangent.y, tangent.x, 0).normalize()
-        side.crossVectors(axis, tangent)
-        const r =
-          radius *
-          Math.sqrt(Math.min(1, t * 38, (1 - t) * 38)) *
-          (0.93 + 0.12 * Math.sin(t * 12 + i))
-        for (const [x, y] of cross) {
-          normal.copy(axis).multiplyScalar(x).addScaledVector(side, y)
-          n.setXYZ(count, normal.x, normal.y, normal.z)
-          position.setXYZ(
-            count++,
-            pts[j].x + r * normal.x,
-            pts[j].y + r * normal.y,
-            pts[j].z + r * normal.z,
+      steps = next
+      glass = flutes(steps, level === 0 ? 9 : m ? 13 : 17, u)
+      pane.add(glass.mesh)
+      stamp = ''
+    }
+    const key = [w, turn, height, split, fold, level, s === 16 ? p : 0].join()
+    if (stamp === key) return
+    stamp = key
+    if (s === 16 && (!curve || width !== w)) {
+      curve = closingCurve(w, m)
+      width = w
+    }
+    const cap = new T.Vector3()
+    let low = 50,
+      near = 0,
+      weight = 0
+    let index = 0
+    for (let i = 0; i < rows; i++) {
+      const keep = i >= 3 && i < 10
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps,
+          v = station
+        camera.form(v, i, t, turn)
+        if (split > 0) {
+          const bias = 0.027 * Math.sin(i * 0.91)
+          const stretch = travel(
+            split,
+            0.09 + (1 - t) * 0.218 + bias,
+            0.461 + (1 - t) * 0.16 + bias,
           )
+          const xx = (t * (m ? 1.8 : 1.25) - 0.92) * w
+          const yy = (6 - i) * 0.196 - 0.102
+          const tension = Math.sin(Math.PI * stretch)
+          const wave =
+            Math.sin(t * 8 + i * 0.35 - split * 7) * 0.186 * (1 - alter) +
+            tension * 0.046 * Math.sin(16 * t - 12 * split + i * 0.31)
+          v.x = mix(v.x, xx, stretch)
+          v.y = mix(v.y, yy + wave, stretch)
+          v.z += 0.091 * tension
+          v.w = mix(v.w, keep ? 0.008 : 0, alter)
+          if (s === 14) v.w *= 1 - ease(p, 0.69, 0.925)
+          if (s === 16 && curve) {
+            const delay = (1 - t) * 0.17 + (i - 3) * 0.016
+            const grip = !keep ? 0 : travel(fold, delay, 0.8 + delay * 0.73, 0.12)
+            const bow = 4 * grip * (1 - grip)
+            const wind = t * 8.8 + i * 0.51 - fold * 6.4
+            curve.getPointAt(t * (0.44 + 0.56 * travel(fold, 0.47, 1)), cap)
+            v.x = mix(v.x, cap.x, grip) + bow * 0.143 * w * Math.cos(wind)
+            v.y = mix(v.y, cap.y, grip) + bow * 0.284 * Math.sin(wind)
+            v.z = mix(v.z, cap.z, grip) + bow * 0.2 * Math.cos(wind)
+            v.w = keep ? (v.w + 0.017 * fold) * ease(p, 0.01, 0.2) * (1 - ease(p, 0.56, 0.789)) : 0
+          }
         }
+        v.toArray(glass.data, index)
+        index += 4
+        low = Math.min(low, v.y - v.w)
+        const strength = Math.exp(-23 * v.y)
+        near += v.x * strength
+        weight += strength
       }
     }
-    position.needsUpdate = n.needsUpdate = true
-    g.setDrawRange(0, (count / ((steps + 1) * (sides + 1))) * steps * sides * 6)
+    u.foot.value.set(
+      near / weight,
+      low + 0.002,
+      frame.size * 0.926,
+      travel(turn, 0.417, 0.574) * (1 - travel(split, 0.226, 0.496)),
+    )
+    glass.path.needsUpdate = true
   }
   return {
     mesh,
+    pane: {
+      mesh: pane,
+      view(texture: T.Texture | null) {
+        glass?.view(texture)
+      },
+    },
     apply,
+    sync,
     dispose() {
-      ridges.geometry.dispose()
-      mat.dispose()
+      glass?.dispose()
+      table.dispose()
     },
   }
 }

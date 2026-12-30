@@ -194,7 +194,9 @@ function paint(y = presentation.reset(scrollY)) {
                 ? 1 - ease(state.p, 0.004, 0.092) + ease(state.p, 0.864, 0.987)
                 : state.s === 10
                   ? 1 - ease(state.p, 0.011, 0.137) + ease(state.p, 0.867, 0.992)
-                  : 1
+                  : state.s === 12
+                    ? 1 - ease(state.p, 0.009, 0.124) + ease(state.p, 0.833, 0.985)
+                    : 1
     root.style.setProperty('--voyage', String(voyage))
     root.toggleAttribute('data-immersed', voyage < 0.1)
     if (page === 0) {
@@ -220,26 +222,36 @@ function paint(y = presentation.reset(scrollY)) {
       el.style.setProperty('--ready', String(intro ? ease(state.p, 0.839, 0.985) : 1))
     }
     if (page === 5) {
+      el.style.setProperty('--plates', String(state.s === 12 ? 1 - ease(state.p, 0, 0.031) : 1))
       el.style.setProperty('--words', String(state.s === 10 ? ease(state.p, 0.704, 0.878) : 1))
       el.style.setProperty('--play', String(state.s === 10 ? ease(state.p, 0.844, 0.988) : 1))
+    }
+    if (page === 6) {
+      el.style.setProperty('--heading', String(state.s === 12 ? ease(state.p, 0.711, 0.878) : 1))
+      el.style.setProperty('--reading', String(state.s === 12 ? ease(state.p, 0.819, 0.97) : 1))
     }
     if (page === 4)
       el.style.setProperty('--meadow', String(state.s === 8 ? ease(state.p, 0.853, 0.969) : 1))
     el.style.opacity = String(
-      page === 5 && state.s === 10
-        ? ease(state.p, 0.68, 0.78)
-        : page === 4 && state.s === 8
-          ? ease(state.p, 0.704, 0.848)
-          : page === 4 && state.s === 10
-            ? 1 - ease(state.p, 0.013, 0.209)
-            : state.s === 8 && page === 3
-              ? 1 - ease(state.p, 0.006, 0.127)
-              : state.s === 6 && page === 3
-                ? 1
-                : opacity,
+      page === 6 && state.s === 12
+        ? 1
+        : page === 5 && state.s === 12
+          ? 1 - ease(state.p, 0.014, 0.178)
+          : page === 5 && state.s === 10
+            ? ease(state.p, 0.68, 0.78)
+            : page === 4 && state.s === 8
+              ? ease(state.p, 0.704, 0.848)
+              : page === 4 && state.s === 10
+                ? 1 - ease(state.p, 0.013, 0.209)
+                : state.s === 8 && page === 3
+                  ? 1 - ease(state.p, 0.006, 0.127)
+                  : state.s === 6 && page === 3
+                    ? 1
+                    : opacity,
     )
     el.inert =
       opacity < 0.65 ||
+      (state.s === 12 && (page === 5 ? state.p > 0.032 : state.p < 0.898)) ||
       (state.s === 8 && page === 4 && state.p < 0.93) ||
       (state.s === 10 && page === 4 && state.p > 0.079) ||
       (state.s === 1 && page === 1 && state.p < 0.955) ||
@@ -263,7 +275,8 @@ function paint(y = presentation.reset(scrollY)) {
       })
     el.style.transform =
       'translateY(' +
-      (-progress * travel + (1 - opacity) * (pos.s > stable[page] ? -40 : 40)) +
+      (-progress * travel +
+        (pos.s === 12 ? 0 : (1 - opacity) * (pos.s > stable[page] ? -40 : 40))) +
       'px)'
   }
   return state

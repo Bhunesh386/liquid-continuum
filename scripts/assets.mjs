@@ -45,6 +45,7 @@ const requested = new Set(process.argv.slice(2))
 const known = [
   ...meshes,
   'signal',
+  'whorl',
   'fault',
   'nimbus',
   'bough',
@@ -160,6 +161,7 @@ for (const name of meshes) {
 }
 for (const target of [
   'src/scenes/signal.json',
+  'src/scenes/whorl.json',
   'src/scenes/chase.json',
   'public/assets/ablation.webp',
   'public/assets/divide.webp',

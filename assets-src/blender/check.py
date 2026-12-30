@@ -22,7 +22,13 @@ def add(name, at=(0,0,0),opposite=False):
                 obj.rotation_euler.z+=3.14159265
 
 
-if subject == 'heath':
+if subject == 'whorl':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.dont_write_bytecode=True
+    from whorl import whorl
+    whorl()
+    eye,aim=(0.,-5.,0.),(0.,0.,0.)
+elif subject == 'heath':
     for part in ['heath','aerie']:
         add(part)
     add('holm',(11.86,19.8,2.11))
@@ -62,6 +68,10 @@ camera.data.lens = 25 if subject in ['gorge','heath'] else 43
 scene.render.engine='BLENDER_WORKBENCH'
 scene.render.resolution_x=832
 scene.render.resolution_y=468
+if subject == 'whorl':
+    camera.data.type='ORTHO'
+    camera.data.ortho_scale=2.24
+    scene.render.resolution_x=scene.render.resolution_y=612
 scene.render.resolution_percentage=100
 scene.display.render_aa='8'
 display=scene.display.shading

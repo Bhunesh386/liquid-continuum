@@ -2112,3 +2112,24 @@ dialog:not(.experiment) .controls button {
     margin-block: 0.76em 1.04em;
   }
 }
+
+.film.loaded #lab .exhibit:nth-last-child(-n + 2) img {
+  opacity: var(--plates, 1);
+}
+.film.loaded #about {
+  background: none;
+}
+.film.loaded #about :is(.label, h2) {
+  opacity: clamp(0, calc(var(--heading, 1) * 4), 1);
+  translate: calc((1 - var(--heading, 1)) * 6vw) 0;
+}
+.film.loaded #about h2 {
+  mask-image: linear-gradient(
+    black calc(var(--heading, 1) * 132% - 32%),
+    transparent calc(var(--heading, 1) * 132%)
+  );
+}
+.film.loaded #about :is(p:not(.label), a) {
+  opacity: var(--reading, 1);
+  translate: 0 calc((1 - var(--reading, 1)) * 1.6em);
+}

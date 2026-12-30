@@ -8,7 +8,7 @@ export const crossings: Record<number, [string, string, number, number]> = {
   6: ['canyon', 'neural', 0.27, 0.675],
   8: ['neural', 'islands', 0.216, 0.668],
   10: ['islands', 'particles', 0.338, 0.582],
-  12: ['particles', 'signature', 0.312, 0.802],
+  12: ['particles', 'signature', 0.264, 0.612],
   16: ['signature', '', 0.34, 0.79],
 }
 

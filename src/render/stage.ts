@@ -183,6 +183,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     const networkPass =
       level > 0 && (s === 7 || (s === 6 && p > 0.52) || (s === 8 && !other && p < 0.216))
     const roadPass = level > 0 && ((s === 8 && p > 0.216) || s === 9 || s === 10 || s === 11)
+    const ridgePass = level > 0 && (s === 12 || s === 13 || s === 14)
     function draw(pack: Pack) {
       pack.apply(pose, w, m, time, level)
       // Once the ice fills the lens the network is the scene behind it.
@@ -197,7 +198,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       renderer.render(pack.mesh, pack.camera ?? camera)
       if (pack.pane) {
         pack.pane.view(
-          (icePass || networkPass || roadPass) && pack.pane.mesh.visible
+          (icePass || networkPass || roadPass || ridgePass) && pack.pane.mesh.visible
             ? captureTransmission(level, m)
             : null,
         )
@@ -262,6 +263,17 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       canvas.dataset.pack = id
       return true
     }
+    // Keep the arriving room behind the converging particles. Refraction
+    // then sees the field that actually reached the glass this frame.
+    if (s === 12 && other?.pane && pack) {
+      other.apply(pose, w, m, time, level)
+      renderer.render(other.mesh, camera)
+      draw(pack)
+      other.pane.view(captureTransmission(level, m))
+      renderer.render(other.pane.mesh, camera)
+      canvas.dataset.pack = id
+      return true
+    }
     const composite = other && s !== 12
     if (composite) {
       draw(other)
@@ -277,7 +289,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     } else if (other && !composite) draw(other)
     const ice = s === 3 || s === 4 || (s === 5 && p < 0.48)
     const lens =
-      icePass || networkPass || roadPass || (composite && (!ice || !level))
+      icePass || networkPass || roadPass || ridgePass || (composite && (!ice || !level))
         ? null
         : captureTransmission(ice || (id === 'orbit' && pose.orbit > 0.12) ? level : 0, m)
     glass.transmission(

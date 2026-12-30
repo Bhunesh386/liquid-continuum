@@ -194,6 +194,9 @@ if selected('ablation'):
     glacier.ablation(out)
 if selected('chase'):
     chase(out)
+if selected('whorl'):
+    from whorl import whorl
+    whorl(out)
 if selected('signal'):
     conduit.arbor(out=out)
 if selected('nimbus'):
