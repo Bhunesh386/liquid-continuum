@@ -13,6 +13,7 @@ export type Lab = {
   draw: () => void
   act: (drag: boolean) => void
   reset: () => void
+  release?: () => void
   dispose?: () => void
 }
 export type Controls = {
@@ -21,6 +22,10 @@ export type Controls = {
   x: number
   y: number
   down: boolean
+  hover?: boolean
+  reveal?: number
+  dx?: number
+  dy?: number
   mobile: boolean
   values: Record<string, number>
   mode: number
@@ -34,7 +39,7 @@ export const specs: [string, string, string[], Record<string, number>][] = [
     { Thickness: 48, Distortion: 60 },
   ],
   [
-    'Move through the field to pull or scatter the stars.',
+    'Move to pull the stars. Press for a vortex.',
     'Pulse',
     ['Attract', 'Repel', 'Vortex'],
     { Force: 65 },

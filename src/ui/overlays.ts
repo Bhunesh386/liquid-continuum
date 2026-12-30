@@ -1,3 +1,4 @@
+import '../labs/field.css'
 import { Session } from './session'
 import { exhibits, shuffle } from '../labs/catalog'
 import type { WebGLRenderer } from 'three'
@@ -51,11 +52,56 @@ export function overlays(host: Host) {
     dialog.style.setProperty('--shine-x', (100 * (e.clientX - rect.left)) / rect.width + '%')
     dialog.style.setProperty('--shine-y', (100 * (e.clientY - rect.top)) / rect.height + '%')
   })
+  let passage: Animation | undefined
+  function enlarge(open: boolean, complete: () => void) {
+    const prior = passage
+    const start = prior ? getComputedStyle(dialog).clipPath : null
+    prior?.cancel()
+    const anchor = opener.querySelector('img') ?? opener
+    const b = anchor.getBoundingClientRect(),
+      box = dialog.getBoundingClientRect()
+    const x = b.left - box.left + b.width * 0.5,
+      y = b.top - box.top + b.height * 0.5
+    const dx = box.width * 0.5 - x,
+      dy = box.height * 0.5 - y
+    // Expand around the selected image. A different x/y trajectory
+    // lets the near shoulder reach the screen edge before the far one.
+    const frames = Array.from({ length: 15 }, (_, i) => {
+      const t = (open ? i : 14 - i) / 14,
+        u = t * t * (3 - 2 * t)
+      const ax = x + dx * u,
+        ay = y + dy * u
+      const r = b.width * 0.46 + (box.width * 0.829 - b.width * 0.46) * u
+      const h = b.height * 0.361 + (box.height * 0.846 - b.height * 0.361) * u
+      return {
+        clipPath: `ellipse(${r * (0.43 + 0.57 * t)}px ${h * (0.288 + 0.712 * u)}px at ${ax}px ${ay}px)`,
+      }
+    })
+    if (start && start !== 'none') frames[0].clipPath = start
+    const anim = dialog.animate(frames, {
+      duration: open ? 604 : 431,
+      easing: 'cubic-bezier(.32,.04,.23,.997)',
+    })
+    passage = anim
+    anim.onfinish = () => {
+      if (passage !== anim) return
+      passage = undefined
+      complete()
+    }
+  }
   const body = () => dialog.querySelector<HTMLElement>('.inside')!
   function transition(open: boolean, complete: () => void) {
     gsap.killTweensOf([dialog, body()])
     if (host.reduce()) {
       complete()
+      return
+    }
+    if (dialog.classList.contains('experiment')) {
+      try {
+        enlarge(open, complete)
+      } catch {
+        complete()
+      }
       return
     }
     const a = opener.getBoundingClientRect(),
@@ -71,7 +117,7 @@ export function overlays(host: Host) {
     }
     const corners = sheet ? '26px' : '32px'
     try {
-      const seconds = dialog.classList.contains('experiment') ? 0.62 : 0.85
+      const seconds = 0.85
       if (open) {
         gsap.set(dialog, { ...blob, rotation: sheet ? 0 : Math.sign(blob.x) * 3.2 })
         gsap
@@ -116,7 +162,11 @@ export function overlays(host: Host) {
     transition(true, () => {})
   }
   function finish() {
+    passage?.cancel()
+    passage = undefined
     dialog.close()
+    delete dialog.dataset.exhibit
+    dialog.classList.remove('experiment')
     dialog.replaceChildren()
     dialog.removeAttribute('style')
     delete dialog.dataset.project
@@ -233,10 +283,10 @@ export function overlays(host: Host) {
   function experiment(button: HTMLElement, id: number) {
     const current = generation.begin()
     dialog.classList.add('experiment')
+    dialog.dataset.exhibit = String(id + 1).padStart(2, '0')
     show(button, exhibits[id], '<div class="inside"></div>')
     cleanup = () => {
       generation.cancel()
-      dialog.classList.remove('experiment')
     }
     import('../labs/host')
       .then(({ mount }) => {
@@ -246,7 +296,6 @@ export function overlays(host: Host) {
         cleanup = () => {
           generation.cancel()
           lab.dispose()
-          dialog.classList.remove('experiment')
         }
       })
       .catch(() => {
@@ -261,6 +310,8 @@ export function overlays(host: Host) {
     el.onpointermove = (e) => {
       if (host.reduce() || e.pointerType !== 'mouse') return
       const box = el.getBoundingClientRect()
+      el.style.setProperty('--lens-x', e.clientX - box.left + 'px')
+      el.style.setProperty('--lens-y', e.clientY - box.top + 'px')
       el.style.setProperty('--pull-x', ((e.clientX - box.left) / box.width - 0.5) * 7 + '%')
       el.style.setProperty('--pull-y', ((e.clientY - box.top) / box.height - 0.5) * 8 + '%')
     }

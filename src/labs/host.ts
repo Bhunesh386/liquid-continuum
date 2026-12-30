@@ -5,7 +5,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
   const [help, action, modes, defaults] = specs[i]
   const mobile = innerWidth < 720
   panel.innerHTML = `<div class="field"><canvas width="${mobile ? 540 : 900}" height="520" tabindex="0" aria-label="${help} Arrow keys move. Enter applies."></canvas></div>
- <p class="help">${help} Arrows move the cursor. Enter applies.</p>
+ <div class="tools"><p class="help">${help} <span>Arrows move the cursor. Enter applies.</span></p>
  <div class="controls"><button id="apply">${action}</button>
  ${modes.length ? '<select aria-label="Mode">' + modes.map((m) => '<option>' + m + '</option>').join('') + '</select>' : ''}
  ${i === 7 ? '<button id="select">Select next</button><button id="throw">Throw</button>' : ''}
@@ -17,9 +17,21 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
        `<label>${label}<input type="range" name="${label}" value="${value}"></label>`,
    )
    .join('')}</div>
- <p role="status">Loading experiment…</p>`
+ <p role="status">Loading experiment…</p></div>`
   const canvas = panel.querySelector('canvas')!,
     ctx = canvas.getContext('2d')!
+  const bar = panel.parentElement?.querySelector('.bar')
+  const title = bar?.querySelector('h2')
+  if (title) title.dataset.index = String(i + 1).padStart(2, '0')
+  const resetButton = panel.querySelector<HTMLButtonElement>('#reset')!
+  if (bar) bar.insertBefore(resetButton, bar.lastElementChild)
+  // Match the art surface to the actual usable field, including the
+  // portrait shelf and the height of this experiment's controls.
+  const width = canvas.offsetWidth || 900,
+    height = canvas.offsetHeight || 520
+  const density = Math.min(devicePixelRatio, 1.5, (mobile ? 984 : 1590) / Math.max(width, height))
+  canvas.width = Math.round(width * density)
+  canvas.height = Math.round(height * density)
   const c: Controls = {
     canvas,
     ctx,
@@ -30,6 +42,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     x: 0.5,
     y: 0.5,
     down: false,
+    reveal: paused ? 1 : 0,
   }
   let ring = 1,
     tapX = 0,
@@ -79,10 +92,13 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     lab?.step(1 / 60)
     dirty = true
   }
-  button('reset').onclick = () => {
+  resetButton.onclick = () => {
     c.x = c.y = 0.5
     ring = 1
     c.seed = 17
+    c.hover = false
+    c.dx = c.dy = 0
+    c.reveal = 1
     c.down = false
     setMode(0)
     c.values = { ...defaults }
@@ -120,9 +136,17 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
   }
   function move(e: PointerEvent) {
     const box = canvas.getBoundingClientRect()
-    c.x = clamp((e.clientX - box.left) / box.width)
-    c.y = clamp((e.clientY - box.top) / box.height)
+    const x = clamp((e.clientX - box.left) / box.width),
+      y = clamp((e.clientY - box.top) / box.height)
+    c.dx = c.hover ? x - c.x : 0
+    c.dy = c.hover ? y - c.y : 0
+    c.x = x
+    c.y = y
+    c.hover = true
     dirty = true
+  }
+  canvas.onpointerleave = () => {
+    if (!c.down) c.hover = false
   }
   canvas.onpointerdown = (e) => {
     c.down = true
@@ -132,9 +156,17 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
   }
   canvas.onpointermove = (e) => {
     move(e)
-    if (c.down && ![2, 7].includes(i)) apply(true)
+    if (c.down && ![1, 2, 7].includes(i)) apply(true)
+  }
+  canvas.onpointerup = (e) => {
+    move(e)
+    c.down = false
+    if (e.pointerType !== 'mouse') c.hover = false
+    lab?.release?.()
+    dirty = true
   }
   canvas.onlostpointercapture = canvas.onpointercancel = () => {
+    if (c.down) c.hover = false
     c.down = false
     dirty = true
   }
@@ -145,6 +177,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
       return
     }
     if (!e.key.startsWith('Arrow')) return
+    c.hover = true
     e.preventDefault()
     c.x = clamp(c.x + (e.key === 'ArrowRight' ? 0.05 : e.key === 'ArrowLeft' ? -0.05 : 0))
     c.y = clamp(c.y + (e.key === 'ArrowDown' ? 0.05 : e.key === 'ArrowUp' ? -0.05 : 0))
@@ -154,7 +187,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     if (i === 7) return (await import('./physics')).create(c)
     if (i === 4) return (await import('./fluid')).create(c)
     if (i === 2) return (await import('./gravity')).create(c)
-    if (i === 1) return (await import('./particles')).create(c)
+    if (i === 1) return (await import('./particles')).create(c, gpu)
     const optical = await import('./optical')
     if (!live) return
     return optical.create(c, i, gpu)
@@ -179,6 +212,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     tick(dt: number) {
       if (!lab) return
       if (!paused) {
+        c.reveal = Math.min(1, (c.reveal ?? 1) + dt / 0.937)
         acc = Math.min(0.05, acc + dt)
         while (acc >= 1 / 60) {
           ring = Math.min(1, ring + 1 / 32)
@@ -188,12 +222,12 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
         }
       }
       if (!dirty) return
-      ctx.fillStyle = '#020a11'
+      ctx.fillStyle = '#03070a'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
       ctx.save()
       lab.draw()
       ctx.restore()
-      if (ring < 1 && !paused) {
+      if (i !== 1 && ring < 1 && !paused) {
         ctx.beginPath()
         ctx.arc(
           tapX * canvas.width,
@@ -206,7 +240,24 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
         ctx.lineWidth = 1.6
         ctx.stroke()
       }
-      if (document.activeElement === canvas) {
+      if (i === 1 && (c.hover || c.down)) {
+        const x = c.x * canvas.width,
+          y = c.y * canvas.height
+        ctx.save()
+        ctx.lineWidth = 1.6 * density
+        ctx.strokeStyle = '#a9e7ff'
+        ctx.shadowColor = '#004cff'
+        ctx.shadowBlur = 14 * density
+        ctx.beginPath()
+        ctx.moveTo(x - 14 * density, y)
+        ctx.lineTo(x + 14 * density, y)
+        ctx.moveTo(x, y - 14 * density)
+        ctx.lineTo(x, y + 14 * density)
+        ctx.stroke()
+        ctx.stroke()
+        ctx.restore()
+      }
+      if (document.activeElement === canvas && canvas.matches(':focus-visible')) {
         ctx.beginPath()
         ctx.arc(c.x * canvas.width, c.y * canvas.height, 11, 0, 7)
         ctx.strokeStyle = '#fff'

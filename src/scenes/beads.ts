@@ -113,7 +113,9 @@ export function beads(scene: T.Group) {
   const lab = document.querySelector<HTMLElement>('#lab')!
   const cards = Array.from(lab.querySelectorAll<HTMLElement>('.exhibit')).slice(0, 2)
   const rects = cards.map(() => new T.Vector4())
-  const pull = cards.map(() => new T.Vector3(-9, -9, 0))
+  const pull = cards.map(() => new T.Vector3())
+  const focus = cards.map(() => new T.Vector3())
+  let last = 0
   let span = 0
   function sync() {
     const root = lab.getBoundingClientRect()
@@ -137,6 +139,10 @@ export function beads(scene: T.Group) {
       'pointermove',
       (e) => {
         const r = card.getBoundingClientRect()
+        if (i === 1) {
+          pull[i].set((e.clientX * 2) / innerWidth - 1, 1 - (e.clientY * 2) / innerHeight, 1)
+          return
+        }
         pull[i].set(
           (2 * (e.clientX - r.left)) / r.width - 1,
           1 - (2 * (e.clientY - r.top)) / r.height,
@@ -149,6 +155,14 @@ export function beads(scene: T.Group) {
     card.addEventListener('pointercancel', () => (pull[i].z = 0), { signal: events.signal })
   })
   function apply(t: number, w: number, m: boolean, time: number, read: number) {
+    const dt = Math.max(0, Math.min(0.058, time - last))
+    last = time
+    for (let n = 0; n < 2; n++) {
+      const target = pull[n],
+        smooth = focus[n]
+      if (target.z && smooth.z < 0.01) smooth.set(target.x, target.y, 0)
+      smooth.lerp(target, 1 - Math.exp(-dt * (target.z ? 18 : 9)))
+    }
     const coming = travel(t, 0.351, 0.597, -0.113)
     const freedom = travel(t, 0.604, 0.835, -0.193)
     const launch = travel(t, 0.411, 0.556)
@@ -232,7 +246,7 @@ export function beads(scene: T.Group) {
     galaxy.u.turn.value = grav * 1.761
     galaxy.u.size.value = (innerHeight / 612) * mix(0.624, 1.286, grav)
     galaxy.u.alpha.value = launch * 1.572
-    galaxy.u.cursor.value.copy(pull[1])
+    galaxy.u.cursor.value.copy(focus[1])
     galaxy.range(m ? 493 : 1634)
     const curl = travel(t, 0.792, 0.989, 0.091)
     strand.mesh.visible = t > 0.792 && first.y + shift < 1.293
@@ -246,7 +260,7 @@ export function beads(scene: T.Group) {
     )
     strand.u.phase.value = time * 1.586 + t * 4.718
     strand.u.strength.value = curl
-    strand.u.ripple.value.copy(pull[0])
+    strand.u.ripple.value.copy(focus[0])
   }
   return {
     apply,

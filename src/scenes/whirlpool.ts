@@ -65,14 +65,18 @@ export function whirlpool() {
       float k=position.z;
       a+=step(.811,k)*(k-.811)*22.;
       vec3 p=vec3(r*cos(a),r*sin(a),r*(k-.5)*.077);
-      float drift=exp(-3.14*distance(cursor.xy,p.xy));
-      float lift=cursor.z*drift;
-      p.xy+=lift*(cursor.xy-p.xy)*2.23+vec2(f,k-.5)*r*.159;
-      p.z+=lift*.67;
+      p.xy+=vec2(f,k-.5)*r*.159;
       p+=scatter*vec3(f*r*.808,r*(k-.5),k*.816);
       hot=.097+pow(fract(k*19.124),5.);
       weight=(.398+.721*hot)*alpha;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      vec2 delta=cursor.xy-gl_Position.xy;
+      float dist=length(delta);
+      float lift=cursor.z*exp(-3.16*dist);
+      float pull=step(.663,k)*smoothstep(.04,.923,r);
+      float s=clamp(lift*.516+cursor.z*pull,0.,1.);
+      gl_Position.xy+=s*delta+vec2(-delta.y,delta.x)*s*(1.-s)*(.849+.371*f);
+      gl_Position.y+=.126*pull*cursor.z*sin(s*3.14159);
       gl_PointSize=clamp(size*(.601+hot*2.19)*(1.+.4*lift),1.,7.);
    }`,
       fragmentShader: `

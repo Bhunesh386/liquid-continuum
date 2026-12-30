@@ -1,0 +1,257 @@
+/* Every exhibit shares a full-bleed black stage. Keep help and controls
+   outside the drag surface so the lower edge stays touch-scrollable. */
+dialog.experiment {
+  width: 100%;
+  max-width: 100%;
+  max-height: 100dvh;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  color: #f5f5f2;
+  background: #03070a;
+  box-shadow: none;
+  backdrop-filter: none;
+  inset: 0;
+  overflow: hidden;
+  --edge: max(3.2vw, 18px);
+  --instrument: 500 clamp(0.75rem, 1.08vw, 1rem)/1.35 ui-monospace, Consolas, monospace;
+}
+dialog.experiment::backdrop {
+  background: #01060862;
+  backdrop-filter: none;
+}
+dialog.experiment .bar {
+  padding: max(env(safe-area-inset-top), 12px) var(--edge) 3px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(4px, 1.61vw, 26px);
+}
+dialog.experiment .bar h2 {
+  font: var(--instrument);
+  font-weight: 600;
+  letter-spacing: 0.081em;
+  margin: 0 auto 0 0;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+dialog.experiment .bar h2::before {
+  content: attr(data-index) ' / ';
+  color: #a9e7ff;
+}
+dialog.experiment .bar button {
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+  line-height: 1;
+}
+dialog.experiment .bar #reset {
+  font: var(--instrument);
+  text-transform: uppercase;
+  letter-spacing: 0.062em;
+}
+dialog.experiment .bar [data-op='close'] {
+  font-size: 2rem;
+}
+dialog.experiment .inside {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  min-height: 0;
+  overscroll-behavior: contain;
+  isolation: isolate;
+}
+dialog.experiment .field {
+  position: relative;
+  flex: 1 0 234px;
+}
+dialog.experiment .field canvas {
+  position: absolute;
+  inset: 0;
+  background: #03070a;
+  border-radius: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline-offset: -5px;
+}
+dialog.experiment[data-exhibit='02'] canvas {
+  cursor: none;
+}
+dialog.experiment .tools {
+  padding: 0 var(--edge) max(env(safe-area-inset-bottom), 12px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: min(5vw, 82px);
+  margin: 0;
+  position: relative;
+}
+dialog.experiment .tools::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin: 0 0 0.83rem;
+  background: #ccd1d43d;
+}
+dialog.experiment .help {
+  margin: 0;
+  max-width: none;
+  width: 100%;
+  color: #f5f5f2;
+  font-size: clamp(0.843rem, 1.033vw, 1rem);
+}
+dialog.experiment .help span {
+  color: #a9b5bc;
+  margin-left: 0.45em;
+}
+dialog.experiment .controls {
+  gap: 0.124rem 1.45rem;
+}
+dialog.experiment .controls button,
+dialog.experiment .controls select {
+  border: none;
+  color: #ccd1d4;
+  border-radius: 0;
+  background: #03070a;
+  font: var(--instrument);
+  text-transform: uppercase;
+  min-height: 44px;
+  padding: 0;
+  letter-spacing: 0.034em;
+}
+dialog.experiment .controls #apply {
+  color: #a9e7ff;
+}
+dialog.experiment #apply::before {
+  content: '↗';
+  color: #a9e7ff;
+  margin-right: 0.491em;
+}
+dialog.experiment :is(.bar, .controls) button:hover {
+  color: #a9e7ff;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+dialog.experiment .knobs {
+  flex: 1 1 min(26rem, 100%);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.251em;
+  margin: 0;
+}
+dialog.experiment .knobs label {
+  align-items: center;
+  grid-template-columns: max-content 1fr;
+  gap: 0.8em;
+  min-width: min(100%, 9.647rem);
+  color: #ccd1d4;
+}
+dialog.experiment .knobs input {
+  height: 44px;
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+}
+.experiment input::-webkit-slider-runnable-track {
+  background: #adbfc4;
+  height: 1px;
+}
+.experiment input::-webkit-slider-thumb {
+  appearance: none;
+  background: #a9e7ff;
+  height: 13px;
+  width: 8px;
+  margin-top: -6px;
+  border-radius: 1px;
+}
+.experiment input::-moz-range-track {
+  height: 1px;
+  background: #adc5d2;
+}
+.experiment input::-moz-range-thumb {
+  height: 13px;
+  width: 8px;
+  border: 0;
+  background: #a9e7ff;
+}
+dialog.experiment .tools [role='status']:empty {
+  display: none;
+}
+@media (max-width: 740px) {
+  dialog.experiment .tools {
+    column-gap: 0.146rem;
+  }
+  dialog.experiment .controls {
+    gap: 0.13rem 1.047rem;
+  }
+  dialog.experiment .help span {
+    position: absolute;
+    clip-path: inset(100%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  dialog.experiment .knobs {
+    gap: 0 0.88rem;
+  }
+  dialog.experiment .knobs label {
+    min-width: 8rem;
+    font-size: 0.792rem;
+    gap: 0.491em;
+  }
+  dialog.experiment .bar h2 {
+    letter-spacing: 0;
+  }
+}
+@media (max-height: 490px) {
+  dialog.experiment .bar {
+    padding-top: 0;
+  }
+  dialog.experiment .field {
+    flex-basis: 216px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.experiment :is(.bar, .tools) {
+    animation: expose-tools 0.32s 0.293s ease-out both;
+  }
+  @keyframes expose-tools {
+    from {
+      opacity: 0;
+      transform: translateY(9px);
+    }
+  }
+}
+
+@media (pointer: fine) {
+  .film.loaded .exhibit:nth-child(2):hover {
+    cursor: none;
+  }
+  .film.loaded .exhibit:nth-child(2):hover::after {
+    content: '';
+    position: absolute;
+    left: var(--lens-x, 50%);
+    top: var(--lens-y, 50%);
+    translate: -50% -50%;
+    width: 30px;
+    aspect-ratio: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(#a9e7ff, #a9e7ff) center / 100% 2px no-repeat,
+      linear-gradient(#a9e7ff, #a9e7ff) center / 2px 100% no-repeat;
+    filter: drop-shadow(0 0 6px #004cff);
+  }
+}
+@media (min-width: 840px) {
+  dialog.experiment .knobs:has(label:only-child) {
+    max-width: 32vw;
+    margin-left: auto;
+  }
+}
