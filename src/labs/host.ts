@@ -4,14 +4,18 @@ import type { WebGLRenderer } from 'three'
 export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebGLRenderer) {
   const [help, action, modes, defaults] = specs[i]
   const mobile = innerWidth < 720
+  const orbit = i === 3 || i === 5
   panel.innerHTML = `<div class="field"><canvas width="${mobile ? 540 : 900}" height="520" tabindex="0" aria-label="${help} Arrow keys move. Enter applies."></canvas></div>
  <div class="tools"><p class="help">${help} <span>Arrows move the cursor. Enter applies.</span></p>
  <div class="controls"><button id="apply">${action}</button>
  ${modes.length ? '<select aria-label="Mode">' + modes.map((m) => '<option>' + m + '</option>').join('') + '</select>' : ''}
  ${i === 7 ? '<button id="select">Select next</button><button id="throw">Throw</button>' : ''}
  ${i === 4 ? '<button id="clear">Clear</button>' : ''}
+ ${orbit ? '<button id="turnL" aria-label="Rotate left">↶</button><button id="turnR" aria-label="Rotate right">↷</button>' : ''}
  <button id="toggle"></button><button id="step">Step</button><button id="reset">Reset</button></div>
- <div class="knobs">${Object.entries(defaults)
+ <div class="knobs">${orbit ? '<label class="seed">Seed<input name="seed" type="number" min="1" max="9999" step="1" value="17"></label>' : ''}${Object.entries(
+   defaults,
+ )
    .map(
      ([label, value]) =>
        `<label>${label}<input type="range" name="${label}" value="${value}"></label>`,
@@ -52,6 +56,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     acc = 0,
     dirty = true
   const button = (name: string) => panel.querySelector<HTMLButtonElement>('#' + name)!
+  const seed = panel.querySelector<HTMLInputElement>('input[name=seed]')
   const msg = panel.querySelector<HTMLElement>('[role=status]')!
   const mode = panel.querySelector('select')
   const label = () => {
@@ -64,10 +69,9 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
   }
   function apply(drag = false) {
     if (!lab) return
-    if (!drag && (i === 3 || i === 5)) c.seed++
-    if (i === 6 && !drag) {
-      c.x = (c.x + 0.23) % 1
-      c.y = (c.y + 0.27) % 1
+    if (!drag && seed) {
+      c.seed = (c.seed % 9999) + 1
+      seed.value = String(c.seed)
     }
     if (!drag && !paused) {
       ring = 0
@@ -79,8 +83,26 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
   }
   button('apply').onclick = () => {
     if (i === 7) setMode(0)
+    if (i === 6) {
+      c.x = (c.x + 0.23) % 1
+      c.y = (c.y + 0.27) % 1
+    }
     apply()
   }
+  if (orbit)
+    for (const [id, sign] of [
+      ['turnL', -1],
+      ['turnR', 1],
+    ] as const)
+      button(id).onclick = () => {
+        c.dx = sign * 0.072
+        c.dy = 0
+        apply(true)
+      }
+  if (seed)
+    seed.onblur = () => {
+      seed.value = String(c.seed)
+    }
   button('toggle').onclick = () => {
     paused = !paused
     label()
@@ -102,7 +124,9 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     c.down = false
     setMode(0)
     c.values = { ...defaults }
-    panel.querySelectorAll('input').forEach((el) => (el.value = String(defaults[el.name])))
+    panel
+      .querySelectorAll('input')
+      .forEach((el) => (el.value = String(el === seed ? c.seed : defaults[el.name])))
     lab?.reset()
     dirty = true
     acc = 0
@@ -131,7 +155,11 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     }
   panel.oninput = (e) => {
     const el = e.target
-    if (el instanceof HTMLInputElement) c.values[el.name] = +el.value
+    if (el instanceof HTMLInputElement) {
+      if (el === seed) {
+        if (el.value && el.validity.valid) c.seed = el.valueAsNumber
+      } else c.values[el.name] = +el.value
+    }
     dirty = true
   }
   function move(e: PointerEvent) {
@@ -152,7 +180,8 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     c.down = true
     canvas.setPointerCapture(e.pointerId)
     move(e)
-    apply()
+    c.dx = c.dy = 0
+    apply(orbit || i === 6)
   }
   canvas.onpointermove = (e) => {
     move(e)
@@ -179,8 +208,11 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
     if (!e.key.startsWith('Arrow')) return
     c.hover = true
     e.preventDefault()
-    c.x = clamp(c.x + (e.key === 'ArrowRight' ? 0.05 : e.key === 'ArrowLeft' ? -0.05 : 0))
-    c.y = clamp(c.y + (e.key === 'ArrowDown' ? 0.05 : e.key === 'ArrowUp' ? -0.05 : 0))
+    c.dx = e.key === 'ArrowRight' ? 0.05 : e.key === 'ArrowLeft' ? -0.05 : 0
+    c.dy = e.key === 'ArrowDown' ? 0.05 : e.key === 'ArrowUp' ? -0.05 : 0
+    c.x = clamp(c.x + c.dx)
+    c.y = clamp(c.y + c.dy)
+    if (orbit) apply(true)
     dirty = true
   }
   async function load() {
@@ -227,7 +259,7 @@ export function mount(panel: HTMLElement, i: number, paused: boolean, gpu?: WebG
       ctx.save()
       lab.draw()
       ctx.restore()
-      if (i !== 1 && ring < 1 && !paused) {
+      if ([2, 4, 7].includes(i) && ring < 1 && !paused) {
         ctx.beginPath()
         ctx.arc(
           tapX * canvas.width,

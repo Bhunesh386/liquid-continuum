@@ -15,6 +15,8 @@ export function filament(control: Section[], closed = false, rows = 128, sides =
     knots: { value: size },
     ripple: { value: new T.Vector3(-8, -8, 0) },
     phase: { value: 0 },
+    pulse: { value: new T.Vector4(0, 0, 1, 0) },
+    tension: { value: new T.Vector2() },
     immersion: { value: 0 },
     windowMap: { value: null as T.Texture | null },
     open: { value: 0 },
@@ -30,6 +32,8 @@ export function filament(control: Section[], closed = false, rows = 128, sides =
    uniform vec4 cage[${size}];
    uniform int cycle,knots;
    uniform vec3 ripple;
+   uniform vec4 pulse;
+   uniform vec2 tension;
    uniform float phase,width,squeeze,clarity;
    varying vec3 N;
    varying vec4 clip;
@@ -68,6 +72,17 @@ export function filament(control: Section[], closed = false, rows = 128, sides =
      point+=section*r*(.31*force+.093*force*sin(21.*dist-2.67*phase));
      point.xy+=force*(ripple.xy-point.xy)*.5;
      normal+=along*force*sin(21.*dist-2.67*phase)*.177;
+     if(pulse.w>0. || dot(tension,tension)>0.){
+       vec2 r0=point.xy-pulse.xy;
+       float d=length(r0),front=d-2.213*pulse.z;
+       float kick=exp(-8.17*front*front)*(1.-smoothstep(.025,.705,pulse.z))*pulse.w;
+       float phi=front*29.93;
+       point+=section*kick*.043*sin(phi);
+       point.xy+=tension*exp(-2.38*d*d);
+       normal.xy+=.647*kick*cos(phi)*r0/max(.021,d);
+       normal.z+=.293*kick*sin(phi);
+       normal.xy-=tension*.461*exp(-2.38*d*d);
+     }
      N=normalMatrix*normalize(normal);
      radius=r;
      L=vec3(v,q,wave);

@@ -255,3 +255,18 @@ dialog.experiment .tools [role='status']:empty {
     margin-left: auto;
   }
 }
+
+dialog.experiment .knobs .seed {
+  min-width: 6.4rem;
+  flex: 0 0 auto;
+}
+dialog.experiment .knobs input[type='number'] {
+  width: 4.1rem;
+  color: #a9e7ff;
+  font: var(--instrument);
+  border: 0;
+  border-bottom: 1px solid #ccd1d459;
+  border-radius: 0;
+  cursor: text;
+  padding: 0;
+}

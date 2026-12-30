@@ -51,17 +51,17 @@ export const specs: [string, string, string[], Record<string, number>][] = [
     { Mass: 45, Speed: 38, Angle: 15 },
   ],
   [
-    'Change the curves or rotate the sculpture.',
+    'Drag to rotate the sculpture or change the curves.',
     'New seed',
     [],
     { Symmetry: 48, Twist: 45, Frequency: 50, Rotation: 35 },
   ],
   ['Move across the field to paint a current.', 'Inject dye', [], { Viscosity: 24 }],
   [
-    'Generate another landscape or change the waterline.',
+    'Drag to orbit. Change the waterline or generate a landscape.',
     'Generate',
     [],
-    { Elevation: 70, Roughness: 50, Water: 36, Rotation: 30 },
+    { Elevation: 70, Roughness: 50, Water: 36, Rotation: 9 },
   ],
   [
     'Place the light and tune the surface.',
