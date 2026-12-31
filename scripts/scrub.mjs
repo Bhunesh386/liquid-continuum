@@ -26,7 +26,7 @@ try {
       const sample = () =>
         new Promise((r) => window.addEventListener('continuum', (e) => r(e.detail), { once: true }))
       for (let i = 0; i < 5; i++) await sample()
-      for (const segment of [1, 5, 6, 8, 10, 12, 14, 16]) {
+      for (const segment of [1, 3, 5, 6, 8, 10, 12, 14, 16]) {
         for (let i = 0; i < 14; i++) {
           const t = [0, 0.15, 0.31, 0.48, 0.55, 0.7, 0.8, 0.94, 0.86, 0.73, 0.48, 0.27, 0.55, 0.7][
             i
@@ -58,7 +58,7 @@ try {
     }
     console.log(result)
     log.push({ result, samples })
-    writeFileSync('.cache/v102-timing.json', JSON.stringify(log))
+    writeFileSync(process.env.RESULT || '.cache/v102-timing.json', JSON.stringify(log))
     await p.close()
   }
 } finally {

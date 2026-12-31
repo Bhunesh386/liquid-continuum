@@ -6,13 +6,13 @@ for (const name of process.argv.slice(2)) {
   const runner = load(
     name === 'firefox' && process.env.FF_RUNNER ? process.env.FF_RUNNER : 'playwright',
   )
-  const b = await runner[name].launch(
-    name === 'webkit' ? { executablePath: runner.webkit.executablePath() } : undefined,
-  )
+  const b = await runner[name].launch({ timeout: 30000 })
+  console.log(name, b.version())
   try {
     const p = await b.newPage({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))
+    p.setDefaultTimeout(12000)
     await p.goto(url + '#earth')
     await p.locator('#earth .explore').click()
     await p.getByRole('tab', { name: 'Gallery' }).click()
@@ -20,11 +20,14 @@ for (const name of process.argv.slice(2)) {
     await p.keyboard.press('Escape')
     await p.keyboard.press('Escape')
     await p.locator('dialog').waitFor({ state: 'hidden' })
+    console.log('Gallery restored')
+    await p.locator('#settings summary').click()
     await p.locator('nav a[href="#lab"]').click()
     await p.locator('.exhibit').nth(2).click()
     await p.waitForSelector('dialog canvas[data-ready]')
     await p.locator('#step').click()
     await p.getByRole('button', { name: 'Close' }).click()
+    await p.locator('#settings summary').click()
     await p.locator('nav a[href="#contact"]').click()
     await p.locator('#contact footer a').last().click()
     await p.waitForSelector('html[data-scene=hero]')

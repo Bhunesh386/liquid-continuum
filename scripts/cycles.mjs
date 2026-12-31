@@ -10,7 +10,7 @@ try {
   await p.waitForFunction(() => window.continuum)
   const dev = await p.context().newCDPSession(p)
   const results = []
-  // Deterministically finish GSAP event tweens by waiting for normal close.
+  // Wait for the actual surface before exercising the three tabs.
   for (let i = 0; i < 12; i++) {
     const id = ['earth', 'thawline', 'ai', 'verdant'][i] || 'lab'
     await p.evaluate((id) => (location.hash = id), id)
@@ -39,9 +39,13 @@ try {
             document.querySelector(s).click()
         })
       } else {
-        await p.evaluate(() => {
-          for (const e of document.querySelectorAll('[role=tab]')) e.click()
-        })
+        await p.waitForFunction(
+          () => document.querySelector('dialog')?.style.getPropertyValue('--progress') === '1',
+        )
+        for (const tab of await p.getByRole('tab').all()) {
+          await tab.click()
+          assert.equal(await tab.getAttribute('aria-selected'), 'true')
+        }
       }
       await p.waitForTimeout(180)
       await p.locator('[data-op=close]').evaluate((el) => el.click())
@@ -59,7 +63,10 @@ try {
     }
     results.push({ id, index: i, samples })
     console.log(id, i)
-    writeFileSync('docs/validation/cycles.json', JSON.stringify({ errors, results }, null, 2))
+    writeFileSync(
+      process.env.RESULT || 'docs/validation/cycles.json',
+      JSON.stringify({ errors, results }, null, 2),
+    )
   }
   assert.deepEqual(errors, [])
 } finally {

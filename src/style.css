@@ -1600,6 +1600,7 @@ nav a:is(:hover, :focus-visible):after {
   #skills [aria-pressed='true']:after {
     position: absolute;
     right: 0;
+    top: 0.62em;
   }
   #skills button {
     position: relative;

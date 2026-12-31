@@ -21,7 +21,7 @@ const meta = await p.evaluate(() => {
 })
 meta.commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
 console.log(meta)
-const path = 'docs/validation/soak.json'
+const path = process.env.RESULT || 'docs/validation/soak.json'
 const rows = []
 await p.exposeFunction('save', (sample) => {
   rows.push(...sample)

@@ -28,7 +28,9 @@ test('native reversal settles and the return portal can be canceled before the s
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'contact')
   await back.click()
   await expect(page.locator('#hero')).toBeFocused()
-  await expect(page.locator('.seam')).toHaveCSS('opacity', '0')
+  await expect(page.locator('html[data-return]')).toHaveCount(0)
+  await expect(page.locator('main')).toHaveCSS('opacity', '1')
+  await expect(page.locator('#stage')).toHaveCSS('transform', 'none')
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 

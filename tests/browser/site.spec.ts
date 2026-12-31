@@ -37,7 +37,9 @@ test('navigation, native history, reload, preferences and direct return', async 
   await anchor(page, 'contact')
   await page.getByText(/Back to top/i).click()
   await expect(page.locator('#hero')).toBeFocused()
-  await expect(page.locator('#contact button:disabled')).toHaveCount(3)
+  await expect(page.locator('#start-project')).toBeEnabled()
+  await expect(page.locator('#copy-email')).toBeDisabled()
+  await expect(page.locator('#profile')).toBeDisabled()
 })
 test('all project cards, media, keyboard, cancellation and exact restore', async ({ page }) => {
   await motionless(page)
@@ -212,4 +214,50 @@ test('resize mid-flight and portrait overlay, restore semantic position', async 
   await page.keyboard.press('Escape')
   await expect(page.locator('dialog')).not.toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'earth')
+})
+
+test('draft stays local, failed copy selects text and focus returns on dismissal', async ({
+  page,
+}) => {
+  await motionless(page, 'contact')
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async () => {
+          throw Error('denied')
+        },
+      },
+    }),
+  )
+  await page.locator('#start-project').click()
+  const area = page.getByLabel('What would you like to make?')
+  const copy = page.getByRole('button', { name: 'Copy draft' })
+  await expect(copy).toBeDisabled()
+  await area.fill('Test draft')
+  await copy.click()
+  await expect(page.locator('dialog output')).toContainText('Copy unavailable')
+  expect(await area.evaluate((a: HTMLTextAreaElement) => a.selectionEnd - a.selectionStart)).toBe(
+    10,
+  )
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#start-project')).toBeFocused()
+  await page.locator('#start-project').click()
+  await expect(area).toHaveValue('Test draft')
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await page.locator('#start-project').click()
+  await expect(area).toHaveValue('')
+})
+test('interrupting a live glass opening restores the project anchor', async ({ page }) => {
+  await page.goto('/?diagnostic=trace#earth')
+  await page.waitForFunction(() => Reflect.get(window, 'continuum')?.s === 2)
+  const y = await page.evaluate(() => scrollY)
+  const open = page.locator('#earth .explore')
+  await open.click()
+  await expect(page.locator('dialog.membrane')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).toBeHidden()
+  await expect(open).toBeFocused()
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThanOrEqual(1)
+  await expect(page.locator('html')).not.toHaveClass(/locked|under-glass/)
 })

@@ -46,7 +46,10 @@ try {
     p95DispatchToNextRafMs: quantile(samples.feedback, 0.95),
   }
   console.log(result)
-  writeFileSync('docs/validation/lab-trace.json', JSON.stringify({ ...result, ...samples }))
+  writeFileSync(
+    process.env.RESULT || 'docs/validation/lab-trace.json',
+    JSON.stringify({ ...result, ...samples }),
+  )
 } finally {
   await b.close()
 }

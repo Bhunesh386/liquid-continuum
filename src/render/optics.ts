@@ -18,6 +18,9 @@ function nameMap() {
   texture.generateMipmaps = false
   texture.minFilter = T.LinearFilter
   function sync() {
+    // A GPU texture keeps its allocated dimensions across ordinary
+    // uploads. Reallocate the title mask when the viewport changes.
+    if (canvas.width !== innerWidth || canvas.height !== innerHeight) texture.dispose()
     canvas.width = innerWidth
     canvas.height = innerHeight
     texture.needsUpdate = true

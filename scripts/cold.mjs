@@ -1,7 +1,7 @@
 import { browser } from './browser.mjs'
 import { createServer } from 'node:http'
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
-import { extname, resolve } from 'node:path'
+import { extname, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 const types = {
   '.js': 'text/javascript',
@@ -18,8 +18,8 @@ const policy = readFileSync('dist/_headers', 'utf8')
 const server = createServer((req, res) => {
   const file = resolve('dist', '.' + new URL(req.url, 'http://localhost').pathname)
   try {
-    const path = file === resolve('dist') ? file + '/index.html' : file
-    if (!path.startsWith(resolve('dist') + '/')) throw Error()
+    const path = file === resolve('dist') ? resolve('dist', 'index.html') : file
+    if (!path.startsWith(resolve('dist') + sep)) throw Error()
     const bytes = gzipSync(readFileSync(path))
     res.writeHead(200, {
       'Content-Security-Policy': policy,
@@ -90,6 +90,10 @@ try {
       const sample = await page.evaluate(() => ({
         ...window.vitals,
         settledObserved: performance.now(),
+        initialJS: performance
+          .getEntriesByType('resource')
+          .filter((r) => new URL(r.name).pathname.endsWith('.js'))
+          .reduce((s, r) => s + r.encodedBodySize, 0),
         bytes: [
           ...performance.getEntriesByType('navigation'),
           ...performance.getEntriesByType('resource'),
@@ -98,7 +102,7 @@ try {
       out.samples.push({ width, height, run, ...sample })
       console.log(out.samples.at(-1))
       await page.close()
-      writeFileSync('docs/validation/cold.json', JSON.stringify(out, null, 2))
+      writeFileSync(process.env.RESULT || 'docs/validation/cold.json', JSON.stringify(out, null, 2))
     }
 } finally {
   await launch.close()
