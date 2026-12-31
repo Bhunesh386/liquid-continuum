@@ -1315,7 +1315,7 @@ nav a:is(:hover, :focus-visible):after {
   }
 }
 @media (max-aspect-ratio: 19/20) {
-  .film.loaded #hero h1 {
+  .film #hero h1 {
     font-size: min(28.3vw, 18.1svh);
     line-height: 0.965;
     margin-bottom: 42svh;
@@ -2449,5 +2449,124 @@ button[data-copied]:before {
 @media (prefers-reduced-motion: reduce) {
   button[data-copied]:before {
     animation: none;
+  }
+}
+
+.sheet-handle {
+  display: none;
+}
+@media (max-aspect-ratio: 19/20) {
+  .film #contact {
+    align-items: stretch;
+    padding-top: max(10svh, 66px);
+  }
+  .film #contact h2 {
+    font-size: min(17.5vw, 10.5svh);
+    line-height: 1;
+    letter-spacing: -0.018em;
+    text-indent: 0;
+    margin: 0.33em 0 0;
+  }
+  .film #contact .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.1svh 0;
+    justify-items: center;
+    align-self: center;
+    margin-top: max(23svh, calc(54svh - min(57vw, 33svh)));
+  }
+  .film #contact .actions button {
+    font-size: clamp(0.8rem, min(3.75vw, 1.84svh), 1.15rem);
+    min-height: 44px;
+    padding: 0.5rem 0.93rem;
+  }
+  .film #contact #start-project {
+    grid-column: 1/-1;
+    min-width: min(65vw, 20rem);
+  }
+  .film #contact .actions #copy-email {
+    border: 0;
+  }
+  .film #contact #availability {
+    text-align: center;
+    font-size: 0.75rem;
+    margin-top: 0.5em;
+  }
+  .film #contact footer {
+    bottom: max(1.8svh, env(safe-area-inset-bottom));
+  }
+  .film #lab .exhibit:nth-child(-n + 2) img {
+    height: min(51vw, 23svh);
+  }
+  .film #lab #gallery {
+    margin-top: 0.65rem;
+    gap: 1.35rem;
+  }
+  .film #lab .exhibit:nth-child(2) img {
+    height: min(64vw, 27svh);
+  }
+}
+@media (max-width: 700px) {
+  dialog[data-project]:not(.expanded) {
+    height: 85dvh;
+    transition: height 0.31s cubic-bezier(0.22, 0.62, 0.18, 1);
+  }
+  dialog[data-project].tall-sheet:not(.expanded) {
+    height: 94dvh;
+  }
+  dialog[data-project] .sheet-handle {
+    position: absolute;
+    top: 0;
+    left: calc(50% - 41px);
+    width: 82px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    z-index: 2;
+    padding: 0;
+  }
+  .sheet-handle:before {
+    content: '';
+    width: 46px;
+    height: 4px;
+    background: #ccd1d4;
+    border-radius: 4px;
+  }
+  .sheet-handle[aria-expanded='true']:before {
+    background: #a9e7ff;
+  }
+  dialog[data-project] {
+    padding-top: 3rem;
+  }
+  dialog[data-project] .bar button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+  }
+  dialog[data-project] [role='tablist'] {
+    overflow-x: auto;
+    flex: none;
+  }
+  dialog[data-project] [role='tab'] {
+    flex-shrink: 0;
+  }
+  .film :is(#earth, #thawline, #ai, #verdant) .explore {
+    min-height: 44px;
+  }
+  .film #earth .explore {
+    bottom: max(5.2svh, calc(14px + env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 700px) and (max-aspect-ratio: 19/20) {
+  .film #thawline h2 {
+    font-size: min(19.3vw, 11.8svh);
+    line-height: 1;
+  }
+  .film #thawline .number {
+    font-size: min(22vw, 13svh);
+  }
+  .film #thawline .explore {
+    align-self: center;
   }
 }

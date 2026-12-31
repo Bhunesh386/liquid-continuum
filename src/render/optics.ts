@@ -239,6 +239,11 @@ export function sculpture() {
       ice.apply(field.map, w, contact ? 0 : d, drive, u.sceneMap.value) * (u.plates.value ? 1 : 0)
     floor.apply(intro, contact ? 1 : open, m, time)
     if (passage >= 0) floor.apply(intro, 1 - travel(passage, 0.683, 0.927), m, time)
+    if (m && contact)
+      floor.night(
+        (s === 16 ? travel(p, 0.681, 0.817) : 1) * (1 - travel(passage, 0.021, 0.258)),
+        time,
+      )
     const orbitDrops = !contact && o > 0.705 && d < 0.36
     const positions = orbitDrops
       ? m
@@ -253,7 +258,7 @@ export function sculpture() {
       : m
         ? [
             [0.929, 0.141, 0.015],
-            [0.835, 0.191, 0.016],
+            [0.858, 0.176, 0.014],
             [0.086, 0.415, 0.012],
             [0.82, 0.536, 0.019],
           ]

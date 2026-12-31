@@ -50,6 +50,18 @@ export function receiver(ink: T.Texture) {
       c=mix(c,vec3(1.),smoothstep(.21,.83,glint));
       float mask=1.-texture2D(ink,letter).a*reach.z;
       mask*=smoothstep(.106,.139,letter.y);
+      if(reach.w>0.){
+        vec2 q=vec2(x*1.97,v.y*.847);
+        float wave=length(q);
+        float crest=cos(32.*wave+2.16*cos(4.71*x+reach.y*42.)+reach.y*62.);
+        float shine=pow(max(.0,crest),5.);
+        float glint=light.g*.592+light.b*.421;
+        float pool=exp(-3.7*wave*wave);
+        c=mix(vec3(.021,.096,.164),vec3(.437,.781,.972),glint);
+        c+=vec3(.452,.917,1.)*shine*(.38+.62*glint);
+        gl_FragColor=vec4(c,weight*edge*pool*(.263+.72*glint+.29*shine));
+        return;
+      }
       gl_FragColor=vec4(c,weight*mask*edge*clamp(shade+glint,0.,1.));
     }`,
     }),
@@ -74,5 +86,11 @@ export function receiver(ink: T.Texture) {
       (1 - 0.48 * travel(t, 0.1, 0.18) * (1 - travel(t, 0.246, 0.43)))
     mesh.visible = u.weight.value > 0
   }
-  return { mesh, apply }
+  function night(strength: number, time: number) {
+    u.foot.value.set(0.469, -0.382, 0.109, 0.846)
+    u.weight.value = strength
+    u.reach.value.set(1, 0.028 * Math.sin(0.718 * time), 0, 1)
+    mesh.visible = strength > 0
+  }
+  return { mesh, apply, night }
 }

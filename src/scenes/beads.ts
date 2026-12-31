@@ -221,7 +221,12 @@ export function beads(scene: T.Group) {
       mix(x, sx, freedom),
       mix(y, sy + drift, freedom) + shift,
       w,
-      scale * mix(0.281 * coming, (m ? 0.307 : 0.345 * w) * (1.074 - 0.074 * returnHome), freedom),
+      scale *
+        mix(
+          0.281 * coming,
+          (m ? 0.307 * (1 - 0.905 * returnHome) : 0.345 * w) * (1.074 - 0.074 * returnHome),
+          freedom,
+        ),
       0.211,
     )
     infinity.mesh.rotation.z = 0.262 * (1 - freedom) + 0.027 * Math.sin(time * 0.691)
@@ -236,18 +241,22 @@ export function beads(scene: T.Group) {
     const centerY = mix(by, mix(0.18, cell.y, returnHome), grav) + shift
     const width = mix(
       0.198 * mag,
-      mix(m ? 0.631 : 1.13, 0.975 * cell.z, returnHome),
+      mix(m ? 0.631 : 1.13, (m ? 1.19 : 0.975) * cell.z, returnHome),
       travel(t, 0.65, 0.803),
     )
     place(galaxy.mesh, centerX, centerY, w, width, -0.269)
-    galaxy.mesh.rotation.set(mix(0.617, 1.159, grav), 0.106, 0.257 + 0.034 * Math.sin(time * 0.75))
+    galaxy.mesh.rotation.set(
+      mix(0.617, m ? 1.008 : 1.159, grav),
+      0.106,
+      0.257 + 0.034 * Math.sin(time * 0.75),
+    )
     galaxy.mesh.visible = t > 0.431 && centerY + width * 0.427 > 0 && centerY - width * 0.427 < 1
     galaxy.u.phase.value = time
     galaxy.u.turn.value = grav * 1.761
     galaxy.u.size.value = (innerHeight / 612) * mix(0.624, 1.286, grav)
     galaxy.u.alpha.value = launch * 1.572
     galaxy.u.cursor.value.copy(focus[1])
-    galaxy.range(m ? 493 : 1634)
+    galaxy.range(m ? 821 : 1634)
     const curl = travel(t, 0.792, 0.989, 0.091)
     strand.mesh.visible = t > 0.792 && first.y + shift < 1.293
     place(
@@ -255,7 +264,7 @@ export function beads(scene: T.Group) {
       first.x - 0.021,
       first.y + shift - 0.161 * (1 - curl),
       w,
-      Math.min(first.z * 0.748, first.w * 2) * curl,
+      Math.min(first.z * (m ? 0.882 : 0.748), first.w * 2) * curl,
       0.097,
     )
     strand.u.phase.value = time * 1.586 + t * 4.718

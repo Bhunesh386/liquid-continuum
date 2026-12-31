@@ -187,7 +187,7 @@ export function overlays(host: Host) {
     tick = () => {}
     dialog.close()
     delete dialog.dataset.exhibit
-    dialog.classList.remove('experiment', 'expanded', 'enquiry')
+    dialog.classList.remove('experiment', 'expanded', 'enquiry', 'tall-sheet')
     dialog.replaceChildren()
     dialog.removeAttribute('style')
     delete dialog.dataset.project
@@ -281,6 +281,7 @@ export function overlays(host: Host) {
   function project(button: HTMLButtonElement, i: number) {
     index = i
     dialog.dataset.project = String(i)
+    dialog.classList.remove('tall-sheet')
     const m = memory[i]
     show(
       button,
@@ -294,6 +295,16 @@ export function overlays(host: Host) {
         '<span class="ordinal" aria-hidden="true">0' + (i + 1) + ' / 04</span>',
       )
     render()
+    const handle = document.createElement('button')
+    handle.className = 'sheet-handle'
+    handle.setAttribute('aria-label', 'Expand project sheet')
+    handle.setAttribute('aria-expanded', 'false')
+    handle.onclick = () => {
+      const tall = dialog.classList.toggle('tall-sheet')
+      handle.setAttribute('aria-expanded', String(tall))
+      handle.setAttribute('aria-label', tall ? 'Reduce project sheet' : 'Expand project sheet')
+    }
+    dialog.prepend(handle)
     body().scrollTop = m.scroll
   }
   dialog.oncancel = (e) => {

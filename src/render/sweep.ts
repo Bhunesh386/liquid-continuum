@@ -59,7 +59,8 @@ export function closingCurve(w: number, m: boolean) {
     const k = ((j + 102) % 144) * 8
     return new T.Vector3(
       (g[k] + g[k + 2] - 1) * w * (m ? 0.931 : 1.021) - w * 0.029,
-      (1 - g[k + 1] - g[k + 3]) * (m ? 0.874 : 0.789) + (m ? -0.062 : 0.092),
+      (1 - g[k + 1] - g[k + 3]) * (m ? 0.684 : 0.789) +
+        (m ? -0.209 - 0.178 * (g[k] + g[k + 2] - 1) : 0.092),
       g[k + 4],
     )
   })
@@ -85,17 +86,20 @@ export function coefficients(rows: number) {
     if (contact) {
       const cage = m ? small : wide
       const sx = w * (m ? 0.931 : 1.021),
-        sy = m ? 0.874 : 0.789
+        sy = m ? 0.684 : 0.789
       for (let i = 0; i < rows; i++) {
         const k = i * 8
         const flow = travel(gather, 0.028 * Math.sin((i * tau) / rows), 1)
         const volume = 0.17 + 0.91 * flow
         data[k] = (cage[k] + cage[k + 2] - 1) * sx - w * 0.029
-        data[k + 1] = (1 - cage[k + 1] - cage[k + 3]) * sy + (m ? -0.062 : 0.092)
+        data[k + 1] =
+          (1 - cage[k + 1] - cage[k + 3]) * sy +
+          (m ? -0.209 - 0.178 * (cage[k] + cage[k + 2] - 1) : 0.092)
         data[k + 2] = cage[k + 4]
         data[k + 3] = cage[k + 5] * volume
         data[k + 4] = (cage[k] - cage[k + 2]) * sx * volume
-        data[k + 5] = (cage[k + 3] - cage[k + 1]) * sy * volume
+        data[k + 5] =
+          ((cage[k + 3] - cage[k + 1]) * sy - (m ? 0.178 : 0) * (cage[k] - cage[k + 2])) * volume
         data[k + 6] = cage[k + 6]
         data[k + 7] = cage[k + 7] * 1.46
       }
