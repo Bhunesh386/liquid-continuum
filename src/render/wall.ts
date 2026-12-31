@@ -2,7 +2,7 @@
 // are evaluated on the same curved section, including taper and flute.
 export const glassVertex = `
 uniform sampler2D sections;
-uniform bool loose;
+uniform bool loose,cutGlass;
 uniform float beadSize;
 uniform vec2 size,origin;
 uniform vec4 touch,drag;
@@ -48,8 +48,8 @@ void main(){
    float arc=position.z/float(rows);
    wall=vec2(q.x,sin(arc*6.2831853));
    vec2 flow=sin(vec2(18.84956,31.41593)*arc+clock*vec2(-1.4,.9));
-   v+=norm*thickness*dot(flow,vec2(.027,.017));
-   v.y+=.0035*sin(v.x*4.5+clock);
+   v+=norm*thickness*dot(flow,vec2(.027,.017))*(cutGlass?.51:1.);
+   v.y+=(cutGlass?.0016:.0035)*sin(v.x*4.5+clock);
    v=(modelMatrix*vec4(v,1.)).xyz;
  }
  vec2 delta=touch.xy-v.xy;

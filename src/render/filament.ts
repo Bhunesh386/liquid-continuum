@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { crystal, studioMap } from './crystal'
+import { cutGlass, crystal, studioMap } from './crystal'
 
 // Cubic capillary surface, in local space. A section is (centre,radius).
 // The last two rings of an open section approach the pole with a common
@@ -9,6 +9,7 @@ export function filament(control: Section[], closed = false, rows = 128, sides =
   const size = control.length
   const cage = new Float32Array(control.flat())
   const u = {
+    cutGlass,
     studioMap,
     cage: { value: cage },
     cycle: { value: closed ? 1 : 0 },
@@ -100,7 +101,7 @@ export function filament(control: Section[], closed = false, rows = 128, sides =
       vec3 n=normalize(N);
       n.z=abs(n.z);
       vec2 silk=vec2(sin(5.*L.x+2.*L.y-phase*.92),cos(3.*L.x-3.*L.y+phase*.64));
-      n=normalize(n+vec3(silk,0.)*(.041-.032*clarity));
+      n=normalize(n+vec3(silk,0.)*(cutGlass?.013:.041-.032*clarity));
       vec3 ray=refract(vec3(0.,0.,-1.),n,1./1.456);
       vec3 back=normalize(vec3(n.xy*.423+.193*silk*(1.-.846*clarity),-.962));
       vec2 addr=clip.xy/clip.w*.5+.5;
@@ -108,6 +109,7 @@ export function filament(control: Section[], closed = false, rows = 128, sides =
       vec2 delta=ray.xy*min(.147,.022+radius*.282);
       vec3 field=texture2D(windowMap,clamp(addr+delta,.001,.999)).rgb;
       vec3 c=crystal(n,ray,back,mix(empty,field,immersion),vec3(silk,L.z),.459,.936);
+      c=surroundings(windowMap,addr,n,back,c,.67*immersion);
       float edge=1.-n.z;
       vec3 outgoing=reflect(vec3(0.,0.,-1.),n);
       vec3 sun=normalize(vec3(-.719,.479,.813));

@@ -2,6 +2,8 @@
 
 ## V10.5 - Desktop
 
+- Phase 1 · Desktop optical pass after 8734eb8. Retained Blender’s authored sections and studio probe, reduced short surface waves and separated front reflection, internal return and thickness attenuation. A second direction samples real environment color from the existing frame capture, falling back to the studio beyond the screen. Inspected SB01, the existing boards, production keys and two revisions in Chrome including moving glass, ice, portal, waterfall, fingerprint and contact (.cache/glassB105). Softened overexposed crossing highlights after the first pass. Screen space cannot include hidden objects. Next preserve the opening and carry the optically active surface through SB11/12, then check desktop production.
+
 - Phase 1 · Living Compositions on f08fa7a. Redistributed the same 2,750 vh desktop route, added weighted travel through eight changes of scene and carried camera, rover, fingerprint and strand motion across reading positions. Native scroll, raw anchors and reversible state remain separate from presentation. Earlier orbital preparation and a desktop adaptive threshold near 30 FPS. TypeScript clean. Chrome 1280×720 wheel run (.cache/wheelDev105) included 17 inputs, reversals and small steps, ≤0.3 px residual after 330 ms, no reported errors. Checked eight frames in .cache/motion105. Physical wheel feel and cold loading remain for final review. Next refine scene-dependent glass, then SB11/12 and desktop integration.
 
 ## V10.4 - Optical reconstruction

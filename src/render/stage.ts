@@ -2,6 +2,7 @@ import { loupe } from './loupe'
 import { meniscus } from './meniscus'
 import { crossing, crossings } from './crossing'
 import * as T from 'three'
+import { cutGlass } from './crystal'
 export { illuminate } from './crystal'
 import { sculpture } from './optics'
 import { ease, type Pose } from '../timeline'
@@ -183,6 +184,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     const { s, p } = pose,
       w = innerWidth / innerHeight,
       m = w < 0.95
+    cutGlass.value = pose.desktop
     const dpr = Math.min(devicePixelRatio, [1, 1.5, 1.85][level])
     const next = [innerWidth, innerHeight, dpr].join()
     if (size !== next) {

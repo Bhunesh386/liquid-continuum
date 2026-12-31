@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { studioMap, crystal } from '../render/crystal'
+import { cutGlass, crystal, studioMap } from '../render/crystal'
 import { rows } from './ridge'
 
 // Share a single strip, including rounded menisci, across the separately
@@ -101,7 +101,7 @@ export function flutes(steps: number, sides: number, common: Record<string, T.IU
         float s=chord.x,j=chord.y;
         float wave=sin(10.873*s+age*.869+j*1.823);
         vec2 stria=vec2(wave,cos(14.616*s+j*.391-age*.446));
-        n=normalize(n+.016*vec3(stria,0.)*(.36+n.z));
+        n=normalize(n+(cutGlass?.007:.016)*vec3(stria,0.)*(.36+n.z));
         vec3 ray=refract(vec3(.0,.0,-1.),n,1./1.456);
         vec3 rear=normalize(vec3(n.xy*(.459+.093*wave)+.109*stria,-.879));
         float pathLength=chord.z*(1.18+.91*n.z)/max(.283,dot(ray,rear));
@@ -113,6 +113,7 @@ export function flutes(steps: number, sides: number, common: Record<string, T.IU
         float edge=1.-n.z;
         vec3 probe=P*.77+vec3(stria,.0)*.811;
         vec3 body=crystal(n,ray,rear,source,probe,1.-day,.734+pathLength);
+        body=surroundings(incoming,screen,n,rear,body,.21*sampled);
         vec3 lantern=studioLight(direction,probe);
         // Vary the reflected softbox and black flags over each curved
         // shoulder. The blue line sits inside the critical angle.
@@ -177,6 +178,7 @@ export function flutes(steps: number, sides: number, common: Record<string, T.IU
 // Its bright, shallow patches tighten as the glass approaches the floor.
 export function plinth() {
   const u = {
+    cutGlass,
     studioMap,
     age: { value: 0 },
     picked: { value: new T.Vector2(-1, 0) },

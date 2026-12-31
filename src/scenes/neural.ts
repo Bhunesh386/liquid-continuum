@@ -143,7 +143,7 @@ export async function neural(signalAbort: AbortSignal) {
       vec3 back=normalize(vec3(n.xy*.402+P.zy*.148,-.98));
       #ifdef FOLD
         vec2 lip=vec2(cos(12.56637*h-37.699*t+.29*phase),sin(18.84956*h+25.13274*t-.417*phase));
-        n=normalize(n+vec3(lip*.052,0.));
+        n=normalize(n+vec3(lip*(cutGlass?.021:.052),0.));
         float turn=6.283185*t;
         back=normalize(vec3(.521*n.xy+vec2(.329*cos(3.*turn-6.283185*h),.327*sin(4.*turn+12.56637*h)),-.91));
         float bend=abs(dot(n.xy,back.xy));
@@ -179,9 +179,10 @@ export async function neural(signalAbort: AbortSignal) {
         col+=vec3(1.,.969,.927)*((.204*wash*wash*wash+.176*silk*silk)*(.26+.55*key));
         float gather=1.-smoothstep(.12,.48,abs(cos(6.283185*h*4.+4.*t-.32*phase)-.81));
         col+=light*vec3(.023,.208,.289)*(.537*rim+.283*surf+.213);
-        col+=gather*(.21+focus*.61)*vec3(.014,.372,.516);
+        col+=(cutGlass?.48:1.)*gather*(.21+focus*.61)*vec3(.014,.372,.516);
         col+=vec3(1.,.914,.819)*(.69*smoothstep(.75,.984,caustic))*(.462+.347*cos(12.56637*t));
         col=mix(col,vec3(.99,.981,.939),.177*smoothstep(.5,.9,col.r));
+        col=surroundings(windowMap,at,n,back,col,transmit*.82);
         if(passage>.0){
           vec2 foldUV=clamp(at+(through.xy-.146*back.xy)*.44,.003,.997);
           vec3 horizon=texture2D(orchard,foldUV).rgb;

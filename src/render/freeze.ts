@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mix, random } from '../timeline'
 import { travel } from '../motion'
-import { crystal, studioMap } from './crystal'
+import { cutGlass, crystal, studioMap } from './crystal'
 
 // Continue the leading half of the orbit in camera coordinates. On the
 // descending pass its tangent banks from nearly horizontal to nearly vertical.
@@ -96,6 +96,7 @@ export function frozenEdge() {
     fall: { value: 0 },
     drive: { value: 0 },
     size: { value: new T.Vector2() },
+    cutGlass,
     studioMap,
     sceneMap: { value: null as T.Texture | null },
     transmit: { value: 0 },

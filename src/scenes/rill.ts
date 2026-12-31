@@ -2,7 +2,7 @@ import { contactField, flex } from '../render/contactField'
 import * as T from 'three'
 import { mix } from '../timeline'
 import { travel } from '../motion'
-import { crystal, studioMap } from '../render/crystal'
+import { cutGlass, crystal, studioMap } from '../render/crystal'
 import { release } from './common'
 
 // The arm that uncoils below the portal follows the two switchbacks of
@@ -134,6 +134,7 @@ export function rill() {
     age: { value: 0 },
     transmit: { value: 0 },
     windowMap: { value: null as T.Texture | null },
+    cutGlass,
     studioMap,
   }
   const mat = new T.ShaderMaterial({
@@ -185,6 +186,7 @@ export function rill() {
       float x=cos(a),z=sin(a);
       vec2 along=vec2(axis.y,-axis.x);
       float ridge=.097*sin(4.*a+t-age*1.71)+.054*cos(6.*a+t*.784-age)+.026*sin(9.*a-.531*t+age);
+      if(cutGlass)ridge*=.51;
       vec3 n=normalize(vec3(axis.xy*(.614*x+ridge-axis.z*.137)+along*(.102*sin(.874*t+2.*a-age)),z));
       vec3 ray=refract(vec3(.0,.0,-1.),n,1./1.456);
       vec3 back=normalize(vec3(axis.xy*(.489*x-.843*ridge)+along*.211*cos(t-a-age),-.969));
@@ -196,12 +198,13 @@ export function rill() {
       float spark=pow(max(.0,dot(r,normalize(vec3(-.54,.438,.731)))),26.);
       float silk=pow(max(.0,dot(r,normalize(vec3(.338,.491,.976)))),19.);
       vec3 sky=mix(vec3(.113,.392,.564),vec3(.937,.98,1.),smoothstep(-.73,.948,r.y));
-      vec3 c=mix(band,sky,.291)+spark*vec3(1.382,.811,.338)+silk*vec3(.241,.702,.941);
+      band=surroundings(windowMap,pos,n,back,band,transmit);
+      vec3 c=mix(band,sky,cutGlass?.063:.291)+spark*vec3(1.382,.811,.338)+silk*vec3(.241,.702,.941);
       float glimmer=pow(max(.0,sin(12.*a+1.138*t-age*.876)),14.);
       float caustic=pow(max(.0,sin(6.*a-.459*t+.9*age)),7.);
       c+=vec3(.65,.539,.427)*glimmer*(.225+.775*caustic);
       c+=vec3(.396,.328,.197)*caustic*(.6+.4*sin(1.07*t+age));
-      c+=vec3(.027,.248,.368)*pow(max(.0,sin(t*.479+2.*a-age*1.656)),15.);
+      c+=(cutGlass?.36:1.)*vec3(.027,.248,.368)*pow(max(.0,sin(t*.479+2.*a-age*1.656)),15.);
       float filament=sin(28.*a-.479*t+3.71*ridge-age*.724);
       c+=vec3(.29,.282,.254)*pow(max(.0,filament),13.)*(.62+.38*sin(t-1.477*age));
       gl_FragColor=vec4(c,1.);

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { studioMap, crystal } from '../render/crystal'
+import { cutGlass, crystal, studioMap } from '../render/crystal'
 import { travel } from '../motion'
 
 // The crest has its own depth in the road scene. Only on the close sweep
@@ -11,6 +11,7 @@ export function calvingFace(
   fault: T.Texture,
 ) {
   const u = {
+    cutGlass,
     studioMap,
     plates: { value: fracture },
     inclusion: { value: rock },
@@ -87,6 +88,7 @@ export function calvingFace(
       vec3 valley=texture2D(image,clamp(lookup,vec2(.01),vec2(.99))).rgb;
       vec3 base=mix(water,water*.971+valley*vec3(.091,.169,.2),transmit*(.81-.45*flake.b));
       vec3 col=crystal(front,through,back,base,P*.088,.487,thickness);
+      col=surroundings(image,uv,front,back,col,.81*transmit);
       float shadow=smoothstep(.004,.064,seam.g);
       float glare=smoothstep(.43,.83,col.g);
       float troughDepth=1.-smoothstep(.116,.71,abs(1.-basin.y*2.+.069*flake.r));

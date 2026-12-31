@@ -5,7 +5,7 @@ import { receiver } from './receiver'
 import { coefficients, shell } from './sweep'
 import { glassVertex } from './wall'
 import { travel } from '../motion'
-import { studioMap, crystal } from './crystal'
+import { cutGlass, crystal, studioMap } from './crystal'
 import * as T from 'three'
 import { ease, type Pose } from '../timeline'
 import type { Input } from './input'
@@ -62,6 +62,7 @@ export function sculpture() {
   const group = new T.Group(),
     type = nameMap()
   const u = {
+    cutGlass,
     studioMap,
     freeze: { value: 0 },
     plates: { value: null as T.Texture | null },
@@ -109,7 +110,7 @@ export function sculpture() {
  ${crystal}
  void main(){
  vec2 uv=world.xy/size+.5;
- vec3 n=normalize(norm+.008*sin(world.yxz*8.+clock*.66));
+ vec3 n=normalize(norm+(cutGlass?.002:.008)*sin(world.yxz*8.+clock*.66));
  vec2 rad=world.xy-origin;
  float radius=length(rad);
  float crest=radius-wave*.863;
@@ -149,6 +150,7 @@ export function sculpture() {
    base=mix(base,vec3(.014,.028,.045),face*letters*.88*smoothstep(-.04,.19,world.z));
  }
  vec3 col=crystal(n,inner,exitN,base,world,night,chord);
+ col=surroundings(sceneMap,uv,n,exitN,col,sqrt(transmit)*(.985-.49*freeze));
  col+=vec3(.57,.45,.29)*salt.r+vec3(.51,.63,.72)*salt.g+vec3(.21,.23,.24)*salt.b;
  col=mix(col,vec3(.86,.958,1.),salt.b*.49);
  col=mix(col,mix(base,vec3(.94,.975,.99),.43),freeze*.28*smoothstep(.43,.82,n.z));

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { travel } from '../motion'
 import { mix } from '../timeline'
-import { crystal, studioMap } from '../render/crystal'
+import { cutGlass, crystal, studioMap } from '../render/crystal'
 
 // A periodic, three-dimensional cage. The narrow arms run back along
 // the same path at different depths. The closing turn passes below the
@@ -107,6 +107,7 @@ vec3 glint(vec2 uv,vec3 n,float band){
 
 export function portal() {
   const u = {
+    cutGlass,
     studioMap,
     pupil: { value: new T.Vector4() },
     dawn: { value: new T.Vector2() },
@@ -175,6 +176,7 @@ export function portal() {
         vec3 paths=textureLod(chamber,clamp(direct,.001,.999),.849).rgb;
         vec3 field=mix(paths,incoming,mixLight);
         vec3 core=crystal(n,ray,exitN,field,q.xyy,.44,1.14*h);
+        core=surroundings(orchard,v,n,exitN,core,mixLight);
         float polish=(1.-glide)*mix(.658+.239*(1.-iris),.034+.39*(1.-iris),mixLight);
         vec3 lens=mix(field,core,polish);
         vec3 reflected=reflect(vec3(0.,0.,-1.),n);
