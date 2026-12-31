@@ -365,9 +365,17 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
         frozenView = captureTransmission(2, innerWidth < 700)
       return !!frozenView
     },
-    panel(from: DOMRect, to: DOMRect, p: number, index: number, x: number, y: number) {
+    panel(
+      from: DOMRect,
+      to: DOMRect,
+      p: number,
+      index: number,
+      x: number,
+      y: number,
+      clock: number,
+    ) {
       if (!frozenView) return false
-      panel.shape(frozenView, from, to, p, index, x, y)
+      panel.shape(frozenView, from, to, p, index, x, y, clock)
       renderer.clear()
       renderer.render(panel.surface, camera)
       return true

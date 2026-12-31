@@ -9,8 +9,17 @@ import type { Position } from '../timeline'
 type Snapshot = { pos: Position; y: number; revision: number }
 type Host = {
   gpu: () => WebGLRenderer | undefined
+  desktop: () => boolean
   capture: () => boolean
-  panel: (from: DOMRect, to: DOMRect, p: number, i: number, x: number, y: number) => boolean
+  panel: (
+    from: DOMRect,
+    to: DOMRect,
+    p: number,
+    i: number,
+    x: number,
+    y: number,
+    clock: number,
+  ) => boolean
   freeze: () => Snapshot
   resume: (s: Snapshot) => void
   reduce: () => boolean
@@ -53,6 +62,7 @@ export function overlays(host: Host) {
     y = -250,
     redraw = false
   let galleryOffset = 0
+  let lightTime = 0
   let amount = 0,
     animating = false
   const root = document.documentElement
@@ -135,6 +145,7 @@ export function overlays(host: Host) {
     }
     try {
       if (open) {
+        lightTime = 0
         amount = 0
         if (!host.capture()) return finishWithoutGlass()
         dialog.classList.add('membrane')
@@ -143,17 +154,21 @@ export function overlays(host: Host) {
       } else if (!dialog.classList.contains('membrane')) return finishWithoutGlass()
       const from = opener.getBoundingClientRect()
       animating = true
+      let bounds = dialog.getBoundingClientRect()
       tick = (dt) => {
-        if (!animating && !redraw) return
+        const live = host.desktop()
+        if (!animating && !redraw && !live) return
+        if (live) lightTime += dt
+        if (redraw || animating) bounds = dialog.getBoundingClientRect()
         redraw = false
         if (host.reduce()) return finishWithoutGlass()
         amount = Math.max(0, Math.min(1, amount + (open ? dt / 0.85 : -dt / 0.6)))
         try {
-          if (!host.panel(from, dialog.getBoundingClientRect(), amount, index, x, y))
-            return finishWithoutGlass()
+          if (!host.panel(from, bounds, amount, index, x, y, lightTime)) return finishWithoutGlass()
         } catch {
           return finishWithoutGlass()
         }
+        if (!animating) return
         root.style.setProperty('--source', String(1 - ease(amount, 0.052, 0.202)))
         root.style.setProperty('--dim', String(1 - ease(amount, 0.166, 0.723) * 0.986))
         root.style.setProperty('--softness', 3.65 * ease(amount, 0.163, 0.558) + 'px')

@@ -86,6 +86,7 @@ const presentation = new Presentation()
 let desktop = false
 const view = (at: Position) => directed(at, desktop && !direct())
 const modal = overlays({
+  desktop: () => desktop,
   gpu: () => gpu?.renderer,
   capture: () => {
     input.clear()
@@ -100,7 +101,8 @@ const modal = overlays({
   freeze: () => ({ pos, y: scrollY, revision }),
   resume: (snap) => {
     window.scrollTo(0, snap.revision === revision ? snap.y : positionY(snap.pos))
-    presentation.reset(scrollY)
+    // Resume a wheel stroke interrupted while the camera was settling.
+    presentation.reset(desktop && !direct() ? pixel(snap.pos, a) : scrollY)
     dirty = true
   },
   reduce: direct,
