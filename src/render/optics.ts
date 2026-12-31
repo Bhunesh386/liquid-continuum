@@ -1,3 +1,5 @@
+import { mix } from '../timeline'
+import { returnLight } from './return'
 import { frozenEdge } from './freeze'
 import { receiver } from './receiver'
 import { coefficients, shell } from './sweep'
@@ -158,6 +160,9 @@ export function sculpture() {
   const body = new T.Mesh(new T.BufferGeometry(), material)
   body.frustumCulled = false
   const floor = receiver(type.texture)
+  const sunrise = returnLight()
+  sunrise.mesh.visible = false
+  group.add(sunrise.mesh)
   const ice = frozenEdge()
   group.add(floor.mesh, ice.sheet, body, ice.chips, ice.drops)
   const bead = new T.SphereGeometry(1, 32, 18)
@@ -182,6 +187,7 @@ export function sculpture() {
     time: number,
     input: Input,
     level: number,
+    passage = -1,
   ) {
     const { orbit: o, descent: d, s, p } = pose,
       contact = s >= 16
@@ -203,6 +209,11 @@ export function sculpture() {
     u.reveal.value.set(ease(intro, 0.39, 0.65), ease(intro, 0.58, 0.82), ease(open, 0, 0.31))
     u.letters.value = contact ? 0 : 1 - ease(open, 0.111, 0.271)
     u.alpha.value = contact ? (s === 16 ? travel(p, 0.63, 0.731) : 1) : 1
+    sunrise.apply(passage, m)
+    if (passage >= 0) {
+      u.night.value = 1 - travel(passage, 0.269, 0.613)
+      u.letters.value = travel(passage, 0.701, 0.964)
+    }
     const drive = s === 5 ? p : 0
     const cold = !contact && d > 0.249
     const id = String(m) + level + String(cold)
@@ -222,11 +233,12 @@ export function sculpture() {
       u.sections.value = field.map
       body.geometry = shell(rows, sides)
     }
-    field.update(pose, w, m, intro)
+    field.update(pose, w, m, intro, passage)
     body.geometry.setDrawRange(0, body.geometry.index!.count * (cold ? 0.5 : 1))
     u.freeze.value =
       ice.apply(field.map, w, contact ? 0 : d, drive, u.sceneMap.value) * (u.plates.value ? 1 : 0)
     floor.apply(intro, contact ? 1 : open, m, time)
+    if (passage >= 0) floor.apply(intro, 1 - travel(passage, 0.683, 0.927), m, time)
     const orbitDrops = !contact && o > 0.705 && d < 0.36
     const positions = orbitDrops
       ? m
@@ -250,6 +262,23 @@ export function sculpture() {
             [0.762, 0.139, 0.021],
           ]
     drops.forEach((obj, i) => {
+      if (passage >= 0.164 && passage < 0.793) {
+        const soar = travel(passage, 0.208, 0.581)
+        const landing = travel(passage, 0.588, 0.793)
+        const lead = [0.944, 0.891, 0.913, 0.782][i]
+        const x = mix(lead, [0.414, 0.125, 0.736, 0.298][i], soar)
+        const y = -0.732 + soar * (0.41 + 0.356 * i)
+        obj.position.set((x - 0.5) * width, y + 0.227 * Math.sin(soar * 3.14 + i), 0.3)
+        const size =
+          (i % 2 ? 0.023 : 0.037) *
+          (m ? 0.54 : 1) *
+          travel(passage, 0.167 + 0.02 * i, 0.348) *
+          (1 - landing)
+        obj.visible = size > 0.0001
+        obj.scale.setScalar(size)
+        obj.material.uniforms.beadSize.value = size
+        return
+      }
       if (contact) {
         const cast =
           s === 16

@@ -1,3 +1,4 @@
+import { contactActions } from './end'
 import { illustration, engineering, gallery as projectGallery } from './plates'
 import '../labs/field.css'
 import { Session } from './session'
@@ -186,7 +187,7 @@ export function overlays(host: Host) {
     tick = () => {}
     dialog.close()
     delete dialog.dataset.exhibit
-    dialog.classList.remove('experiment', 'expanded')
+    dialog.classList.remove('experiment', 'expanded', 'enquiry')
     dialog.replaceChildren()
     dialog.removeAttribute('style')
     delete dialog.dataset.project
@@ -367,6 +368,12 @@ export function overlays(host: Host) {
   document.querySelectorAll<HTMLButtonElement>('.explore').forEach((b, i) => {
     b.hidden = false
     b.onclick = () => project(b, i)
+  })
+  contactActions((button, title, html) => {
+    index = -2
+    dialog.classList.add('enquiry')
+    show(button, title, html)
+    return body()
   })
   let deck: number[] = []
   const generation = new Session()

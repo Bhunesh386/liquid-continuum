@@ -1,3 +1,4 @@
+import { through } from './return'
 import * as T from 'three'
 import { key, mix, type Pose } from '../timeline'
 import { travel } from '../motion'
@@ -73,12 +74,12 @@ export function coefficients(rows: number) {
   const data = new Float32Array(rows * 8)
   const map = new T.DataTexture(data, 2, rows, T.RGBAFormat, T.FloatType)
   let last = ''
-  function update(pose: Pose, w: number, m: boolean, intro: number) {
+  function update(pose: Pose, w: number, m: boolean, intro: number, passage = -1) {
     const contact = pose.s >= 16,
       o = contact ? 0 : pose.orbit
     const gather = pose.s === 16 ? travel(pose.p, 0.599, 0.804) : 1
     const drive = pose.s === 5 ? pose.p : 0
-    const id = [w, m, intro, o, contact, gather, pose.descent, drive].join()
+    const id = [w, m, intro, o, contact, gather, pose.descent, drive, passage].join()
     if (last === id) return
     last = id
     if (contact) {
@@ -98,6 +99,7 @@ export function coefficients(rows: number) {
         data[k + 6] = cage[k + 6]
         data[k + 7] = cage[k + 7] * 1.46
       }
+      if (passage >= 0) through(data, cage, w, m, passage)
       map.needsUpdate = true
       return
     }
@@ -112,7 +114,7 @@ export function coefficients(rows: number) {
     const ring = travel(o, 0, 0.181, 0.12)
     const hide = travel(o, 0, 0.112, 0.16) * (1 - travel(o, 0.102, 0.192))
     const unwrap = 1 - travel(o, 0.178, 0.441)
-    const passage = travel(o, 0.36, 0.46) * (1 - travel(o, 0.46, 0.583))
+    const eclipse = travel(o, 0.36, 0.46) * (1 - travel(o, 0.46, 0.583))
     const bank = (m ? 0.33 : 1) * travel(o, 0.459, 0.605) * (1 - travel(o, 0.62, 0.811))
     for (let i = 0; i < rows; i++) {
       const k = i * 8,
@@ -204,13 +206,13 @@ export function coefficients(rows: number) {
         v = mix(v, 2 * (half * rim.slope + band * (sy * rim.depth + rim.bank * ax)), ring)
         // The near wall overtakes the camera. Extend only its outer
         // contour so the clear eye stays locked to the projected sky.
-        const dx = passage * rim.span * sx * 0.89 * w
-        const dy = passage * (rim.radius * sy + rim.slope * ax) * 0.89
+        const dx = eclipse * rim.span * sx * 0.89 * w
+        const dy = eclipse * (rim.radius * sy + rim.slope * ax) * 0.89
         x += dx
         u += dx
         y += dy
         v += dy
-        h = mix(h, 2 * rim.depth * band * (m ? 0.77 : 1), ring) + 0.23 * passage
+        h = mix(h, 2 * rim.depth * band * (m ? 0.77 : 1), ring) + 0.23 * eclipse
         shear = mix(
           shear,
           0.6 * Math.sin(2 * theta + 5 * o) + 0.27 * Math.cos(3 * theta - 7 * o),
@@ -228,6 +230,7 @@ export function coefficients(rows: number) {
       data[k + 7] = flute
       if (ice) ice.apply(data, k, sin, cos)
     }
+    if (passage >= 0) through(data, grip, w, m, passage)
     map.needsUpdate = true
   }
   function hit(x: number, y: number) {

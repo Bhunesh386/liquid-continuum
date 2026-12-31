@@ -62,19 +62,15 @@ viewport.id = 'measure'
 document.body.append(viewport)
 const exhibits = Array.from(document.querySelectorAll<HTMLElement>('.exhibit'))
 const skills = Array.from(document.querySelectorAll<HTMLElement>('#skills button'))
-const seam = document.createElement('div')
-seam.className = 'seam'
-seam.ariaHidden = 'true'
-document.body.append(seam)
-let returning = -1
+let returning = -1,
+  passage = -1
 function portal(t: number) {
-  const open = t < 0 ? 0 : travel(t, 0, 0.6) * (1 - travel(t, 0.62, 1))
-  canvas.style.transform = open
-    ? 'scale(' + (1 + open * 2.74) + ') rotate(' + -open * 9 + 'deg)'
-    : ''
-  canvas.style.transformOrigin = open ? '72% 38%' : ''
-  seam.style.opacity = String(open)
-  seam.style.clipPath = open ? 'circle(' + open * 115 + 'vmax at 72% 38%)' : ''
+  passage = t
+  root.toggleAttribute('data-return', t >= 0)
+  root.style.setProperty(
+    '--visit',
+    String(t < 0 ? 1 : 1 - travel(t, 0.059, 0.304) + travel(t, 0.69, 0.978)),
+  )
 }
 function cancelReturn() {
   if (returning < 0) return
@@ -403,7 +399,7 @@ function frame(now: number) {
   }
   if (!gpu || (frozen && !dirty && root.classList.contains('loaded'))) return
   if (returning >= 0) {
-    const next = Math.min(1, returning + delta / 0.89)
+    const next = Math.min(1, returning + dt / 1.24)
     if (returning < 0.59 && next >= 0.59) {
       history.pushState(null, '', '#hero')
       jump('#hero')
@@ -445,7 +441,7 @@ function frame(now: number) {
   try {
     const start = performance.now()
     if (frozen) input.clear()
-    const ok = gpu.frame(state, intro, frozen ? stillTime : age, input, frozen ? 1 : tier)
+    const ok = gpu.frame(state, intro, frozen ? stillTime : age, input, frozen ? 1 : tier, passage)
     if (ok && repaint) paint(y)
     if (ok && diagnostic) record(gpu.renderer, pos, a, tier, delta, performance.now() - start)
     if (!ok) {

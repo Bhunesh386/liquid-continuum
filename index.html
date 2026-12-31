@@ -173,10 +173,11 @@
         <p class="label"><b>✱</b> Contact</p>
         <h2>Let's make<br />something<br />unexpected<b>.</b></h2>
         <div class="actions">
-          <button disabled class="liquid">Start a Project</button
-          ><button disabled>Copy Email</button><button disabled>View GitHub</button>
+          <button class="liquid" id="start-project" aria-haspopup="dialog">Start a Project</button>
+          <button disabled id="copy-email">Copy Email</button>
+          <button disabled id="profile">View GitHub</button>
         </div>
-        <p>Contact details pending verification.</p>
+        <p id="availability" role="status">Contact details pending verification.</p>
         <footer>
           <a class="mark" href="#hero" aria-label="BS — Home">BS</a
           ><a href="#hero">Back to top ↑</a>

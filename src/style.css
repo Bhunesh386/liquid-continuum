@@ -2036,13 +2036,8 @@ dialog:not(.experiment) .controls button {
   opacity: var(--row, 1);
   translate: calc((var(--row, 1) - 1) * 6vw) 0;
 }
-.seam {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 99;
-  opacity: 0;
-  background: radial-gradient(ellipse at 72% 38%, #fff 22%, #f5f5f2 83%, #d8f1ff);
+html[data-return] :is(header, main) {
+  opacity: var(--visit, 1) !important;
 }
 @media (max-aspect-ratio: 19/20) {
   .film[data-scene='thawline'] header,
@@ -2356,5 +2351,103 @@ dialog[data-project] .controls span {
   }
   [data-stretch] .cursor {
     scale: 1.3;
+  }
+}
+
+dialog.enquiry {
+  max-width: min(92vw, 780px);
+  height: min(84dvh, 42rem);
+}
+dialog.enquiry .bar {
+  margin-bottom: 1.8rem;
+}
+dialog.enquiry .bar h2 {
+  font-size: clamp(2rem, 5vw, 4rem);
+}
+dialog.enquiry .inside {
+  padding: 1rem;
+}
+.enquiry label {
+  font-weight: 600;
+}
+.enquiry textarea {
+  display: block;
+  margin: 1em auto 0;
+  width: 100%;
+  background: #070e13cc;
+  color: var(--paper);
+  border: 1px solid #a9e7ff6e;
+  font: inherit;
+  resize: vertical;
+  min-height: 7em;
+  padding: 0.75em;
+  max-height: 38dvh;
+}
+.enquiry #draft-hint {
+  font-size: 0.9rem;
+  color: var(--ice);
+  margin-bottom: 2rem;
+}
+.enquiry output {
+  display: inline-block;
+  margin: 1.25rem;
+}
+.enquiry .liquid {
+  margin: 0 1rem;
+}
+button[data-copied] {
+  position: relative;
+  color: var(--ice);
+}
+button[data-copied]:after {
+  content: '✓';
+  display: inline-block;
+  margin-left: 0.58em;
+  color: var(--ice);
+  font-size: 1.1em;
+}
+button[data-copied]:before {
+  animation: resonate 0.5s ease-out;
+}
+@keyframes resonate {
+  from {
+    transform: translateY(-0.5em) scale(0.71, 1.45);
+  }
+  to {
+    transform: none;
+  }
+}
+#availability {
+  user-select: text;
+}
+#contact footer a:last-child {
+  position: relative;
+}
+#contact footer a:last-child:before {
+  content: '';
+  position: absolute;
+  inset: -0.28em -0.75em;
+  background: url('./control.svg') center/100% 100% no-repeat;
+  opacity: 0;
+  transform: scale(0.5, 0.1);
+  transition:
+    transform 0.31s,
+    opacity 0.21s;
+  pointer-events: none;
+}
+#contact footer a:last-child:is(:hover, :focus-visible):before {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (max-width: 700px) {
+  dialog.enquiry {
+    max-width: 100%;
+    height: 90dvh;
+    padding: 2rem 1.45rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button[data-copied]:before {
+    animation: none;
   }
 }

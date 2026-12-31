@@ -149,7 +149,14 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     packs.get(id)?.dispose()
     packs.delete(id)
   }
-  function frame(pose: Pose, intro: number, time: number, input: Input, level: number) {
+  function frame(
+    pose: Pose,
+    intro: number,
+    time: number,
+    input: Input,
+    level: number,
+    passage = -1,
+  ) {
     const { s, p } = pose,
       w = innerWidth / innerHeight,
       m = w < 0.95
@@ -310,7 +317,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       other?.fracture ?? pack?.fracture,
     )
     if (s <= 2 || ice || s === 17 || (s === 16 && p > 0.33)) {
-      glass.apply(pose, w, m, intro, time, input, level)
+      glass.apply(pose, w, m, intro, time, input, level, passage)
       renderer.clearDepth()
       renderer.render(glass.group, camera)
     }
@@ -319,7 +326,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
         ? glass.hit
         : pack?.hit
       : undefined
-    if (stable && level > 0) drawLens(renderer, camera, input)
+    if (stable && level > 0 && passage < 0) drawLens(renderer, camera, input)
     canvas.dataset.pack = id || 'studio'
     return true
   }
