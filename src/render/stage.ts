@@ -203,7 +203,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     if (!pair) {
       const next = crossings[s + 1],
         prior = crossings[s - 1]
-      if (s === 0 && p > 0.18) near.push('orbit')
+      if (s === 0 && (p > 0.18 || (pose.desktop && intro > 0.83))) near.push('orbit')
       if (next && p > 0.35) near.push(next[1])
       if (prior && p <= 0.35) near.push(prior[0])
     }
@@ -219,7 +219,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     renderer.info.reset()
     renderer.setClearColor(0, 0)
     renderer.clear()
-    const icePass = level > 0 && ((s === 5 && p > 0.572) || (s === 6 && p < 0.227))
+    const icePass = level > 0 && ((s === 5 && pose.drive > 0.572) || (s === 6 && p < 0.227))
     const throughIce = s === 6 && other && pack?.pane
     const networkPass =
       level > 0 && (s === 7 || (s === 6 && p > 0.52) || (s === 8 && !other && p < 0.216))
@@ -330,7 +330,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     if (composite && !throughIce) {
       renderer.render(blend.surface, camera)
     } else if (other && !composite) draw(other)
-    const ice = s === 3 || s === 4 || (s === 5 && p < 0.48)
+    const ice = s === 3 || s === 4 || (s === 5 && pose.drive < 0.48)
     const lens =
       icePass || networkPass || roadPass || ridgePass || (composite && (!ice || !level))
         ? null

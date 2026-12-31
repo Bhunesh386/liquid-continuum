@@ -1,4 +1,5 @@
 import { closingCurve } from '../render/optics'
+import { drift } from '../score'
 import { travel } from '../motion'
 import * as T from 'three'
 import type { Input } from '../render/input'
@@ -45,13 +46,15 @@ export async function signature() {
     return glass
   }
   const cap = new T.Vector3()
-  function apply({ s, p }: Pose, w: number, m: boolean, time: number, level: number) {
+  function apply({ desktop, s, p }: Pose, w: number, m: boolean, time: number, level: number) {
     const turn = s === 12 ? p : 1
     const split = s < 14 ? 0 : s === 14 ? p : 1
     const fold = s === 16 ? travel(p, 0.136, 0.689) : 0
     const height = m ? (s < 13 ? 0 : s === 13 ? p : 1) * lift : 0
     const retreat = travel(split, 0.031, 0.286)
-    const frame = camera.camera(turn, w, m, height, retreat)
+    const orbit = !desktop ? 0 : drift(s, p, 13)
+    const roll = !desktop ? 0 : drift(s, p, 15)
+    const frame = camera.camera(turn, w, m, height, retreat, orbit)
     const alter = travel(split, 0.16, 0.597)
     const fall = travel(p, 0.159, 0.513)
     u.day.value = s === 16 ? 1 - fall : travel(turn, 0.546, 0.79)
@@ -61,7 +64,7 @@ export async function signature() {
     u.aspect.value = w
     u.flow.value = 4 * alter * (1 - alter)
     u.volume.value = s === 16 ? 1 - travel(p, 0.555, 0.788) * 0.87 : 1
-    const { offset, opening, progress } = folio.update(s, p, w, time)
+    const { offset, opening, progress } = folio.update(s, p, w, time, roll)
     table.mesh.visible = s <= 15 || p < 0.788
     table.mesh.renderOrder = -1
     pane.visible = s < 16 || p < 0.791
@@ -76,6 +79,8 @@ export async function signature() {
       w,
       turn,
       height,
+      orbit,
+      roll,
       split,
       fold,
       level,

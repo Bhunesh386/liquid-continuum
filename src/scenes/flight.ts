@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { frameShot, rail } from '../render/camera'
+import { drift } from '../score'
 import { travel } from '../motion'
 import { mix, type Pose } from '../timeline'
 
@@ -54,7 +55,14 @@ export function flight(camera: T.PerspectiveCamera, pose: Pose, w: number, m: bo
       travel(t, 0.196, 0.393),
     )
   }
-  const bank = Math.sin(approach * Math.PI) * (0.091 - 0.173 * approach)
+  // Track past the foreground oak while holding the mill in the distance.
+  const glide = !pose.desktop ? 0 : drift(pose.s, pose.p, 9)
+  eye.x += 0.41 * glide
+  eye.y += 0.145 * glide
+  eye.z -= 0.842 * glide
+  gaze.x += 0.846 * glide
+  gaze.y += 0.268 * glide
+  const bank = 0.021 * glide + Math.sin(approach * Math.PI) * (0.091 - 0.173 * approach)
   const fov = m ? 51 : 46
   frameShot(
     camera,

@@ -48,10 +48,12 @@ export function key(p: number, ...v: number[]) {
   return mix(v[i], v[i + 1], ease(t)) + t * (1 - t) * ((1 - t) * tangent(i) - t * tangent(i + 1))
 }
 export type Position = { s: number; p: number }
-export function stops(h: number, mobile: boolean, extra: number[] = []) {
+export function stops(h: number, mobile: boolean, extra: number[] = [], cinematic = true) {
   const lengths = mobile
     ? [80, 100, 90, 130, 90, 100, 60, 90, 120, 90, 110, 350, 90, 140, 70, 200, 90, 120]
-    : [100, 180, 120, 220, 120, 180, 120, 120, 200, 120, 200, 250, 150, 120, 120, 180, 150, 100]
+    : cinematic
+      ? [26, 239, 62, 222, 56, 287, 236, 63, 253, 66, 245, 237, 207, 60, 191, 66, 154, 80]
+      : [100, 180, 120, 220, 120, 180, 120, 120, 200, 120, 200, 250, 150, 120, 120, 180, 150, 100]
   const out = [0]
   lengths.forEach((v, i) =>
     out.push(out[i] + Math.max((h * v) / 100, extra[stable.indexOf(i)] || 0)),
@@ -87,6 +89,8 @@ export function pose({ s, p }: Position) {
     p,
     page: id >= 0 ? id : before + Number(p > 0.5),
     opacity,
+    desktop: false,
+    drive: s < 5 ? 0 : s === 5 ? p : 1,
     orbit: s === 0 ? 0 : s === 1 ? p : 1,
     descent: s < 3 ? 0 : s === 3 ? p : 1,
   }

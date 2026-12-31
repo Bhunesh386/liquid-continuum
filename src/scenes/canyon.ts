@@ -83,9 +83,9 @@ export async function canyon(signal: AbortSignal) {
   mesh.add(new T.Mesh(gorge, ice(terrain, travel, false, fracture, ablation)))
   const pane = calvingFace(prism, fracture, ablation, fault)
   const powder = wake(mesh, rover, terrain)
-  function apply({ s, p }: Pose, w: number, m: boolean, time: number, level: number) {
+  function apply({ s, p, drive }: Pose, w: number, m: boolean, time: number, level: number) {
     const enter = s === 3 ? 1 - glide(p, 0.39, 1, 0.28) : 0
-    const t = s < 5 ? 0 : s === 5 ? p : 1
+    const t = drive
 
     const distance = odometer(t)
     const macro = s === 6 ? macroLens(p) : 0

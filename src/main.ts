@@ -1,3 +1,4 @@
+import { directed } from './score'
 import { Presentation, travel } from './motion'
 import { diagnostic, frozen, record } from './diagnostics'
 import '@fontsource/anton/latin-400.css'
@@ -82,12 +83,14 @@ function cancelReturn() {
 for (const event of ['wheel', 'touchstart', 'keydown', 'pointerdown', 'resize'])
   addEventListener(event, cancelReturn, { passive: true })
 const presentation = new Presentation()
+let desktop = false
+const view = (at: Position) => directed(at, desktop && !direct())
 const modal = overlays({
   gpu: () => gpu?.renderer,
   capture: () => {
     input.clear()
     return !!gpu?.freezePanel(
-      pose(pos),
+      view(pos),
       frozen ? stillTime : age,
       input,
       quality.selectedIndex ? [1, 2, 1, 0][quality.selectedIndex] : adaptive.tier,
@@ -148,10 +151,12 @@ function measure() {
     el.style.transform = 'scaleX(' + ratio + ')'
   }
   extra = sections.map((el) => Math.max(0, el.scrollHeight - innerHeight))
+  desktop = !compact.matches && innerWidth / innerHeight >= 0.95
   a = stops(
     h,
     innerWidth <= 700,
     extra.map((v) => (v ? v + h * 0.3 : 0)),
+    desktop,
   )
   document.body.style.height = direct() ? '' : a.at(-1)! + innerHeight + 'px'
   if (ready) scrollTo(0, positionY(old))
@@ -173,7 +178,7 @@ function paint(y = presentation.reset(scrollY)) {
       ),
     }
   } else pos = locate(y, a)
-  const state = pose(pos),
+  const state = view(pos),
     { page, opacity } = state
   if (page !== active) {
     active = page
@@ -301,7 +306,7 @@ function paint(y = presentation.reset(scrollY)) {
       skills.forEach((item, i) => {
         const reveal =
           pos.s === 14
-            ? ease(pos.p, 0.559 + i * 0.019, 0.702 + i * 0.018)
+            ? ease(state.p, 0.559 + i * 0.019, 0.702 + i * 0.018)
             : pos.s === 16
               ? 1 - ease(pos.p, 0.012 * i, 0.166 + 0.012 * i)
               : 1
@@ -426,11 +431,13 @@ function frame(now: number) {
   if (!playing) elapsed = 3
   const target = scrollY
   const moving = presentation.y !== target
-  const y = frozen ? presentation.reset(target) : presentation.follow(target, delta)
+  const y = frozen
+    ? presentation.reset(target)
+    : presentation.follow(target, delta, desktop ? 26 : 42)
   // A fast scroll can outrun an incoming GLB. Hold the entire last frame,
   // including its type, until the corresponding GPU pass is ready.
   const repaint = dirty || moving
-  const state = pose(repaint ? locate(y, a) : pos)
+  const state = view(repaint ? locate(y, a) : pos)
   dirty = false
   age += dt
   input.tick(dt)
@@ -445,12 +452,13 @@ function frame(now: number) {
     if (frozen) input.clear()
     const ok = gpu.frame(state, intro, frozen ? stillTime : age, input, frozen ? 1 : tier, passage)
     if (ok && repaint) paint(y)
-    if (ok && diagnostic) record(gpu.renderer, pos, a, tier, delta, performance.now() - start, target)
+    if (ok && diagnostic)
+      record(gpu.renderer, pos, a, tier, delta, performance.now() - start, target)
     if (!ok) {
       dirty = true
       if (active >= 0 && active !== state.page) sections[active].inert = true
     } else if (!failed) root.classList.add('loaded')
-    if (ok && !frozen && delta && quality.selectedIndex === 0) adaptive.sample(delta)
+    if (ok && !frozen && delta && quality.selectedIndex === 0) adaptive.sample(delta, desktop)
   } catch (e) {
     console.error(e)
     fallback()
@@ -539,7 +547,7 @@ addEventListener('focusin', (e) => {
   )
     return
   const rect = el.getBoundingClientRect(),
-    i = pose(pos).page
+    i = view(pos).page
   if ((rect.top < 62 || rect.bottom > innerHeight) && extra[i]) {
     const start = a[stable[i]],
       end = a[stable[i] + 1]

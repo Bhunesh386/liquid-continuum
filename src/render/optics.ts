@@ -221,7 +221,7 @@ export function sculpture() {
       u.night.value = 1 - travel(passage, 0.269, 0.613)
       u.letters.value = travel(passage, 0.701, 0.964)
     }
-    const drive = s === 5 ? p : 0
+    const drive = s === 4 || s === 5 ? pose.drive : 0
     const cold = !contact && d > 0.249
     const id = String(m) + level + String(cold)
     if (!field || quality !== id) {

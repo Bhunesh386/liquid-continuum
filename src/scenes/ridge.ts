@@ -41,7 +41,7 @@ export function easel() {
   const extent = new Float64Array(rows)
   const fronts = new Float64Array(rows)
   const seeds = Float64Array.from(whorl, (_, i) => 0.483 + 0.132 * Math.sin(i * 1.788))
-  function camera(p: number, w: number, m: boolean, read: number, pull = 0) {
+  function camera(p: number, w: number, m: boolean, read: number, pull = 0, orbitAngle = 0) {
     for (let i = 0; i < rows; i++) {
       const birth = 0.279 + 0.026 * Math.sin(i * 1.86)
       extent[i] =
@@ -62,7 +62,12 @@ export function easel() {
     const yaw = 0.456 * flight - 0.527 * macro
     const pitch = 0.34 * flight + 0.187 * macro
     const bank = (0.299 - 0.098 * orbit) * flight
-    angle.set(pitch, yaw, bank, 'ZXY')
+    angle.set(
+      pitch + 0.093 * orbitAngle,
+      yaw - 0.298 * orbitAngle,
+      bank + 0.044 * orbitAngle,
+      'ZXY',
+    )
     turn.makeRotationFromEuler(angle)
     focus = macro * 0.136
     seat.set(m ? 0 : -w * 0.535 * shift, (m ? 0.427 : -0.043) * shift + 0.032 * flight + read)

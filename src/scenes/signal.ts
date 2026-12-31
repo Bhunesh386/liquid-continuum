@@ -1,5 +1,6 @@
 import * as T from 'three'
 import seeds from './signal.json'
+import { drift } from '../score'
 import { travel } from '../motion'
 import { frameShot, rail } from '../render/camera'
 import type { Pose } from '../timeline'
@@ -47,25 +48,39 @@ export function bearing(rootMesh: T.Object3D, m: boolean) {
   else rootMesh.matrix.identity()
   rootMesh.matrixWorldNeedsUpdate = true
 }
-export function signalCamera(camera: T.PerspectiveCamera, { s, p }: Pose, w: number, m: boolean) {
+export function signalCamera(
+  camera: T.PerspectiveCamera,
+  { desktop, s, p }: Pose,
+  w: number,
+  m: boolean,
+) {
   const thaw = s === 6 ? p : 1,
     opening = s === 8 ? p : 0
   const seek = travel(thaw, 0.291, 0.998, -0.494)
   const peel = travel(opening, 0, 0.699, 0.26)
   const { start, in: emerge, out, settle } = rig[+m]
   const eye = s === 6 ? emerge(seek) : out(peel)
+  const orbit = !desktop ? 0 : drift(s, p, 7)
+  eye.x += 0.584 * orbit
+  eye.z -= 0.297 * orbit
+  eye.y += 0.163 * orbit
   const target = start.clone().lerp(root, travel(thaw, 0.513, 0.775, 0.282))
   target.lerp(settle, travel(thaw, 0.595, 1, 0.263))
   target.x -= (m ? 0.527 : 1.094) * travel(thaw, 0.507, 0.697) * (1 - travel(thaw, 0.75, 0.978))
   target.y += 0.118 * travel(thaw, 0.356, 0.561) * (1 - travel(thaw, 0.58, 0.716))
   if (m) target.y -= 0.478 * travel(thaw, 0.639, 0.781) * (1 - travel(thaw, 0.796, 0.952))
   target.lerp(root, travel(opening, 0, 0.512, 0.408))
+  target.x += 0.168 * orbit
+  target.y += 0.037 * orbit
   const framing = travel(thaw, 0.568, 0.985) * (1 - travel(opening, 0, 0.44))
   const fov = m
     ? Math.max(56.1, (2 * Math.atan(0.239 / w) * 180) / Math.PI)
     : Math.max(horizontal, (2 * Math.atan(0.621 / w) * 180) / Math.PI)
   const lean =
-    0.105 * (1 - seek) - 0.131 * Math.sin(Math.PI * seek) - 0.086 * Math.sin(Math.PI * peel)
+    -0.032 * orbit +
+    0.105 * (1 - seek) -
+    0.131 * Math.sin(Math.PI * seek) -
+    0.086 * Math.sin(Math.PI * peel)
   frameShot(camera, w, eye, target, 44 + (fov - 44) * framing - 2.5 * peel, lean)
   camera.updateMatrixWorld()
   return { thaw, opening, seek, peel }

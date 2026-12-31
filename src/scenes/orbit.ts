@@ -1,3 +1,4 @@
+import { drift } from '../score'
 import { travel } from '../motion'
 import { aperture } from '../render/aperture'
 import { rail } from '../render/camera'
@@ -190,7 +191,8 @@ export async function orbit(signal: AbortSignal) {
       material.dispose()
       mesh.geometry.dispose()
     },
-    apply({ orbit: o, descent: d }: Pose, w: number, m: boolean, time: number) {
+    apply({ desktop, s, p, orbit: o, descent: d }: Pose, w: number, m: boolean, time: number) {
+      const coast = !desktop ? 0 : drift(s, p, 2)
       const arc = flyby(travel(o, 0.12, 1, -0.13))
       const dive = travel(d, 0, 0.69, -0.1)
       const rim = aperture(o, m)
@@ -207,13 +209,15 @@ export async function orbit(signal: AbortSignal) {
         (m ? 0.326 : 0.708) * (1 - retreat) +
         (m ? 0.396 : 0.867) * approach +
         (m ? 0.385 : 0.954) * settle +
-        dive * (m ? 1.32 : 1.7)
+        dive * (m ? 1.32 : 1.7) +
+        coast * 0.142
       const x =
         w *
         (0.555 +
           (m ? 0.213 : 0.341) * (1 - retreat) +
           0.166 * approach +
           (m ? 0.06 : 0.173) * settle +
+          0.048 * coast +
           0.2 * dive -
           0.042 * bank)
       const top =
@@ -221,17 +225,22 @@ export async function orbit(signal: AbortSignal) {
         (distant - 0.055) * retreat +
         (m ? 0.12 : 0.09) * approach -
         (m ? 0.163 : 0.154) * settle
-      const y = top - radius + 0.44 * dive + bank * 0.053
+      const y = top - radius + 0.042 * coast + 0.44 * dive + bank * 0.053
       const sun =
         x +
         Math.min(w * (m ? 0.11 : 0.145), radius * 0.74) * (0.91 - 1.45 * settle) -
         0.076 * w * dive
       uniforms.approach.value = travel(o, 0.512, 0.974) * (1 - travel(d, 0.076, 0.499))
-      uniforms.tilt.value.set(0.316 + arc.x - 0.59 * dive, arc.y + 0.306 * dive, time, dive)
+      uniforms.tilt.value.set(
+        0.316 + arc.x - 0.061 * coast - 0.59 * dive,
+        arc.y + 0.068 * coast + 0.306 * dive,
+        time,
+        dive,
+      )
       uniforms.params.value.set(
         w,
         radius,
-        0.782 - arc.x / 6.283 + 0.043 * dive + time * 0.00163,
+        0.782 - arc.x / 6.283 + 0.043 * dive + 0.022 * coast + time * 0.00163,
         sun,
       )
       disc.set(x, y, radius * travel(o, 0.45, 0.568))

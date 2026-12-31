@@ -8,9 +8,8 @@ export class Presentation {
     this.velocity = 0
     return (this.y = y)
   }
-  follow(target: number, dt: number) {
-    const difference = this.y - target,
-      rate = 42
+  follow(target: number, dt: number, rate = 42) {
+    const difference = this.y - target
     // Drop outgoing momentum when input crosses the current view.
     const v = difference * this.velocity > 0 ? 0 : this.velocity
     const decay = Math.exp(-rate * dt),

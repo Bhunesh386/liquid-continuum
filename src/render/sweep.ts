@@ -1,3 +1,4 @@
+import { drift } from '../score'
 import { through } from './return'
 import * as T from 'three'
 import { key, mix, type Pose } from '../timeline'
@@ -79,8 +80,9 @@ export function coefficients(rows: number) {
     const contact = pose.s >= 16,
       o = contact ? 0 : pose.orbit
     const gather = pose.s === 16 ? travel(pose.p, 0.599, 0.804) : 1
-    const drive = pose.s === 5 ? pose.p : 0
-    const id = [w, m, intro, o, contact, gather, pose.descent, drive, passage].join()
+    const drive = pose.s === 4 || pose.s === 5 ? pose.drive : 0
+    const coast = !pose.desktop ? 0 : drift(pose.s, pose.p, 2)
+    const id = [w, m, intro, o, coast, contact, gather, pose.descent, drive, passage].join()
     if (last === id) return
     last = id
     if (contact) {
@@ -212,9 +214,9 @@ export function coefficients(rows: number) {
         // contour so the clear eye stays locked to the projected sky.
         const dx = eclipse * rim.span * sx * 0.89 * w
         const dy = eclipse * (rim.radius * sy + rim.slope * ax) * 0.89
-        x += dx
+        x += dx + coast * w * (0.048 - 0.041 * sy)
         u += dx
-        y += dy
+        y += dy + coast * (0.077 + 0.037 * sx)
         v += dy
         h = mix(h, 2 * rim.depth * band * (m ? 0.77 : 1), ring) + 0.23 * eclipse
         shear = mix(

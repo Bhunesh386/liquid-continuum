@@ -157,6 +157,7 @@ export function selection() {
     half = 0,
     neck = 0,
     opening = 0,
+    roll = 0,
     surge = 0
   function edge(t: number, side: number, v: T.Vector4) {
     // Close the advancing front with a quarter ellipse. At full reach
@@ -167,7 +168,7 @@ export function selection() {
     const dist = travel(q, 0.003, 0.963, 0.561)
     const tension = Math.sin(Math.PI * t)
     const bulge = (0.039 + 0.053 * surge) * tension
-    const lift = 0.035 * tension * tension * Math.sin(6.19 * t + opening * 5.31)
+    const lift = 0.035 * tension * tension * Math.sin(6.19 * t + opening * 5.31 + roll * 3.76)
     const center = mix(neck, mid, dist) + half * lift
     const breadth =
       half * (mix(dist, f, 0.163) + bulge * t * t + 0.018 * f * Math.sin(7 * t + 1.194 * side))
@@ -210,7 +211,8 @@ export function selection() {
       T.MathUtils.clamp(focusY, h * 0.5, 1 - h * 0.5),
     )
   }
-  function update(s: number, p: number, w: number, time: number) {
+  function update(s: number, p: number, w: number, time: number, advance: number) {
+    roll = advance
     lastTime = time
     const enter = s === 14 ? travel(p, 0.686, 0.952) : s === 15 || s === 16 ? 1 : 0
     const progress = clamp((time - startTime) / 0.364)
@@ -229,8 +231,8 @@ export function selection() {
       exit = mix(anchor, (stacked ? -1 : 1) * w * 1.033, opening)
       neck = stacked ? (top + bottom) * 0.5 + offset : activeY
       const y0 = (top + bottom) * 0.5 + offset
-      mid = mix(neck, y0, opening)
-      half = Math.max(0.001, (top - bottom) * 0.5 * opening * (1 - 0.113 * surge))
+      mid = mix(neck, y0 + 0.062 * roll, opening)
+      half = Math.max(0.001, (top - bottom) * 0.5 * opening * (1 + 0.107 * roll - 0.113 * surge))
       u.center.value.set(mid, 0.5 / half)
       crop(u.current.value!, u.now.value)
       crop(u.previous.value!, u.then.value)
