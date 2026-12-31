@@ -2334,3 +2334,27 @@ dialog[data-project] .controls span {
     height: 41dvh;
   }
 }
+
+@media (pointer: fine) {
+  .film .cursor {
+    inset: -4px auto auto -4px;
+    width: 8px;
+    height: 8px;
+    background: var(--blue);
+    border: 1px solid #a9e7ff;
+    box-shadow: 0 0 6px #004cff80;
+  }
+  .film .cursor:after {
+    display: none;
+  }
+  [data-grip] main {
+    cursor: grab;
+  }
+  [data-stretch] main {
+    cursor: grabbing;
+    user-select: none;
+  }
+  [data-stretch] .cursor {
+    scale: 1.3;
+  }
+}

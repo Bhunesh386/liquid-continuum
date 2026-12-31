@@ -1,3 +1,4 @@
+import { contactField, flex } from '../render/contactField'
 import * as T from 'three'
 import { mix } from '../timeline'
 import { travel } from '../motion'
@@ -125,7 +126,9 @@ const approachTurn = [
 ]
 export function rill() {
   const gate = new T.Vector3()
+  const contact = contactField()
   const u = {
+    ...contact.u,
     line: { value: new Float32Array(60) },
     aspect: { value: 1 },
     age: { value: 0 },
@@ -143,6 +146,7 @@ export function rill() {
    varying vec3 axis;
    varying vec4 clip;
    varying float reach;
+   ${flex}
    vec4 get(int i){ return line[clamp(i,0,14)]; }
    void main(){
      v=uv;
@@ -166,7 +170,7 @@ export function rill() {
      clip=projectionMatrix*vec4(point,1.);
      // The lens shift is already included when projecting the gate.
      clip.xy+=projectionMatrix[2].xy*clip.w;
-     gl_Position=clip;
+     clip=deflect(clip);gl_Position=clip;
    }`,
     fragmentShader: `
     uniform float age,aspect,transmit;
@@ -209,6 +213,20 @@ export function rill() {
   mesh.frustumCulled = false
   return {
     mesh,
+    interact: contact.interact,
+    hit(x: number, y: number) {
+      const stations = u.line.value
+      const w = u.aspect.value
+      for (let i = 4; i < stations.length; i += 4) {
+        const dx = w * (stations[i] - stations[i - 4]),
+          dy = stations[i + 1] - stations[i - 3]
+        const a = w * (x - stations[i - 4]),
+          b = 1 - y - stations[i - 3]
+        const t = T.MathUtils.clamp((dx * a + dy * b) / Math.max(0.00001, dx * dx + dy * dy), 0, 1)
+        if (Math.hypot(a - t * dx, b - t * dy) < stations[i + 3] + 0.009) return true
+      }
+      return false
+    },
     view(tex: T.Texture | null) {
       u.transmit.value = tex ? 1 : 0
       u.windowMap.value = tex

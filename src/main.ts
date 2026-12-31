@@ -320,6 +320,7 @@ function paint(y = presentation.reset(scrollY)) {
 function fallback() {
   cancelReturn()
   failed = true
+  input.hit = undefined
   retry.hidden = false
   playing = false
   input.clear()
@@ -345,7 +346,10 @@ function motion() {
   input.clear()
   root.classList.toggle('paused', paused)
   pause.textContent = paused ? 'Resume motion' : 'Pause motion'
-  if (direct()) gpu?.reset()
+  if (direct()) {
+    input.hit = undefined
+    gpu?.reset()
+  }
   measure()
   if (!direct() && !gpu) void enhance()
 }

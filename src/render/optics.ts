@@ -68,6 +68,7 @@ export function sculpture() {
     transmit: { value: 0 },
     ink: { value: type.texture },
     size: { value: new T.Vector2() },
+    drag: { value: new T.Vector4() },
     touch: { value: new T.Vector4() },
     origin: { value: new T.Vector2() },
     wave: { value: 0 },
@@ -86,7 +87,7 @@ export function sculpture() {
     fragmentShader: `
  varying vec3 world,norm;
  varying float thickness;
- varying vec4 rear;uniform sampler2D ink; uniform bool loose; uniform float night,letters,alpha,clock;
+ varying vec4 rear;uniform sampler2D ink; uniform vec2 origin; uniform float wave; uniform bool loose; uniform float night,letters,alpha,clock;
  uniform vec2 size; uniform vec4 touch;uniform float freeze;uniform sampler2D plates;varying vec2 wall;
  uniform vec3 planet; uniform sampler2D sceneMap;uniform float transmit;
  uniform vec4 bounds;uniform vec3 reveal;
@@ -104,6 +105,11 @@ export function sculpture() {
  void main(){
  vec2 uv=world.xy/size+.5;
  vec3 n=normalize(norm+.008*sin(world.yxz*8.+clock*.66));
+ vec2 rad=world.xy-origin;
+ float radius=length(rad);
+ float crest=radius-wave*.863;
+ float impulse=exp(-crest*crest*104.)*(1.-smoothstep(.061,.621,wave));
+ n=normalize(n+vec3(rad/(radius+.002)*sin(crest*66.)*impulse*.376,0.));
  // As ice advances, the flowing internal reflection splits along
  // conchoidal planes. Keep the outer wall smooth and the fractures inside it.
  vec3 salt=vec3(0.);
@@ -183,6 +189,12 @@ export function sculpture() {
     const width = w * 2
     u.size.value.set(width, 2)
     u.touch.value.set((input.x - 0.5) * width, (input.y - 0.5) * 2, input.pull, input.strain)
+    u.drag.value.set(
+      (input.holdX - 0.5) * width,
+      (input.holdY - 0.5) * 2,
+      input.dragX * width,
+      input.dragY * 2,
+    )
     u.origin.value.set((input.rippleX - 0.5) * width, (input.rippleY - 0.5) * 2)
     u.wave.value = input.age
     u.stretch.value = input.speed * (1 - ease(d, 0.23, 0.51))
@@ -278,6 +290,9 @@ export function sculpture() {
   }
   return {
     group,
+    hit(x: number, y: number) {
+      return !!field?.hit((x - 0.5) * u.size.value.x, (y - 0.5) * 2)
+    },
     apply,
     sync: type.sync,
     transmission(texture: T.Texture | null, amount: number, disc?: T.Vector3, plates?: T.Texture) {

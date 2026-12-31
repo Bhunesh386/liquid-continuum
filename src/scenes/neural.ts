@@ -1,3 +1,4 @@
+import { contactField, flex } from '../render/contactField'
 import * as T from 'three'
 import signal from './signal.json'
 import { portal as passageway, skylight, unfurl } from './portal'
@@ -8,6 +9,7 @@ import type { Pose } from '../timeline'
 import { environment, model, release } from './common'
 
 const current = `
+ ${flex}
  uniform float phase,propagation,thaw,turn;
  uniform vec3 root;
  float impulse(float t){
@@ -52,7 +54,9 @@ export async function neural(signalAbort: AbortSignal) {
   dark.frustumCulled = false
   mesh.add(dark)
   const portal = passageway()
+  const contact = contactField()
   const u = {
+    ...contact.u,
     ...portal.u,
     root: { value: landing },
     phase: { value: 0 },
@@ -108,7 +112,7 @@ export async function neural(signalAbort: AbortSignal) {
         float px=2.*abs(eye.z)/(height*projectionMatrix[1][1]);
         eye.xy+=normalize(N).xy*max(.0,px*1.02-radius);
       #endif
-      clip=projectionMatrix*eye;
+      clip=deflect(projectionMatrix*eye);
       gl_Position=clip;
     }`,
       fragmentShader: `
@@ -257,7 +261,8 @@ export async function neural(signalAbort: AbortSignal) {
        weight=.832+.91*power;
        thickness=height*projectionMatrix[1][1]/max(.01,-eye.z)*pulse.x;
        eye.z+=pulse.x*1.29;
-       gl_Position=projectionMatrix*eye;
+       gl_Position=deflect(projectionMatrix*eye);
+       weight+=1.3*excite(gl_Position)+field.z*.72*exp(-107.*dot(gl_Position.xy/gl_Position.w*.5+.5-field.xy,gl_Position.xy/gl_Position.w*.5+.5-field.xy));
        gl_PointSize=clamp(thickness*4.65,3.,214.);
        thickness=thickness/gl_PointSize;
      }`,
@@ -297,7 +302,18 @@ export async function neural(signalAbort: AbortSignal) {
     fold.visible = u.gather.value > 0.05
     portal.apply(opening, w, m, level)
   }
+  const point = new T.Vector3()
   return {
+    interact: contact.interact,
+    hit(x: number, y: number) {
+      const v = light.geometry.getAttribute('position')
+      for (let i = 0; i < v.count; i++) {
+        point.fromBufferAttribute(v, i).applyMatrix4(light.matrixWorld).project(camera)
+        if (Math.hypot((point.x * 0.5 + 0.5 - x) * camera.aspect, point.y * 0.5 + 0.5 - y) < 0.041)
+          return true
+      }
+      return false
+    },
     ...scene,
     apply,
     portal,

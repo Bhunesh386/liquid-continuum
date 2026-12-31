@@ -328,6 +328,8 @@ export async function islands(signal: AbortSignal) {
     ...scene,
     apply,
     pane,
+    hit: pane.hit,
+    interact: pane.interact,
     dispose() {
       pane.dispose()
       scene.dispose()

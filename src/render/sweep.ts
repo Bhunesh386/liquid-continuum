@@ -178,7 +178,10 @@ export function coefficients(rows: number) {
       if (o > 0) {
         // Widen the right eye. The old left heel clears the gate before
         // the reverse side unrolls into the lower wall of the aperture.
-        const theta = angle - 0.56 * unwrap * cos
+        // As the horizon settles, put stations on the visible rim. Most
+        // of the return wall is below the camera at this point.
+        const focus = m ? 0 : travel(o, 0.804, 1) * (1 - travel(pose.descent, 0, 0.23))
+        const theta = angle - 0.56 * unwrap * cos - focus * 0.786 * Math.sin(angle + 0.077)
         const sx = Math.sin(theta),
           sy = Math.cos(theta)
         const band =
@@ -227,5 +230,15 @@ export function coefficients(rows: number) {
     }
     map.needsUpdate = true
   }
-  return { map, update }
+  function hit(x: number, y: number) {
+    // Work from the drawn cross sections, including elliptical shoulders.
+    for (let k = 0; k < data.length; k += 8) {
+      const dx = x - data[k],
+        dy = y - data[k + 1]
+      const radius = 0.022 + Math.hypot(data[k + 4], data[k + 5])
+      if (dx * dx + dy * dy < radius * radius) return true
+    }
+    return false
+  }
+  return { map, update, hit }
 }

@@ -1,3 +1,4 @@
+import { loupe } from './loupe'
 import { meniscus } from './meniscus'
 import { crossing, crossings } from './crossing'
 import * as T from 'three'
@@ -12,6 +13,8 @@ export interface Pack {
   camera?: T.Camera
   mist?: T.Texture
   fracture?: T.Texture
+  interact?(input: Input): void
+  hit?(x: number, y: number): boolean
   sync?(): void
   pane?: { mesh: T.Object3D; view(tex: T.Texture | null): void }
   disc?: T.Vector3
@@ -61,6 +64,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
   }
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 10)
   camera.position.z = 4
+  const drawLens = loupe()
   const glass = sculpture()
   const panel = meniscus()
   let frozenView: T.Texture | null = null
@@ -188,8 +192,11 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     const roadPass = level > 0 && ((s === 8 && p > 0.216) || s === 9 || s === 10 || s === 11)
     const ridgePass =
       level > 0 && (s === 12 || s === 13 || s === 14 || s === 15 || (s === 16 && p < 0.29))
+    const stable =
+      s === 0 || s === 2 || s === 4 || s === 7 || s === 9 || s === 13 || s === 15 || s === 17
     function draw(pack: Pack) {
       pack.apply(pose, w, m, time, level)
+      pack.interact?.(input)
       // Once the ice fills the lens the network is the scene behind it.
       // Project the actual signal through the same fracture UVs. No terrain,
       // rover or separate full-screen transition is needed inside the ice.
@@ -307,6 +314,12 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       renderer.clearDepth()
       renderer.render(glass.group, camera)
     }
+    input.hit = stable
+      ? s === 0 || s === 2 || s === 4 || s === 17
+        ? glass.hit
+        : pack?.hit
+      : undefined
+    if (stable && level > 0) drawLens(renderer, camera, input)
     canvas.dataset.pack = id || 'studio'
     return true
   }

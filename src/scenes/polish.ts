@@ -34,6 +34,8 @@ export function flutes(steps: number, sides: number, common: Record<string, T.IU
     steps: { value: steps },
     incoming: { value: null as T.Texture | null },
     sampled: { value: 0 },
+    grip: { value: new T.Vector4() },
+    pulse: { value: new T.Vector3() },
     pull: { value: new T.Vector3(-9, -9, 0) },
   }
   const mat = new T.ShaderMaterial({
@@ -43,7 +45,7 @@ export function flutes(steps: number, sides: number, common: Record<string, T.IU
       uniform highp sampler2D path;
       uniform int steps;
       uniform float age,macro,flow;
-      uniform vec3 pull;
+      uniform vec3 pull,pulse; uniform vec4 grip;
       varying vec3 P,N;
       varying vec4 chord;
       varying vec2 screen;
@@ -69,7 +71,13 @@ export function flutes(steps: number, sides: number, common: Record<string, T.IU
         vec3 p=b.xyz+stretch*radius;
         float dist=length(p.xy-pull.xy);
         float lift=pull.z*exp(-dist*dist*29.);
-        p.xy+=(pull.xy-p.xy)*lift*.178;
+        vec2 centre=p.xy-grip.xy;
+        float drag=exp(-32.*dot(centre,centre));
+        vec2 ripple=p.xy-pulse.xy;
+        float d1=length(ripple)-.84*pulse.z;
+        float impulse=exp(-148.*d1*d1)*cos(d1*41.)*(1.-smoothstep(.08,.66,pulse.z));
+        p.xy+=grip.zw*drag*.71+(pull.xy-p.xy)*lift*.137+impulse*.016*normalize(ripple+.0001);
+        n.xy+=drag*centre*1.27*length(grip.zw)+.33*ripple*impulse;
         p.z+=lift*.073;
         n.xy+=lift*(p.xy-pull.xy)*1.53;
         N=normalize(n);

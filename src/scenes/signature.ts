@@ -1,6 +1,7 @@
 import { closingCurve } from '../render/optics'
 import { travel } from '../motion'
 import * as T from 'three'
+import type { Input } from '../render/input'
 import { selection } from './selection'
 import { easel, rows } from './ridge'
 import { ease, mix, type Pose } from '../timeline'
@@ -201,6 +202,27 @@ export async function signature() {
   }
   return {
     mesh,
+    hit(x: number, y: number) {
+      if (!glass) return false
+      const px = 2 * (x - 0.5) * u.aspect.value,
+        py = 2 * y - 1
+      const d = glass.data
+      for (let k = 0; k < d.length; k += 4) {
+        if (d[k + 3] > 0.001 && Math.hypot(d[k] - px, d[k + 1] - py) < d[k + 3] + 0.022) return true
+      }
+      return false
+    },
+    interact(input: Input) {
+      const w = u.aspect.value
+      glass?.u.pull.value.set(2 * (input.x - 0.5) * w, 2 * input.y - 1, input.pull)
+      glass?.u.grip.value.set(
+        2 * (input.holdX - 0.5) * w,
+        2 * input.holdY - 1,
+        input.dragX * 2 * w,
+        input.dragY * 2,
+      )
+      glass?.u.pulse.value.set(2 * (input.rippleX - 0.5) * w, 2 * input.rippleY - 1, input.age)
+    },
     pane: {
       mesh: pane,
       view(texture: T.Texture | null) {
