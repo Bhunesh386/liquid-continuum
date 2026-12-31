@@ -37,7 +37,17 @@ export function easel() {
     flight = 0,
     focus = 0,
     tilt = 0
+  // All grains and stations on a ridge share one moving front.
+  const extent = new Float64Array(rows)
+  const fronts = new Float64Array(rows)
+  const seeds = Float64Array.from(whorl, (_, i) => 0.483 + 0.132 * Math.sin(i * 1.788))
   function camera(p: number, w: number, m: boolean, read: number, pull = 0) {
+    for (let i = 0; i < rows; i++) {
+      const birth = 0.279 + 0.026 * Math.sin(i * 1.86)
+      extent[i] =
+        0.003 + 0.997 * travel(p, birth + 0.003, 0.483 + 0.037 * Math.cos(1.831 * i), 0.21)
+      fronts[i] = ease(p, birth, birth + 0.078)
+    }
     macro = 1 - travel(p, 0.284, 0.627, 0.071)
     flight = 1 - travel(p, 0.527, 0.956, 0.119)
     const orbit = travel(p, 0.39, 0.604, 0.094)
@@ -93,13 +103,9 @@ export function easel() {
     )
   }
   function form(out: T.Vector4, i: number, u: number, p: number) {
-    const birth = 0.279 + 0.026 * Math.sin(i * 1.86)
-    const seed = 0.483 + 0.132 * Math.sin(i * 1.788)
-    const extent =
-      0.003 + 0.997 * travel(p, birth + 0.003, 0.483 + 0.037 * Math.cos(1.831 * i), 0.21)
-    const t = mix(seed, u, extent)
+    const t = mix(seeds[i], u, extent[i])
     place(ridge(i, t, out), i, t, p)
-    const front = ease(p, birth, birth + 0.078)
+    const front = fronts[i]
     out.w *= front
     if (front < 1) {
       const slip = (1 - front) * 0.169

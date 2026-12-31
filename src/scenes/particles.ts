@@ -25,8 +25,8 @@ export async function particles() {
       imprint.visible = s === 12
       if (water.visible) {
         const t = s === 10 ? p : 1
-        wake(t, w, m, time)
-        drops.apply(t, w, m, time, s === 11 ? p : 0)
+        const spray = wake(t, w, m, time)
+        drops.apply(t, w, m, time, s === 11 ? p : 0, spray)
         return
       }
       drops.pane.mesh.visible = false

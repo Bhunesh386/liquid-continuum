@@ -30,6 +30,21 @@ export async function signature() {
     stamp = ''
   }
   sync()
+  function prepare(m: boolean, level: number) {
+    const next = level === 0 ? 47 : m ? 66 : 94
+    if (next !== steps || !glass) {
+      if (glass) {
+        pane.remove(glass.mesh)
+        glass.dispose()
+      }
+      steps = next
+      glass = flutes(steps, level === 0 ? 9 : m ? 13 : 17, u)
+      pane.add(glass.mesh)
+      stamp = ''
+    }
+    return glass
+  }
+  const cap = new T.Vector3()
   function apply({ s, p }: Pose, w: number, m: boolean, time: number, level: number) {
     const turn = s === 12 ? p : 1
     const split = s < 14 ? 0 : s === 14 ? p : 1
@@ -53,17 +68,10 @@ export async function signature() {
     const tense = travel(split, 0.618, 0.819) * (s === 16 ? 1 - travel(p, 0.06, 0.293) : 1)
     u.picked.value.set(layout.active, tense)
     if (!pane.visible) return
-    const next = level === 0 ? 47 : m ? 66 : 94
-    if (next !== steps || !glass) {
-      if (glass) {
-        pane.remove(glass.mesh)
-        glass.dispose()
-      }
-      steps = next
-      glass = flutes(steps, level === 0 ? 9 : m ? 13 : 17, u)
-      pane.add(glass.mesh)
-      stamp = ''
-    }
+    const glass = prepare(m, level)
+    // After the inner curls drain, submit only the seven strands and
+    // any rolled lip or cord that's actually shaping the selected lens.
+    glass.mesh.count = split < 0.591 ? rows : opening > 0 ? (layout.stacked ? 10 : 9) : 7
     const key = [
       w,
       turn,
@@ -83,12 +91,11 @@ export async function signature() {
       curve = closingCurve(w, m)
       width = w
     }
-    const cap = new T.Vector3()
     let low = 50,
       near = 0,
       weight = 0
     let index = 0
-    for (let i = 0; i < rows; i++) {
+    for (let i = 0; i < glass.mesh.count; i++) {
       const keep = i < 7
       for (let k = 0; k <= steps; k++) {
         const t = k / steps,
@@ -207,7 +214,7 @@ export async function signature() {
       const px = 2 * (x - 0.5) * u.aspect.value,
         py = 2 * y - 1
       const d = glass.data
-      for (let k = 0; k < d.length; k += 4) {
+      for (let k = 0; k < glass.mesh.count * (steps + 1) * 4; k += 4) {
         if (d[k + 3] > 0.001 && Math.hypot(d[k] - px, d[k + 1] - py) < d[k + 3] + 0.022) return true
       }
       return false
@@ -230,6 +237,7 @@ export async function signature() {
       },
     },
     apply,
+    prepare,
     sync,
     dispose() {
       glass?.dispose()

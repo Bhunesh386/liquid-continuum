@@ -169,6 +169,9 @@ export function sculpture() {
   const ice = frozenEdge()
   group.add(floor.mesh, ice.sheet, body, ice.chips, ice.drops)
   const bead = new T.SphereGeometry(1, 32, 18)
+  // On portrait the contact mist spans only a few pixels. Keep the full
+  // profile for the larger hero, orbital and return droplets.
+  const mist = new T.SphereGeometry(1, 20, 12)
   const drops = Array.from({ length: 4 }, () => {
     const mat = new T.ShaderMaterial({
       uniforms: { ...u, loose: { value: true }, beadSize: { value: 0 } },
@@ -212,6 +215,7 @@ export function sculpture() {
     u.reveal.value.set(ease(intro, 0.39, 0.65), ease(intro, 0.58, 0.82), ease(open, 0, 0.31))
     u.letters.value = contact ? 0 : 1 - ease(open, 0.111, 0.271)
     u.alpha.value = contact ? (s === 16 ? travel(p, 0.63, 0.731) : 1) : 1
+    body.visible = u.alpha.value > 0
     sunrise.apply(passage, m)
     if (passage >= 0) {
       u.night.value = 1 - travel(passage, 0.269, 0.613)
@@ -270,6 +274,7 @@ export function sculpture() {
             [0.762, 0.139, 0.021],
           ]
     drops.forEach((obj, i) => {
+      obj.geometry = m && s === 16 ? mist : bead
       if (passage >= 0.164 && passage < 0.793) {
         const soar = travel(passage, 0.208, 0.581)
         const landing = travel(passage, 0.588, 0.793)

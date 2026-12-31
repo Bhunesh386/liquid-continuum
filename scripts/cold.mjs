@@ -14,7 +14,7 @@ const types = {
 }
 const policy = readFileSync('dist/_headers', 'utf8')
   .split('Content-Security-Policy: ')[1]
-  .split('\n')[0]
+  .split(/\r?\n/)[0]
 const server = createServer((req, res) => {
   const file = resolve('dist', '.' + new URL(req.url, 'http://localhost').pathname)
   try {

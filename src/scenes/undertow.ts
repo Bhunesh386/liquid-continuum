@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { random } from '../timeline'
+import { travel } from '../motion'
 
 // The sheet crosses between the camera and the cliff. Drift turns to
 // shear along its leading edge. The illuminated mist remains on the
@@ -121,6 +122,10 @@ export function undertow(mesh: T.Group) {
     u.size.value = innerHeight / 685
     spray.visible = t > 0.36
     trail.visible = t < 0.832 && t > 0.325
-    g.setDrawRange(0, m ? 492 : 1260)
+    // As the wake curls into the disc, transfer its point budget to the
+    // spiral. The same seeds reappear at the same progress in reverse.
+    const count = m ? 492 - Math.round(313 * travel(t, 0.602, 0.825)) : 1260
+    g.setDrawRange(0, count)
+    return trail.visible ? count : 0
   }
 }

@@ -189,7 +189,7 @@ export async function islands(signal: AbortSignal) {
     [16.133, -2.31, -28.132, 1.394],
     [-21.589, 1.313, -32.076, 3.095],
   ]
-  batch(
+  const outcrops = batch(
     mesh,
     spur,
     scraps.length,
@@ -224,6 +224,20 @@ export async function islands(signal: AbortSignal) {
     },
     green,
   )
+  // A single bounding sphere across both valley walls intersects the
+  // lens even when every island is above it. Bound each cluster with
+  // its own wind margin, without altering instance order or detail.
+  spur.computeBoundingSphere()
+  const local = new T.Matrix4()
+  const ledges = scraps.map(([x, y, z, r], i) => {
+    outcrops.getMatrixAt(i, local)
+    return spur
+      .boundingSphere!.clone()
+      .applyMatrix4(local)
+      .union(new T.Sphere(new T.Vector3(x, y, z), 1.16 * r + 0.14))
+  })
+  const frustum = new T.Frustum()
+  const clip = new T.Matrix4()
   hedges.frustumCulled = false
   const rim = batch(
     mesh,
@@ -300,11 +314,19 @@ export async function islands(signal: AbortSignal) {
   const pane = rill()
   function apply(pose: Pose, w: number, m: boolean, time: number) {
     const { p, t, landing, approach, dive } = flight(camera, pose, w, m)
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(
+      clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+    hedges.visible = outcrops.visible = ledges.some((ledge) => frustum.intersectsSphere(ledge))
     const age = time + approach * 2.23 + dive * 1.44
     u.age.value = age
     u.plunge.value = travel(t, 0.18, 0.367)
-    salt.setDrawRange(0, m ? 404 : 880)
-    spray.visible = t > 0
+    // The waterfall passes behind the near sheet. Let the last crest
+    // disperse before projecting the spiral through that same sheet.
+    const crest = Math.round((m ? 404 : 880) * (1 - travel(t, 0.336, 0.431)))
+    salt.setDrawRange(0, crest)
+    spray.visible = t > 0 && crest > 0
     u.sun.value
       .set(m ? -0.146 : -0.396, 0.303 + 0.069 * Math.sin(approach * 3.14159), -1)
       .normalize()

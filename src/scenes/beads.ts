@@ -154,7 +154,7 @@ export function beads(scene: T.Group) {
     card.addEventListener('pointerleave', () => (pull[i].z = 0), { signal: events.signal })
     card.addEventListener('pointercancel', () => (pull[i].z = 0), { signal: events.signal })
   })
-  function apply(t: number, w: number, m: boolean, time: number, read: number) {
+  function apply(t: number, w: number, m: boolean, time: number, read: number, spray: number) {
     const dt = Math.max(0, Math.min(0.058, time - last))
     last = time
     for (let n = 0; n < 2; n++) {
@@ -256,7 +256,7 @@ export function beads(scene: T.Group) {
     galaxy.u.size.value = (innerHeight / 612) * mix(0.624, 1.286, grav)
     galaxy.u.alpha.value = launch * 1.572
     galaxy.u.cursor.value.copy(focus[1])
-    galaxy.range(m ? 821 : 1634)
+    galaxy.range(m ? Math.min(821, 1000 - spray) : 1634)
     const curl = travel(t, 0.792, 0.989, 0.091)
     strand.mesh.visible = t > 0.792 && first.y + shift < 1.293
     place(

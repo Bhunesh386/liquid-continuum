@@ -16,6 +16,7 @@ export interface Pack {
   interact?(input: Input): void
   hit?(x: number, y: number): boolean
   sync?(): void
+  prepare?(portrait: boolean, level: number): void
   pane?: { mesh: T.Object3D; view(tex: T.Texture | null): void }
   disc?: T.Vector3
   portal?: { surface: T.Mesh; plate(source: T.Texture, world: T.Texture | null): void }
@@ -108,7 +109,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
   const pending = new Map<string, AbortController>()
   let size = ''
   let linkedBlend = false
-  function load(id: string) {
+  function load(id: string, portrait: boolean, level: number) {
     if (!id || packs.has(id) || pending.has(id)) return
     const controller = new AbortController()
     pending.set(id, controller)
@@ -120,6 +121,9 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
           // Link the approaching scene during the preceding reading zone. Do
           // not delay a direct jump or issue a hidden render to warm the GPU.
           if (renderer.extensions.has('KHR_parallel_shader_compile')) {
+            // Construct tier-dependent geometry before asking Three to
+            // compile. An empty pane otherwise links on its first draw.
+            pack.prepare?.(portrait, level)
             const jobs = [renderer.compileAsync(pack.mesh, pack.camera ?? camera)]
             if (pack.portal) jobs.push(renderer.compileAsync(pack.portal.surface, camera))
             if (pack.pane) jobs.push(renderer.compileAsync(pack.pane.mesh, pack.camera ?? camera))
@@ -149,6 +153,9 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     packs.get(id)?.dispose()
     packs.delete(id)
   }
+  const paper = new T.Color(0xf5f5f2),
+    ink = new T.Color(0x080a0c),
+    background = new T.Color()
   function frame(
     pose: Pose,
     intro: number,
@@ -185,7 +192,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
       if (prior && p <= 0.35) near.push(prior[0])
     }
     for (const n of new Set([...pending.keys(), ...packs.keys()])) if (!near.includes(n)) release(n)
-    for (const n of near) load(n)
+    for (const n of near) load(n, m, level)
     const pack = packs.get(id),
       other = packs.get(incoming)
     if ((id && !pack) || (incoming && !other)) return false
@@ -223,13 +230,11 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
         renderer.render(pack.pane.mesh, pack.camera ?? camera)
       }
     }
-    const paper = new T.Color(0xf5f5f2),
-      ink = new T.Color(0x080a0c)
     const base =
       s === 12
-        ? ink.lerp(paper, ease(p, 0.21, 0.85))
+        ? background.copy(ink).lerp(paper, ease(p, 0.21, 0.85))
         : s === 16
-          ? paper.lerp(ink, ease(p, 0.13, 0.72))
+          ? background.copy(paper).lerp(ink, ease(p, 0.13, 0.72))
           : s === 10
             ? ink
             : null

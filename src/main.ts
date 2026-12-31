@@ -22,7 +22,9 @@ const canvas = document.createElement('canvas')
 canvas.id = 'stage'
 canvas.ariaHidden = 'true'
 document.body.prepend(canvas)
+const finePointer = matchMedia('(pointer:fine)')
 const compact = matchMedia('(max-width: 700px)')
+const header = $('header')
 const mainNav = $('header nav')
 function layoutMenu() {
   settings.open = false
@@ -207,7 +209,7 @@ function paint(y = presentation.reset(scrollY)) {
                       : state.s === 16
                         ? 1 - ease(state.p, 0.041, 0.23) + ease(state.p, 0.721, 0.928)
                         : 1
-    root.style.setProperty('--voyage', String(voyage))
+    header.style.setProperty('--voyage', String(voyage))
     root.toggleAttribute('data-immersed', voyage < 0.1)
     if (page === 0) {
       el.style.setProperty('--divide', String(ease(state.orbit, 0, 0.31)))
@@ -432,7 +434,7 @@ function frame(now: number) {
   dirty = false
   age += dt
   input.tick(dt)
-  cursor.hidden = input.pull < 0.2 || !matchMedia('(pointer:fine)').matches
+  cursor.hidden = input.pull < 0.2 || !finePointer.matches
   if (!cursor.hidden) {
     const stretch = 1 + input.strain
     cursor.style.transform = `translate(${input.x * innerWidth}px,${(1 - input.y) * innerHeight}px) rotate(${input.direction}rad) scale(${stretch},${1 / stretch})`
@@ -443,7 +445,7 @@ function frame(now: number) {
     if (frozen) input.clear()
     const ok = gpu.frame(state, intro, frozen ? stillTime : age, input, frozen ? 1 : tier, passage)
     if (ok && repaint) paint(y)
-    if (ok && diagnostic) record(gpu.renderer, pos, a, tier, delta, performance.now() - start)
+    if (ok && diagnostic) record(gpu.renderer, pos, a, tier, delta, performance.now() - start, target)
     if (!ok) {
       dirty = true
       if (active >= 0 && active !== state.page) sections[active].inert = true

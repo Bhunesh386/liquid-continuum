@@ -590,6 +590,12 @@ html:not(.film) #hero h1 {
 html:not(.film) h1 span {
   opacity: 1 !important;
 }
+/* Only the root paints the changing sky. Keep the per-frame value
+   out of the text and gallery subtrees. */
+@property --sky {
+  syntax: '*';
+  inherits: false;
+}
 .film:has(#stage[style]) {
   background-color: var(--sky, var(--base, #f5f5f2));
 }

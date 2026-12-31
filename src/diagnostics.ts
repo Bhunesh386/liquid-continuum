@@ -9,6 +9,7 @@ export function record(
   tier: number,
   dt: number,
   work: number,
+  y: number,
 ) {
   if (!diagnostic) return
   const { memory, render } = renderer.info
@@ -22,7 +23,7 @@ export function record(
     triangles: render.triangles,
     points: render.points,
     ...memory,
-    y: scrollY,
+    y,
   }
   Object.assign(window, { continuum: data })
   window.dispatchEvent(new CustomEvent('continuum', { detail: data }))

@@ -29,8 +29,10 @@ export async function gather(mesh: T.Group) {
   const sources = await Promise.all(
     cards.map((img) => loader.loadAsync(img.currentSrc || img.src).catch(() => null)),
   )
+  const scale = { value: 1 }
   let last = ''
   function sync() {
+    scale.value = innerHeight / 637
     const root = lab.getBoundingClientRect()
     cards.forEach((card, i) => {
       const box = card.parentElement!.getBoundingClientRect()
@@ -53,7 +55,7 @@ export async function gather(mesh: T.Group) {
     aspect: { value: 1 },
     age: { value: 0 },
     turn: { value: 0 },
-    scale: { value: 1 },
+    scale,
     plateA: { value: sources[0] },
     plateB: { value: sources[1] },
     studioMap,
@@ -105,7 +107,13 @@ export async function gather(mesh: T.Group) {
   const start = new T.BufferAttribute(new Float32Array(max * 3), 3)
   const ends = new T.BufferAttribute(new Float32Array(max * 4), 4)
   const g = new T.BufferGeometry()
-  for (let i = 0; i < max; i++) start.setXYZ(i, rng(), rng(), rng())
+  const drift = new Float32Array(max * 2)
+  for (let i = 0; i < max; i++) {
+    start.setXYZ(i, rng(), rng(), rng())
+    const spread = start.getZ(i) ** 5
+    drift[2 * i] = 0.347 * spread * Math.sin(i)
+    drift[2 * i + 1] = 0.511 * spread * Math.cos(i)
+  }
   g.setAttribute('position', start)
   g.setAttribute('arrival', ends)
   const dust = new T.Points(
@@ -143,7 +151,7 @@ export async function gather(mesh: T.Group) {
        float scatter=4.*reach*(1.-reach);
        direction+=vec2(cos(a),sin(a))*(.182+.194*z)*scatter;
        float size=pow(z,7.);
-       float extinction=mix(arrival.w,smoothstep(.405,.59,turn),smoothstep(.84,.958,z));
+       float extinction=mix(turn<=.19?0.:arrival.w,smoothstep(.405,.59,turn),smoothstep(.84,.958,z));
        opacity=smoothstep(.016+.05*seed.x,.128+.042*seed.x,turn)*(1.-extinction);
        float near=mix(.32+z*.759,arrival.z+.201*(z-.5),reach);
        gl_Position=projectionMatrix*modelViewMatrix*vec4(direction,near,1.);
@@ -204,29 +212,22 @@ export async function gather(mesh: T.Group) {
     uniforms.age.value = time
     uniforms.turn.value = p
     uniforms.aspect.value = w
-    uniforms.scale.value = innerHeight / 637
+    // Before reach begins, the shader only uses the gallery coordinates.
     if (!dust.visible) return
     const count = m ? 990 : max
     g.setDrawRange(0, count)
+    if (p <= 0.19) return
     const key = [p, w, m].join()
     if (last === key) return
     last = key
+    const spread = 1 - travel(p, 0.217, 0.514)
     camera.camera(p, w, m, 0)
     for (let i = 0; i < count; i++) {
       const row = i % rows,
         t = start.getX(i)
       const a = sample,
         front = camera.form(a, row, t, p)
-      const peel = travel(p, 0.217, 0.514)
-      const j = start.getZ(i)
-      const offset = j ** 5 * (1 - peel)
-      ends.setXYZW(
-        i,
-        a.x + 0.347 * offset * Math.sin(i),
-        a.y + 0.511 * offset * Math.cos(i),
-        a.z,
-        front,
-      )
+      ends.setXYZW(i, a.x + drift[2 * i] * spread, a.y + drift[2 * i + 1] * spread, a.z, front)
     }
     ends.needsUpdate = true
   }
