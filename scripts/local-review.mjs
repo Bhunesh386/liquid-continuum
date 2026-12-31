@@ -41,6 +41,7 @@ try {
     })
     const movie = mode === 'record'
     let finish
+    const chapters = []
     if (movie) {
       const c = await p.context().newCDPSession(p)
       const pipe = spawn(
@@ -90,11 +91,34 @@ try {
         prev = Buffer.from(data, 'base64')
         captured++
       })
+      // Keep action times in the same clock as the recorded frame stream.
+      await p.exposeFunction('chapter', (name) => chapters.push({ name, seconds: count / 30 }))
+      await p.exposeFunction('playStudy', async () => {
+        const surface = p.locator('dialog canvas[data-ready]')
+        await surface.waitFor({ timeout: 12000 })
+        const { x, y, width, height } = await surface.boundingBox()
+        if (mobile) {
+          await p.touchscreen.tap(x + width * 0.58, y + height * 0.47)
+          await p.waitForTimeout(500)
+          await p.touchscreen.tap(x + width * 0.34, y + height * 0.52)
+        } else {
+          await p.mouse.move(x + width * 0.4, y + height * 0.55)
+          await p.mouse.down()
+          await p.mouse.move(x + width * 0.67, y + height * 0.33, { steps: 32 })
+          await p.mouse.move(x + width * 0.53, y + height * 0.64, { steps: 23 })
+          await p.mouse.up()
+        }
+        await p.waitForTimeout(980)
+      })
       await c.send('Page.startScreencast', { format: 'jpeg', quality: 90 })
       finish = async () => {
         await c.send('Page.stopScreencast')
         pipe.stdin.end(prev)
         assert.equal((await closed)[0], 0)
+        writeFileSync(
+          file + '-chapters.json',
+          JSON.stringify({ captured, frames: count + 1, chapters }, null, 2),
+        )
         console.log(file, { captured, count })
       }
     }
@@ -214,11 +238,31 @@ try {
                 }
               }
             } else if (movie) {
+              const waitUntil = async (test, label) => {
+                const start = performance.now()
+                while (!test()) {
+                  if (performance.now() - start > 10000) throw Error('Timeout waiting for ' + label)
+                  await wait(32)
+                }
+              }
+              const close = async () => {
+                document.querySelector('dialog [data-op=close]').click()
+                await waitUntil(() => !document.querySelector('dialog').open, 'close')
+                await wait(300)
+              }
               for (const [s, ms] of [
                 1200, 5900, 1300, 3900, 1400, 5200, 3000, 1400, 3900, 1500, 3400, 5400, 2700, 1400,
                 2700, 2600, 3100, 1700,
               ].entries()) {
                 segment = s
+                await window.chapter('segment ' + s)
+                if (s === 11) {
+                  await wait(415)
+                  await window.chapter('Particle Universe')
+                  document.querySelectorAll('.exhibit')[1].click()
+                  await window.playStudy()
+                  await close()
+                }
                 if (s === 1) {
                   // Pause mid-fold and reverse through the newly formed turns
                   // before travelling through the opening without interruption.
@@ -253,14 +297,24 @@ try {
                 }
                 if (s === 2) {
                   await wait(250)
+                  await window.chapter('Liquid project panel')
                   document.querySelector('#earth .explore').click()
-                  await wait(1350)
+                  await waitUntil(
+                    () =>
+                      document.querySelector('dialog').style.getPropertyValue('--progress') === '1',
+                    'panel',
+                  )
+                  await wait(680)
                   for (const tab of [1, 2]) {
                     document.querySelectorAll('dialog [role=tab]')[tab].click()
                     await wait(760)
                   }
-                  document.querySelector('dialog [data-op=close]').click()
-                  await wait(730)
+                  await window.chapter('Gallery')
+                  for (const op of ['next', 'expand', 'expand']) {
+                    document.querySelector('dialog [data-op=' + op + ']').click()
+                    await wait(895)
+                  }
+                  await close()
                 }
                 if (s === 15) {
                   for (const button of document.querySelectorAll('#skills button')) {
@@ -270,9 +324,14 @@ try {
                 }
               }
               await wait(450)
+              await window.chapter('Local draft')
+              document.querySelector('#start-project').click()
+              await wait(1350)
+              await close()
+              await window.chapter('Return')
               document.querySelector('#contact a[href="#hero"]').click()
+              await waitUntil(() => window.continuum.s === 0, 'return')
               await wait(1610)
-              if (window.continuum.s !== 0) throw Error('Return failed')
             } else {
               for (const s of selection) {
                 scrollTo(0, stops[s])
