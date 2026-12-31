@@ -80,6 +80,7 @@ export function flutes(steps: number, sides: number, common: Record<string, T.IU
       }`,
     fragmentShader: `
       uniform float age,day,macro,flow,sampled;
+      uniform vec2 picked;
       uniform sampler2D incoming;
       varying vec3 P,N;
       varying vec4 chord;
@@ -138,6 +139,8 @@ export function flutes(steps: number, sides: number, common: Record<string, T.IU
         col=mix(col,source,cut*.792);
         vec3 high=max(col-.82,vec3(.0));
         col=col-high+.209*(1.-exp(-4.4*high));
+        float contact=step(abs(j-picked.x),.05)*picked.y*smoothstep(.969,.999,s);
+        col=mix(col,vec3(.001,.298,.999)+.19*window,contact);
         gl_FragColor=vec4(col,1.);
       }`,
   })
@@ -168,6 +171,7 @@ export function plinth() {
   const u = {
     studioMap,
     age: { value: 0 },
+    picked: { value: new T.Vector2(-1, 0) },
     macro: { value: 0 },
     day: { value: 1 },
     flow: { value: 0 },
@@ -210,7 +214,7 @@ export function plinth() {
        sky=mix(sky,vec3(.239,.388,.461),(.612*pool+.366*contact)*foot.w);
        sky+=vec3(.154,.521,.621)*weight*light;
        sky=mix(sky,vec3(.991,1.,1.),weight*smoothstep(.213,.941,light));
-       gl_FragColor=vec4(sky*volume,1.);
+       gl_FragColor=vec4(mix(vec3(.03137,.03922,.04706),sky,(volume-.13)/.87),1.);
      }`,
   })
   const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), mat)

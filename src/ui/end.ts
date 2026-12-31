@@ -24,7 +24,7 @@ export function capabilities() {
     [
       'Game Development',
       'Design movement and terrain around a player’s route.',
-      'thawline',
+      'tracking',
       'THAWLINE illustration',
     ],
     [
@@ -61,27 +61,18 @@ export function capabilities() {
       .querySelectorAll('button')
       .forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
     preview.innerHTML = `<img src="/fallbacks/${img}.webp" alt=""><figcaption>${caption}</figcaption><p>${line}</p>`
-    if (
-      !matchMedia('(prefers-reduced-motion:reduce)').matches &&
-      document.documentElement.classList.contains('film')
-    )
-      preview.querySelector('img')!.animate(
-        [
-          { clipPath: 'ellipse(9% 6% at 24% 52%)', scale: '1.18', borderRadius: '48%' },
-          {
-            clipPath: 'ellipse(55% 41% at 42% 50%)',
-            scale: '1.045',
-            borderRadius: '41% 17% 14% 48% / 48% 19% 11% 42%',
-            offset: 0.56,
-          },
-          { clipPath: 'ellipse(82% 75% at 50% 50%)', scale: '1' },
-        ],
-        { duration: 445, easing: 'cubic-bezier(.22,.63,.29,1)' },
-      )
+    list.dispatchEvent(new Event('skillchange'))
   }
   data.forEach(([name, line], i) => {
     const b = document.createElement('button')
     b.innerHTML = `<span>0${i + 1}</span>${name}<small>${line}</small>`
+    b.setAttribute('aria-controls', 'preview')
+    b.onkeydown = (e) => {
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
+      if (!step) return
+      e.preventDefault()
+      list.querySelectorAll('button')[(i + step + data.length) % data.length].focus()
+    }
     b.onfocus = b.onclick = () => select(b, i)
     b.onpointerenter = (e) => {
       if (e.pointerType === 'mouse') select(b, i)

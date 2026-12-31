@@ -86,7 +86,7 @@ export function sculpture() {
     fragmentShader: `
  varying vec3 world,norm;
  varying float thickness;
- varying vec4 rear;uniform sampler2D ink; uniform float night,letters,alpha,clock;
+ varying vec4 rear;uniform sampler2D ink; uniform bool loose; uniform float night,letters,alpha,clock;
  uniform vec2 size; uniform vec4 touch;uniform float freeze;uniform sampler2D plates;varying vec2 wall;
  uniform vec3 planet; uniform sampler2D sceneMap;uniform float transmit;
  uniform vec4 bounds;uniform vec3 reveal;
@@ -146,7 +146,7 @@ export function sculpture() {
  float boundary=1.-abs(wall.x);
  float cut=1.-freeze*(1.-smoothstep(-.0005,max(.001,fwidth(wall.x)*.61),boundary));
  float behind=smoothstep(.01,.135,-world.z)*(1.-smoothstep(-.002,.002,length(uv*vec2(size.x*.5,1.)-planet.xy)-planet.z));
- gl_FragColor=vec4(col,alpha*cut*(1.-behind)*(1.-front)*(.47+.53*edge));
+ gl_FragColor=vec4(col,(loose?1.:alpha)*cut*(1.-behind)*(1.-front)*(.47+.53*edge));
  }`,
   })
   const body = new T.Mesh(new T.BufferGeometry(), material)
@@ -190,7 +190,7 @@ export function sculpture() {
     u.night.value = contact ? 1 : ease(open, 0.396, 0.559) * (1 - ease(d, 0.22, 0.58))
     u.reveal.value.set(ease(intro, 0.39, 0.65), ease(intro, 0.58, 0.82), ease(open, 0, 0.31))
     u.letters.value = contact ? 0 : 1 - ease(open, 0.111, 0.271)
-    u.alpha.value = contact ? (s === 16 ? travel(p, 0.541, 0.748) : 1) : 1
+    u.alpha.value = contact ? (s === 16 ? travel(p, 0.63, 0.731) : 1) : 1
     const drive = s === 5 ? p : 0
     const cold = !contact && d > 0.249
     const id = String(m) + level + String(cold)
@@ -238,6 +238,25 @@ export function sculpture() {
             [0.762, 0.139, 0.021],
           ]
     drops.forEach((obj, i) => {
+      if (contact) {
+        const cast =
+          s === 16
+            ? travel(p, 0.309 + i * 0.017, 0.516) * (1 - travel(p, 0.554 + i * 0.013, 0.729))
+            : 0
+        obj.visible = cast > 0.001
+        if (!obj.visible) return
+        const x = [-0.831, -0.386, 0.72, 0.326][i]
+        const arc = [0.419, 0.768, -0.278, -0.436][i]
+        obj.position.set(
+          (x + 0.143 * (p - 0.5)) * w,
+          arc * cast + 0.071 * Math.sin(i * 2.7 + 8 * p),
+          0.278,
+        )
+        const size = cast * (m ? 0.011 : 0.021) * (0.79 + 0.41 * (i % 2))
+        obj.scale.set(size, size * (1 + 0.27 * (1 - cast)), size)
+        obj.material.uniforms.beadSize.value = size
+        return
+      }
       obj.visible = !contact && intro > 0.738 && (open < 0.18 || orbitDrops) && i < positions.length
       if (!obj.visible) return
       const [x, y, r] = positions[i]

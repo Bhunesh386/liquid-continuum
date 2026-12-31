@@ -196,7 +196,11 @@ function paint(y = presentation.reset(scrollY)) {
                   ? 1 - ease(state.p, 0.011, 0.137) + ease(state.p, 0.867, 0.992)
                   : state.s === 12
                     ? 1 - ease(state.p, 0.009, 0.124) + ease(state.p, 0.833, 0.985)
-                    : 1
+                    : state.s === 14
+                      ? 1 - ease(state.p, 0.04, 0.19) + ease(state.p, 0.646, 0.842)
+                      : state.s === 16
+                        ? 1 - ease(state.p, 0.041, 0.23) + ease(state.p, 0.721, 0.928)
+                        : 1
     root.style.setProperty('--voyage', String(voyage))
     root.toggleAttribute('data-immersed', voyage < 0.1)
     if (page === 0) {
@@ -230,10 +234,32 @@ function paint(y = presentation.reset(scrollY)) {
       el.style.setProperty('--heading', String(state.s === 12 ? ease(state.p, 0.711, 0.878) : 1))
       el.style.setProperty('--reading', String(state.s === 12 ? ease(state.p, 0.819, 0.97) : 1))
     }
+    if (page === 7) {
+      el.style.setProperty(
+        '--heading',
+        String(
+          state.s === 14
+            ? ease(state.p, 0.545, 0.682)
+            : state.s === 16
+              ? 1 - ease(state.p, 0.029, 0.172)
+              : 1,
+        ),
+      )
+      el.style.setProperty(
+        '--caption',
+        String(
+          state.s === 14
+            ? ease(state.p, 0.81, 0.974)
+            : state.s === 16
+              ? 1 - ease(state.p, 0, 0.112)
+              : 1,
+        ),
+      )
+    }
     if (page === 4)
       el.style.setProperty('--meadow', String(state.s === 8 ? ease(state.p, 0.853, 0.969) : 1))
     el.style.opacity = String(
-      page === 6 && state.s === 12
+      page === 7 || (page === 6 && state.s === 12)
         ? 1
         : page === 5 && state.s === 12
           ? 1 - ease(state.p, 0.014, 0.178)
@@ -267,7 +293,7 @@ function paint(y = presentation.reset(scrollY)) {
       skills.forEach((item, i) => {
         const reveal =
           pos.s === 14
-            ? ease(pos.p, 0.69 + i * 0.021, 0.858 + i * 0.021)
+            ? ease(pos.p, 0.559 + i * 0.019, 0.702 + i * 0.018)
             : pos.s === 16
               ? 1 - ease(pos.p, 0.012 * i, 0.166 + 0.012 * i)
               : 1
@@ -276,7 +302,7 @@ function paint(y = presentation.reset(scrollY)) {
     el.style.transform =
       'translateY(' +
       (-progress * travel +
-        (pos.s === 12 ? 0 : (1 - opacity) * (pos.s > stable[page] ? -40 : 40))) +
+        (pos.s === 12 || page === 7 ? 0 : (1 - opacity) * (pos.s > stable[page] ? -40 : 40))) +
       'px)'
   }
   return state

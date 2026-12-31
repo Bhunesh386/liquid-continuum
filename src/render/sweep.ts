@@ -51,13 +51,18 @@ function sample(cage: number[][], rows: number) {
 
 // All seven loose filaments contract onto this same center line.
 export function closingCurve(w: number, m: boolean) {
-  return new T.CatmullRomCurve3(
-    studio.closure.map(
-      ([x, y, z]) =>
-        new T.Vector3(x * 2 * w, y * 2.03 * (m ? 0.307 : 0.72) + (m ? 0.006 : 0.132), z),
-    ),
-    true,
-  )
+  // Start on the lower left return of the original Blender cage. Both
+  // the seven tips and the expanding shell use this periodic centreline.
+  const g = sample(m ? studio.narrow : studio.seated, 144)
+  const stations = Array.from({ length: 144 }, (_, j) => {
+    const k = ((j + 102) % 144) * 8
+    return new T.Vector3(
+      (g[k] + g[k + 2] - 1) * w * (m ? 0.931 : 1.021) - w * 0.029,
+      (1 - g[k + 1] - g[k + 3]) * (m ? 0.874 : 0.789) + (m ? -0.062 : 0.092),
+      g[k + 4],
+    )
+  })
+  return new T.CatmullRomCurve3(stations, true)
 }
 
 export function coefficients(rows: number) {
@@ -71,32 +76,27 @@ export function coefficients(rows: number) {
   function update(pose: Pose, w: number, m: boolean, intro: number) {
     const contact = pose.s >= 16,
       o = contact ? 0 : pose.orbit
-    const gather = pose.s === 16 ? travel(pose.p, 0.53, 0.753) : 1
+    const gather = pose.s === 16 ? travel(pose.p, 0.599, 0.804) : 1
     const drive = pose.s === 5 ? pose.p : 0
     const id = [w, m, intro, o, contact, gather, pose.descent, drive].join()
     if (last === id) return
     last = id
     if (contact) {
-      const path = closingCurve(w, m)
-      const p = new T.Vector3(),
-        v = new T.Vector3()
+      const cage = m ? small : wide
+      const sx = w * (m ? 0.931 : 1.021),
+        sy = m ? 0.874 : 0.789
       for (let i = 0; i < rows; i++) {
-        const t = i / rows
-        path.getPointAt(t, p)
-        path.getTangentAt(t, v)
-        const r =
-          Math.min(2.6, 1.7 * w) *
-          (0.038 + 0.012 * Math.cos(tau * 2 * t) + 0.006 * Math.sin(tau * 3 * t)) *
-          (0.37 + 0.71 * gather)
-        const k = 8 * i
-        data[k] = p.x
-        data[k + 1] = p.y
-        data[k + 2] = p.z
-        data[k + 3] = r
-        data[k + 4] = -v.y * r
-        data[k + 5] = v.x * r
-        data[k + 6] = Math.sin(t * tau * 3) * 0.44
-        data[k + 7] = 0.09
+        const k = i * 8
+        const flow = travel(gather, 0.028 * Math.sin((i * tau) / rows), 1)
+        const volume = 0.17 + 0.91 * flow
+        data[k] = (cage[k] + cage[k + 2] - 1) * sx - w * 0.029
+        data[k + 1] = (1 - cage[k + 1] - cage[k + 3]) * sy + (m ? -0.062 : 0.092)
+        data[k + 2] = cage[k + 4]
+        data[k + 3] = cage[k + 5] * volume
+        data[k + 4] = (cage[k] - cage[k + 2]) * sx * volume
+        data[k + 5] = (cage[k + 3] - cage[k + 1]) * sy * volume
+        data[k + 6] = cage[k + 6]
+        data[k + 7] = cage[k + 7] * 1.46
       }
       map.needsUpdate = true
       return

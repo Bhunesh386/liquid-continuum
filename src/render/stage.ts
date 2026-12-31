@@ -183,7 +183,8 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     const networkPass =
       level > 0 && (s === 7 || (s === 6 && p > 0.52) || (s === 8 && !other && p < 0.216))
     const roadPass = level > 0 && ((s === 8 && p > 0.216) || s === 9 || s === 10 || s === 11)
-    const ridgePass = level > 0 && (s === 12 || s === 13 || s === 14)
+    const ridgePass =
+      level > 0 && (s === 12 || s === 13 || s === 14 || s === 15 || (s === 16 && p < 0.29))
     function draw(pack: Pack) {
       pack.apply(pose, w, m, time, level)
       // Once the ice fills the lens the network is the scene behind it.

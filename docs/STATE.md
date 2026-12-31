@@ -1,6 +1,8 @@
-# Liquid Continuum continuation · 30 December 2026
+# Liquid Continuum continuation · 31 December 2026
 
 ## V10.4 - Optical reconstruction
+
+- SB10. Unfolded seven fingerprint ridges onto measured capability rows. The selected divider opens a curved image surface with refracting shoulders, rolled edges, a touch layout and keyboard selection. Regenerated the graphics fallbacks and tracking illustration from the actual scenes. The released strands braid and close on the same Blender cage as the final sculpture. TypeScript and Chrome desktop and portrait development frames checked in .cache/folio104a, folio104b, fold104 and bind104end. Fixed the straight advancing crop, stretched portrait edge and missing drops. Remaining differences include a sparser spray and narrower braid than V4. Next SB11. Board and V5 section 2 inspected. Replace dialog scaling with an optical membrane sourced from the frozen project view. Suites, performance and recording remain deferred.
 
 - SB09. Blender draws 13 variable-radius Bezier paths (npm run assets -- whorl). Arc-length samples drive the instanced optical ridges, closed tips, moving focus and pool. The actual last gallery row breaks into converging streams to preserve the V5 exit position. Reveal the existing About title and body separately. Checked TypeScript, Workbench and Chrome desktop and portrait frames in .cache/print104a–c, print104 and bind104 against the board. Fixed the unloaded plates, cyan cast, first hairlines, oblique silhouette, portrait crop and clipped label. The macro shot still has less focus falloff, and fine highlights need live-motion review in phase 4. Next SB10. Board, V5 split and .cache/print104c/desktop07–14 inspected. Carry seven ends from s14 to the actual DOM row positions, optically open the selected preview and braid the lines into Contact.
 

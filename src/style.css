@@ -2133,3 +2133,27 @@ dialog:not(.experiment) .controls button {
   opacity: var(--reading, 1);
   translate: 0 calc((1 - var(--reading, 1)) * 1.6em);
 }
+
+.film.loaded #skills button {
+  background: transparent;
+  border-color: transparent;
+  transition: color 0.19s;
+}
+.film.loaded #skills button[aria-pressed='true'] {
+  padding-left: 0;
+}
+.film #capabilities h2 {
+  opacity: var(--heading, 1);
+  translate: 0 calc((1 - var(--heading, 1)) * 1em);
+}
+.film #preview {
+  opacity: var(--caption, 1);
+}
+.film.loaded #preview[data-optical] img {
+  visibility: hidden;
+}
+@media (max-width: 700px) {
+  .film.loaded #skills button[aria-pressed='true'] small {
+    min-height: 3.5em;
+  }
+}
