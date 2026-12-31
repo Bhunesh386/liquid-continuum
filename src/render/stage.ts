@@ -118,20 +118,36 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
         if (controller.signal.aborted) pack.dispose()
         else {
           packs.set(id, pack)
-          // Link the approaching scene during the preceding reading zone. Do
-          // not delay a direct jump or issue a hidden render to warm the GPU.
+          // Start linking during the preceding reading zone. A cold jump
+          // must not block input by synchronously querying incomplete links.
           if (renderer.extensions.has('KHR_parallel_shader_compile')) {
             // Construct tier-dependent geometry before asking Three to
             // compile. An empty pane otherwise links on its first draw.
             pack.prepare?.(portrait, level)
             const jobs = [renderer.compileAsync(pack.mesh, pack.camera ?? camera)]
-            if (pack.portal) jobs.push(renderer.compileAsync(pack.portal.surface, camera))
+            if (pack.portal) {
+              jobs.push(renderer.compileAsync(pack.portal.surface, camera))
+              // The portal also renders the network to a linear target. This
+              // uses a different WebGL program key from the canvas variant.
+              // Link it at the approach, without submitting a hidden frame.
+              const previous = renderer.getRenderTarget()
+              const probe = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
+              try {
+                renderer.setRenderTarget(probe)
+                jobs.push(renderer.compileAsync(pack.mesh, pack.camera ?? camera))
+              } finally {
+                renderer.setRenderTarget(previous)
+                probe.dispose()
+              }
+            }
             if (pack.pane) jobs.push(renderer.compileAsync(pack.pane.mesh, pack.camera ?? camera))
             // The first cloud crossing also needs the full-screen compositor.
             // Link it while preparing the globe, before the canyon is visible.
             if (!linkedBlend) {
               linkedBlend = true
               jobs.push(renderer.compileAsync(blend.surface, camera))
+              // The ice sheet and chips are normally hidden in the studio.
+              jobs.push(renderer.compileAsync(glass.group, camera))
             }
             return Promise.all(jobs).then(() => undefined)
           }
@@ -195,7 +211,11 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     for (const n of near) load(n, m, level)
     const pack = packs.get(id),
       other = packs.get(incoming)
-    if ((id && !pack) || (incoming && !other)) return false
+    // Keep the last complete view until the visible pair can draw.
+    // Constrain this gate to the two required packs. Speculative loads
+    // must never gate the active scene or stop native scrolling.
+    if ((id && (!pack || pending.has(id))) || (incoming && (!other || pending.has(incoming))))
+      return false
     renderer.info.reset()
     renderer.setClearColor(0, 0)
     renderer.clear()

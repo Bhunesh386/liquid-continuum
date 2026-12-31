@@ -35,7 +35,16 @@ const server = createServer((req, res) => {
 })
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const launch = await browser()
+const network = process.env.CONTROLLED
+  ? {
+      offline: false,
+      latency: 40,
+      downloadThroughput: 2500000,
+      uploadThroughput: 625000,
+    }
+  : null
 const out = {
+  network,
   errors: [],
   samples: [],
   gzip: Object.fromEntries(
@@ -51,6 +60,11 @@ try {
   ])
     for (let run = 1; run <= 3; run++) {
       const page = await launch.newPage({ viewport: { width, height }, hasTouch: width === 390 })
+      if (network) {
+        const dev = await page.context().newCDPSession(page)
+        await dev.send('Network.enable')
+        await dev.send('Network.emulateNetworkConditions', network)
+      }
       page.on('pageerror', (e) => out.errors.push(e.message))
       page.on('console', (m) => {
         if (m.type() === 'error') out.errors.push(m.text().slice(0, 200))

@@ -31,9 +31,10 @@ try {
           const t = [0, 0.15, 0.31, 0.48, 0.55, 0.7, 0.8, 0.94, 0.86, 0.73, 0.48, 0.27, 0.55, 0.7][
             i
           ]
+          const start = performance.now()
           scrollTo(0, Math.round(a[segment] + (a[segment + 1] - a[segment]) * t))
           const { stops, ...d } = await sample()
-          frames.push(d)
+          frames.push({ ...d, waitMs: performance.now() - start })
         }
       }
       return frames
@@ -53,6 +54,8 @@ try {
       p95: dt[p95],
       cpu: median(work) / 1000,
       p95cpu: work[p95] / 1000,
+      p95ToSubmission: samples.map((x) => x.waitMs).sort((a, b) => a - b)[p95],
+      maxToSubmission: Math.max(...samples.map((x) => x.waitMs)),
       long: dt.filter((x) => x > 50).length,
       tiers: [...new Set(samples.map((x) => x.tier))],
     }
