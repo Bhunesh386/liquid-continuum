@@ -86,6 +86,16 @@ for (const event of ['wheel', 'touchstart', 'keydown', 'pointerdown', 'resize'])
 const presentation = new Presentation()
 const modal = overlays({
   gpu: () => gpu?.renderer,
+  capture: () => {
+    input.clear()
+    return !!gpu?.freezePanel(
+      pose(pos),
+      frozen ? stillTime : age,
+      input,
+      quality.selectedIndex ? [1, 2, 1, 0][quality.selectedIndex] : adaptive.tier,
+    )
+  },
+  panel: (...args) => !!gpu?.panel(...args),
   freeze: () => ({ pos, y: scrollY, revision }),
   resume: (snap) => {
     window.scrollTo(0, snap.revision === revision ? snap.y : positionY(snap.pos))

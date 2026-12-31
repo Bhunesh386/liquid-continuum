@@ -2157,3 +2157,32 @@ dialog:not(.experiment) .controls button {
     min-height: 3.5em;
   }
 }
+
+.under-glass main .explore {
+  opacity: var(--source, 1) !important;
+}
+.under-glass :is(header, main) {
+  opacity: var(--dim, 1);
+}
+.under-glass :is(header, main section) {
+  filter: blur(var(--softness, 0));
+}
+dialog.membrane,
+dialog.membrane::backdrop {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+dialog.membrane > * {
+  opacity: var(--read, 0);
+  clip-path: inset(0 0 calc((1 - var(--read, 0)) * 100%) 0);
+}
+dialog.membrane > .bar {
+  opacity: var(--title, 0);
+  clip-path: inset(0 calc((1 - var(--title, 0)) * 100%) 0 0);
+}
+dialog.membrane .bar:focus-within,
+dialog.membrane > *:focus-visible {
+  clip-path: none;
+}

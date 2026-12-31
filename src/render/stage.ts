@@ -1,3 +1,4 @@
+import { meniscus } from './meniscus'
 import { crossing, crossings } from './crossing'
 import * as T from 'three'
 export { illuminate } from './crystal'
@@ -61,6 +62,8 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 10)
   camera.position.z = 4
   const glass = sculpture()
+  const panel = meniscus()
+  let frozenView: T.Texture | null = null
   let transmission: T.WebGLRenderTarget | undefined
   let chamber: T.WebGLRenderTarget | undefined
   function captureTransmission(level: number, m: boolean) {
@@ -309,6 +312,19 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
   }
   return {
     frame,
+    freezePanel(current: Pose, age: number, input: Input, level: number) {
+      frozenView = null
+      if (frame(current, 1, age, input, level))
+        frozenView = captureTransmission(2, innerWidth < 700)
+      return !!frozenView
+    },
+    panel(from: DOMRect, to: DOMRect, p: number, index: number, x: number, y: number) {
+      if (!frozenView) return false
+      panel.shape(frozenView, from, to, p, index, x, y)
+      renderer.clear()
+      renderer.render(panel.surface, camera)
+      return true
+    },
     sync() {
       glass.sync()
       for (const pack of packs.values()) pack.sync?.()
@@ -316,6 +332,7 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
     renderer,
     reset() {
       for (const id of [...pending.keys(), ...packs.keys()]) release(id)
+      frozenView = null
       chamber?.dispose()
       chamber = undefined
       captureTransmission(0, false)

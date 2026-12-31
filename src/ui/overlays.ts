@@ -2,11 +2,13 @@ import '../labs/field.css'
 import { Session } from './session'
 import { exhibits, shuffle } from '../labs/catalog'
 import type { WebGLRenderer } from 'three'
-import { gsap } from 'gsap'
+import { ease } from '../timeline'
 import type { Position } from '../timeline'
 type Snapshot = { pos: Position; y: number; revision: number }
 type Host = {
   gpu: () => WebGLRenderer | undefined
+  capture: () => boolean
+  panel: (from: DOMRect, to: DOMRect, p: number, i: number, x: number, y: number) => boolean
   freeze: () => Snapshot
   resume: (s: Snapshot) => void
   reduce: () => boolean
@@ -45,9 +47,29 @@ export function overlays(host: Host) {
     index = -1
   let tick = (_dt: number) => {},
     cleanup = () => {}
+  let x = -250,
+    y = -250,
+    redraw = false
+  let amount = 0,
+    animating = false
+  const root = document.documentElement
+  function clearGlass() {
+    root.classList.remove('under-glass')
+    root.style.removeProperty('--source')
+    root.style.removeProperty('--dim')
+    root.style.removeProperty('--softness')
+    dialog.classList.remove('membrane')
+    animating = false
+  }
+  const resize = new ResizeObserver(() => {
+    redraw = true
+  })
   // Keep the specular patch on the dialog surface, away from the frozen scene input.
   dialog.addEventListener('pointermove', (e) => {
     if (index < 0 || host.reduce() || closing || e.pointerType !== 'mouse') return
+    x = e.clientX
+    y = e.clientY
+    redraw = true
     const rect = dialog.getBoundingClientRect()
     dialog.style.setProperty('--shine-x', (100 * (e.clientX - rect.left)) / rect.width + '%')
     dialog.style.setProperty('--shine-y', (100 * (e.clientY - rect.top)) / rect.height + '%')
@@ -91,7 +113,6 @@ export function overlays(host: Host) {
   }
   const body = () => dialog.querySelector<HTMLElement>('.inside')!
   function transition(open: boolean, complete: () => void) {
-    gsap.killTweensOf([dialog, body()])
     if (host.reduce()) {
       complete()
       return
@@ -104,53 +125,46 @@ export function overlays(host: Host) {
       }
       return
     }
-    const a = opener.getBoundingClientRect(),
-      b = dialog.getBoundingClientRect()
-    const sheet = innerWidth <= 700
-    const blob = {
-      x: sheet ? 0 : a.x + a.width / 2 - b.x - b.width / 2,
-      y: sheet ? innerHeight * 0.91 : a.y + a.height / 2 - b.y - b.height / 2,
-      scaleX: sheet ? 0.91 : Math.min(0.31, a.width / b.width),
-      scaleY: sheet ? 0.59 : 0.085,
-      borderRadius: '46% 54% 39% 61% / 62% 44% 56% 38%',
-      opacity: 0.17,
-    }
-    const corners = sheet ? '26px' : '32px'
-    try {
-      const seconds = 0.85
-      if (open) {
-        gsap.set(dialog, { ...blob, rotation: sheet ? 0 : Math.sign(blob.x) * 3.2 })
-        gsap
-          .timeline({ onComplete: complete })
-          .to(dialog, { x: 0, y: 0, opacity: 1, duration: seconds * 0.86, ease: 'power3.inOut' }, 0)
-          .to(
-            dialog,
-            {
-              scaleX: 1,
-              rotation: 0,
-              borderRadius: corners,
-              duration: seconds * 0.82,
-              ease: 'power2.inOut',
-            },
-            0,
-          )
-          .to(
-            dialog,
-            { scaleY: 1, duration: seconds * 0.91, ease: 'back.out(1.08)' },
-            seconds * 0.09,
-          )
-          .fromTo(
-            body(),
-            { opacity: 0, y: 24 },
-            { opacity: 1, y: 0, duration: seconds * 0.44, ease: 'power2.out' },
-            seconds * 0.56,
-          )
-      } else {
-        gsap.to(body(), { opacity: 0, duration: 0.19 })
-        gsap.to(dialog, { ...blob, duration: 0.53, ease: 'power2.inOut', onComplete: complete })
-      }
-    } catch {
+    const finishWithoutGlass = () => {
+      clearGlass()
+      tick = () => {}
       complete()
+    }
+    try {
+      if (open) {
+        amount = 0
+        if (!host.capture()) return finishWithoutGlass()
+        dialog.classList.add('membrane')
+        root.classList.add('under-glass')
+        resize.observe(dialog)
+      } else if (!dialog.classList.contains('membrane')) return finishWithoutGlass()
+      const from = opener.getBoundingClientRect()
+      animating = true
+      tick = (dt) => {
+        if (!animating && !redraw) return
+        redraw = false
+        if (host.reduce()) return finishWithoutGlass()
+        amount = Math.max(0, Math.min(1, amount + (open ? dt / 0.85 : -dt / 0.6)))
+        try {
+          if (!host.panel(from, dialog.getBoundingClientRect(), amount, index, x, y))
+            return finishWithoutGlass()
+        } catch {
+          return finishWithoutGlass()
+        }
+        root.style.setProperty('--source', String(1 - ease(amount, 0.052, 0.202)))
+        root.style.setProperty('--dim', String(1 - ease(amount, 0.166, 0.723) * 0.819))
+        root.style.setProperty('--softness', 3.65 * ease(amount, 0.163, 0.558) + 'px')
+        dialog.style.setProperty('--title', String(ease(amount, 0.641, 0.814)))
+        dialog.style.setProperty('--read', String(ease(amount, 0.715, 0.911)))
+        dialog.style.setProperty('--progress', String(amount))
+        if (open ? amount === 1 : amount === 0) {
+          animating = false
+          complete()
+        }
+      }
+      tick(0)
+    } catch {
+      finishWithoutGlass()
     }
   }
   function show(button: HTMLElement, title: string, html: string) {
@@ -164,9 +178,13 @@ export function overlays(host: Host) {
   function finish() {
     passage?.cancel()
     passage = undefined
+    resize.disconnect()
+    clearGlass()
+    x = y = -250
+    tick = () => {}
     dialog.close()
     delete dialog.dataset.exhibit
-    dialog.classList.remove('experiment')
+    dialog.classList.remove('experiment', 'expanded')
     dialog.replaceChildren()
     dialog.removeAttribute('style')
     delete dialog.dataset.project
@@ -192,7 +210,6 @@ export function overlays(host: Host) {
   }
   function interrupt() {
     if (!dialog.open) return
-    gsap.killTweensOf([dialog, body()])
     expanded = false
     if (!closing) cleanup()
     tick = () => {}
@@ -239,7 +256,7 @@ export function overlays(host: Host) {
       close()
       return
     }
-    if (index < 0) return
+    if (index < 0 || (animating && amount < 0.73)) return
     const m = memory[index]
     if (tab) {
       m.tab = +tab
