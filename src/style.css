@@ -2186,3 +2186,151 @@ dialog.membrane .bar:focus-within,
 dialog.membrane > *:focus-visible {
   clip-path: none;
 }
+
+dialog[data-project] .bar {
+  gap: 1rem;
+}
+.ordinal {
+  margin-left: auto;
+  font: 600 0.925rem monospace;
+  white-space: nowrap;
+  color: #ccd1d4;
+}
+dialog[data-project] .bar button {
+  border: 0;
+  flex: none;
+  font-size: 2.1rem;
+}
+dialog[data-project] [role='tab'] {
+  font: 600 clamp(0.79rem, 1.26vw, 1.05rem) monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+dialog[data-project] [aria-selected='true'] {
+  color: var(--paper);
+  border-color: #428aff;
+}
+dialog[data-project] .bar h2 {
+  font-size: min(6.6vw, 9.1dvh);
+  line-height: 1.08;
+}
+dialog[data-project='3'] .bar h2 {
+  font-size: min(4.7vw, 7.4dvh);
+}
+dialog[data-project] .copyBlock p {
+  font-size: clamp(0.955rem, 1.22vw, 1.26rem);
+}
+.copyBlock p:last-child {
+  color: #bfced4;
+}
+.orbital {
+  width: 100%;
+  min-height: 170px;
+  max-height: 40dvh;
+  display: block;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.choices button {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid transparent;
+  min-width: 0;
+}
+.choices [aria-pressed='true'] {
+  border-color: var(--ice);
+}
+.choices img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.views {
+  display: grid;
+  grid-template-columns: minmax(0, 3.2fr) minmax(0, 1fr);
+  gap: 1.3em;
+}
+.views .art img {
+  height: 33dvh;
+}
+.views .choices button {
+  height: calc(16.5dvh - 0.35rem);
+}
+.expanded .views {
+  display: block;
+}
+.expanded .views .art img {
+  height: 51dvh;
+  object-fit: contain;
+  object-position: center;
+  background: #080a0c;
+}
+dialog[data-project] .controls {
+  margin: 0.48em 0 0;
+  justify-content: center;
+}
+dialog[data-project] .controls button {
+  border: 0;
+  color: var(--paper);
+  letter-spacing: 0.02em;
+}
+dialog[data-project] .art {
+  border-radius: 10px;
+}
+dialog[data-project] .controls span {
+  font: 500 0.87rem monospace;
+}
+@media (min-width: 901px) and (min-height: 551px) {
+  dialog[data-project] .inside:not([aria-labelledby='tab2']) {
+    display: grid;
+    grid-template-columns: 1.38fr 1fr;
+    grid-template-rows: auto;
+    align-content: start;
+    gap: 2.1vw;
+  }
+  dialog[data-project] .copyBlock h3 {
+    margin: 0;
+    font-size: clamp(1.7rem, 2.67vw, 3.1rem);
+  }
+  dialog[data-project] .inside[aria-labelledby='tab1'] .art img {
+    height: 39dvh;
+  }
+}
+@media (max-width: 700px) {
+  dialog[data-project] {
+    padding: 1.95rem 1.45rem max(1.25rem, env(safe-area-inset-bottom));
+  }
+  dialog[data-project] .bar h2 {
+    font-size: min(10.1vw, 6.2dvh);
+  }
+  dialog[data-project='3'] .bar h2 {
+    font-size: min(8vw, 5.8dvh);
+  }
+  .ordinal {
+    display: none;
+  }
+  .views {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+  }
+  .views .choices {
+    flex-direction: row;
+  }
+  .views .choices button {
+    height: 9dvh;
+  }
+  dialog[data-project] .controls {
+    gap: 0.15rem;
+    justify-content: space-around;
+  }
+  dialog[data-project] .controls button {
+    padding: 0.48rem;
+  }
+  .expanded .views .art img {
+    height: 41dvh;
+  }
+}

@@ -15,6 +15,7 @@ export function meniscus() {
     light: { value: new T.Vector2(-200, -200) },
     progress: { value: 0 },
     ice: { value: 0 },
+    motif: { value: 0 },
   }
   const mat = new T.ShaderMaterial({
     uniforms: u,
@@ -27,7 +28,7 @@ export function meniscus() {
  uniform sampler2D viewMap;
  uniform vec2 size,light;
  uniform vec4 box,attitude;
- uniform float progress,ice;
+ uniform float progress,ice,motif;
  ${crystal}
  vec3 room(vec2 uv,float radius){
    vec2 f=radius/size;
@@ -89,6 +90,24 @@ export function meniscus() {
    rim+=vec3(.88,.956,.998)*pow(max(0.,1.-abs(depth-.079)*15.),2.)*(.231+.668*hot);
    vec3 col=mix(body,rim,bevel);
    col+=lamp*.18*drop+vec3(.073,.191,.241)*caustic*(.086+.27*bevel);
+   // In the cold panel, secondary needles emerge at forty-five degrees
+   // from the rim. The same optical lip remains under the ice.
+   if(ice>.5 && d>-42.){
+     float along=dot(q,vec2(-axis.y,axis.x))*.054+sin(phase*5.2)*.37;
+     float seed=fract(sin(floor(along)*91.3)*427.1);
+     float sprig=abs(fract(along+.53*d*.057)-.5);
+     float lengthAt=max(0.,-d)/(10.+19.*seed*seed+16.*hot);
+     float fern=abs(fract(lengthAt*6.+sprig*3.7)-.5);
+     float tip=1.-smoothstep(.029,.088,sprig);
+     tip+=.73*(1.-smoothstep(.045,.185,fern))*(1.-smoothstep(.10,.42,sprig+lengthAt*.24));
+     col+=vec3(.686,.897,.995)*tip*(1.-smoothstep(.29,1.,lengthAt))*seal;
+   }
+   if(motif>1.5){
+     float seam=abs(d+thick*(.93+.19*sin(phase*3.)));
+     float tendril=exp(-seam*seam*.49)*seal;
+     float shift=pow(max(0.,cos(tilt*11.)),8.);
+     col+=tendril*(motif>2.5?vec3(.38,.73,.78):vec3(.06,.39,.64))*(.39+.61*shift);
+   }
    back*=1.-.47*dark*exp(-max(0.,d)/24.);
    gl_FragColor=vec4(mix(back,col,front),1.);
  }`,
@@ -131,6 +150,7 @@ export function meniscus() {
       0.157 * stretch,
     )
     u.progress.value = p
+    u.motif.value = index
     u.ice.value = index === 1 ? 1 : 0
   }
   return {

@@ -1,3 +1,4 @@
+import { illustration, engineering, gallery as projectGallery } from './plates'
 import '../labs/field.css'
 import { Session } from './session'
 import { exhibits, shuffle } from '../labs/catalog'
@@ -21,7 +22,7 @@ const descriptions = [
   ],
   [
     'Across the glacier',
-    'Six wheels follow the canyon floor into a field of crystals.',
+    'Four wheels follow the canyon floor into a field of crystals.',
     'The portfolio links wheel rotation and snow tracks to a single route.',
   ],
   [
@@ -50,6 +51,7 @@ export function overlays(host: Host) {
   let x = -250,
     y = -250,
     redraw = false
+  let galleryOffset = 0
   let amount = 0,
     animating = false
   const root = document.documentElement
@@ -152,7 +154,7 @@ export function overlays(host: Host) {
           return finishWithoutGlass()
         }
         root.style.setProperty('--source', String(1 - ease(amount, 0.052, 0.202)))
-        root.style.setProperty('--dim', String(1 - ease(amount, 0.166, 0.723) * 0.819))
+        root.style.setProperty('--dim', String(1 - ease(amount, 0.166, 0.723) * 0.986))
         root.style.setProperty('--softness', 3.65 * ease(amount, 0.163, 0.558) + 'px')
         dialog.style.setProperty('--title', String(ease(amount, 0.641, 0.814)))
         dialog.style.setProperty('--read', String(ease(amount, 0.715, 0.911)))
@@ -197,9 +199,7 @@ export function overlays(host: Host) {
   function close() {
     if (closing) return
     if (expanded) {
-      expanded = false
-      render()
-      dialog.querySelector<HTMLButtonElement>('[data-op="expand"]')?.focus()
+      setExpansion(false)
       return
     }
     closing = true
@@ -215,6 +215,38 @@ export function overlays(host: Host) {
     tick = () => {}
     finish()
   }
+  function setExpansion(open: boolean) {
+    if (open) galleryOffset = body().scrollTop
+    const before = body().querySelector('.art')!.getBoundingClientRect()
+    expanded = open
+    render()
+    body().scrollTop = open ? 0 : galleryOffset
+    const art = body().querySelector<HTMLElement>('.art')!
+    const after = art.getBoundingClientRect()
+    if (!host.reduce() && after.width > 0 && after.height > 0) {
+      art.animate(
+        [
+          {
+            transformOrigin: '0 0',
+            transform:
+              'translate(' +
+              (before.x - after.x) +
+              'px,' +
+              (before.y - after.y) +
+              'px) scale(' +
+              before.width / after.width +
+              ',' +
+              before.height / after.height +
+              ')',
+            borderRadius: '9% 21% 12% 17% / 18% 22% 11% 29%',
+          },
+          { transformOrigin: '0 0', transform: 'none', borderRadius: '12px' },
+        ],
+        { duration: 448, easing: 'cubic-bezier(.2,.66,.18,1)' },
+      )
+    }
+    dialog.querySelector<HTMLButtonElement>('[data-op="expand"]')?.focus({ preventScroll: true })
+  }
   function render() {
     const m = memory[index],
       desc = descriptions[index]
@@ -224,12 +256,25 @@ export function overlays(host: Host) {
       b.tabIndex = i === m.tab ? 0 : -1
     })
     body().setAttribute('aria-labelledby', 'tab' + m.tab)
-    const media = `<figure><div class="art ${m.slide ? 'detail' : ''}"><img alt="${desc[1]}" src="/fallbacks/${['earth', 'thawline', 'ai', 'verdant'][index]}.webp"></div><figcaption>Illustrative concept · ${m.slide ? 'Detail' : 'Wide view'} · Original project media pending</figcaption></figure>`
-    body().innerHTML = [
-      `${media}<h3>${desc[0]}</h3><p>${desc[1]}</p><p>Project contribution, features and status await confirmation.</p>`,
-      `<h3>Inside the illustration</h3><p>${desc[2]}</p><p>Built for this portfolio with Three.js and WebGL2. Project technologies, design decisions, challenges and limitations await verification.</p>`,
-      `<div class="controls"><button data-op="prev">← Previous</button><span aria-live="polite">${m.slide + 1} / 2</span><button data-op="next">Next →</button><button data-op="expand">${expanded ? 'Back to gallery' : 'Expand'}</button></div>${media}`,
-    ][m.tab]
+    const details = `<div class="copyBlock"><h3>${desc[0]}</h3><p>${desc[1]}</p><p>Project contribution, features and status await confirmation.</p></div>`
+    const notes = `<div class="copyBlock"><h3>Inside the illustration</h3><p>${desc[2]}</p><p>Built for this portfolio with Three.js and WebGL2. Project technologies, design decisions, challenges and limitations await verification.</p></div>`
+    body().innerHTML =
+      m.tab === 2
+        ? projectGallery(index, m.slide, expanded)
+        : m.tab === 1
+          ? engineering(index) + notes
+          : illustration(index, 0) + details
+    body()
+      .querySelectorAll('img')
+      .forEach(
+        (img) =>
+          (img.onerror = () => {
+            const note = document.createElement('span')
+            note.textContent = 'Preview unavailable'
+            img.replaceWith(note)
+          }),
+      )
+    redraw = true
     dialog.classList.toggle('expanded', expanded)
   }
   function project(button: HTMLButtonElement, i: number) {
@@ -241,6 +286,12 @@ export function overlays(host: Host) {
       button.closest('section')!.querySelector('h2')!.textContent!,
       `<div role="tablist" aria-label="Project details">${['Overview', 'Engineering', 'Gallery'].map((t, j) => `<button id="tab${j}" role="tab" aria-controls="inside" data-tab="${j}">${t}</button>`).join('')}</div><div class="inside" id="inside" role="tabpanel" tabindex="0"></div>`,
     )
+    dialog
+      .querySelector('.bar h2')!
+      .insertAdjacentHTML(
+        'afterend',
+        '<span class="ordinal" aria-hidden="true">0' + (i + 1) + ' / 04</span>',
+      )
     render()
     body().scrollTop = m.scroll
   }
@@ -258,25 +309,47 @@ export function overlays(host: Host) {
     }
     if (index < 0 || (animating && amount < 0.73)) return
     const m = memory[index]
+    const dir = tab ? Math.sign(+tab - m.tab) : op === 'prev' ? -1 : 1
     if (tab) {
+      if (+tab === m.tab && !expanded) return
       m.tab = +tab
       expanded = false
-    } else if (op === 'expand') expanded = !expanded
-    else if (op) m.slide = 1 - m.slide
+    } else if (op === 'expand') return setExpansion(!expanded)
+    else if (op) m.slide = op.startsWith('view') ? Number(op.slice(-1)) : 1 - m.slide
     else return
     render()
-    if (!host.reduce())
-      body().animate(
-        [
-          { clipPath: 'ellipse(12% 4% at 36% 0%)', opacity: 0.46 },
-          { clipPath: 'ellipse(128% 128% at 36% 0%)', opacity: 1 },
-        ],
-        { duration: 322, easing: 'cubic-bezier(.18,.69,.31,1)' },
-      )
     body().scrollTop = 0
-    if (op) dialog.querySelector<HTMLElement>('[data-op=' + op + ']')?.focus()
+    if (!host.reduce()) {
+      const art = body().querySelector('figure')!
+      art.animate(
+        [
+          {
+            clipPath: dir < 0 ? 'inset(0 0 0 95% round 26%)' : 'inset(0 95% 0 0 round 26%)',
+            translate: -dir * 6 + '% 0',
+          },
+          { clipPath: 'inset(0 0 0 0 round 0%)', translate: '0% 0' },
+        ],
+        { duration: 341, easing: 'cubic-bezier(.22,.62,.17,1)' },
+      )
+      body()
+        .querySelector('.copyBlock')
+        ?.animate(
+          [
+            { opacity: 0.08, translate: '0 12px' },
+            { opacity: 1, translate: '0 0' },
+          ],
+          { duration: 294 },
+        )
+    }
+    if (op)
+      dialog.querySelector<HTMLElement>('[data-op=' + op + ']')?.focus({ preventScroll: true })
   }
   dialog.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      if (!e.repeat) close()
+      return
+    }
     const el = e.target as HTMLElement
     if (el.dataset.tab && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) {
       const next =
