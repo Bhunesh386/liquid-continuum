@@ -146,6 +146,9 @@ export function stage(canvas: HTMLCanvasElement, fail: () => void) {
             // Link it while preparing the globe, before the canyon is visible.
             if (!linkedBlend) {
               linkedBlend = true
+              // Kick off the desktop panel link before the first Explore click.
+              // Keep it out of the scene readiness gate and never draw a hidden frame.
+              if (!portrait && innerWidth > 700) renderer.compile(panel.surface, camera)
               jobs.push(renderer.compileAsync(blend.surface, camera))
               // The ice sheet and chips are normally hidden in the studio.
               jobs.push(renderer.compileAsync(glass.group, camera))
