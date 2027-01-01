@@ -1,0 +1,160 @@
+{
+  "slug": "orchestrator",
+  "name": "LLM Orchestrator",
+  "category": "Language models · Design study",
+  "tagline": "What survives a handoff?",
+  "deck": "One model drafts a paragraph. Another is asked to check it. Which parts of the original brief still travel with the text?",
+  "story": [
+    [
+      "Between two answers",
+      "LLM Orchestrator explores how to coordinate large language models around a piece of work. The challenge comes into focus between one reply and the next request. A fluent answer can leave out the very constraint that made the task worth doing."
+    ],
+    [
+      "A small editorial experiment",
+      "Imagine asking for a short account of a research note. The source distinguishes an observation from a prediction. The draft treats both as facts. A second reader who receives only the draft has little chance of catching the change. Giving that reader the note and the original question changes what they can check."
+    ],
+    [
+      "The shape of a request",
+      "Glass makes that dependency visible. From one angle, several strands look like a single thread. From the side, a gap opens between them. The pulse marks the moment information must cross it."
+    ]
+  ],
+  "status": "This study uses an editorial example to explore coordination. The glass and light belong to the portfolio. The standalone project’s implementation details remain unverified.",
+  "engine": "The boundary between calls",
+  "intro": "A design exercise in preserving intent. The diagrams describe one possible exchange and its failure cases.",
+  "chapters": [
+    [
+      "Define what crosses",
+      "In the example, the first task is to condense a note. The second is to compare that draft with the note. Keeping the original question, source and draft separate lets a reviewer tell what was supplied from what was written."
+    ],
+    [
+      "Test a missing input",
+      "With only the sentence “Output rose,” a reviewer can check its grammar. To check the claim, the reviewer needs the source. The diagram removes that one input while holding the draft constant. It is a small test of the information boundary."
+    ],
+    [
+      "Preserve uncertainty",
+      "Suppose the source says output may rise. A suitable response would point to the missing qualification, quote the source and leave the outcome unresolved. A polished rewrite can still be wrong. This example defines a useful review question without prescribing a particular model."
+    ],
+    [
+      "Follow the pulse",
+      "In the portfolio shader, each point along a branch measures its distance from a moving peak. A narrow Gaussian gives the pulse its bright centre. A wider exponential term softens both sides. The plot isolates these two terms before the secondary oscillation appears. Moving the peak along the strand gives the signal its direction."
+    ]
+  ],
+  "craft": [
+    "One field, many strands",
+    "The portfolio loads four meshes for the neural form. A common displacement field bends the branches and their light together. That shared motion keeps each junction attached as the camera passes. No model request powers this animation."
+  ],
+  "assets": [
+    {
+      "file": "confluence.webp",
+      "kind": "Concept artwork",
+      "title": "Common thread",
+      "caption": "One fold holds the incoming strands together before they separate.",
+      "alt": "Clear fibres gather into a wide glass loop, then separate into polished branches on a black surface.",
+      "width": 1672,
+      "height": 941,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 2
+    },
+    {
+      "file": "coupling.webp",
+      "kind": "Concept artwork",
+      "title": "The handoff",
+      "caption": "A pulse crosses the smallest visible gap in the study.",
+      "alt": "A sharp cobalt point of light between two curved optical faces.",
+      "width": 1536,
+      "height": 1024,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 1
+    },
+    {
+      "file": "chamber.webp",
+      "kind": "Concept artwork",
+      "title": "Read across the layers",
+      "caption": "From one angle the lines align. A step to the side reveals the separation.",
+      "alt": "A series of upright glass plates carry fine blue and silver paths through black space.",
+      "width": 1536,
+      "height": 1024,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 3
+    },
+    {
+      "file": "filaments.webp",
+      "kind": "Portfolio render",
+      "title": "Inside the arbor",
+      "caption": "The portfolio camera passes close to the branching geometry.",
+      "alt": "A silver glass strand divides into fine curved branches with points of blue light.",
+      "width": 1920,
+      "height": 1080,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 4
+    },
+    {
+      "file": "handoff.svg",
+      "kind": "Concept diagram",
+      "title": "The review packet",
+      "caption": "Keep source material distinct from the draft under review.",
+      "alt": "Three paths labelled question, source and draft meet at a review boundary.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 5
+    },
+    {
+      "file": "absence.svg",
+      "kind": "Concept diagram",
+      "title": "The missing source",
+      "caption": "The same draft supports different questions depending on the evidence available.",
+      "alt": "A draft alone supports a wording check. A draft paired with a source supports a claim check.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 6
+    },
+    {
+      "file": "uncertainty.svg",
+      "kind": "Concept diagram",
+      "title": "One missing word",
+      "caption": "An example of how a prediction can turn into a claim.",
+      "alt": "A hypothetical source predicts output may rise. The draft incorrectly says it rose.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 7
+    },
+    {
+      "file": "pulse.svg",
+      "kind": "Shader study",
+      "title": "Anatomy of a pulse",
+      "caption": "The plotted intensity follows the portfolio shader’s light envelope.",
+      "alt": "The combined light profile peaks above a wider, symmetric exponential component.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 8
+    }
+  ]
+}

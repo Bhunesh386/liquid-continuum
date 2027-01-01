@@ -1,0 +1,319 @@
+/* The existing dialog owns the rim, illumination, tabs and reveal. */
+dialog[data-project] #inside.study {
+  display: block;
+  min-height: 0;
+  padding: 0.3rem 0.55rem 0.45rem 0.35rem;
+  scrollbar-color: #b4d6e99c transparent;
+  scrollbar-width: thin;
+  container-type: inline-size;
+  --rule: 1px solid #c3e2f346;
+  --gutter: clamp(1.4rem, 3.7vw, 4rem);
+  --label: 500 clamp(0.74rem, 1vw, 0.92rem)/1.45 monospace;
+}
+#inside.study figure {
+  grid-row: auto;
+  margin: 0;
+  min-width: 0;
+}
+.study .spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gutter);
+}
+.study .spread + .spread {
+  margin-top: clamp(2rem, 4.3cqw, 4.4rem);
+  padding-top: clamp(2rem, 4.3cqw, 4.4rem);
+  border-top: var(--rule);
+}
+.study [data-op='read'] {
+  font: var(--label);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  margin-top: 0.55em;
+  color: var(--ice);
+}
+.study [data-op='read']:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.32em;
+}
+.study .essay {
+  height: 100%;
+}
+/* Keep the next chapter below the fold even on taller desktop displays. */
+.study .essay .opening {
+  min-height: 100%;
+}
+.study .essay .horizon {
+  padding-bottom: 1rem;
+}
+.study .essay img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#inside.study figcaption {
+  margin: 0.65rem 0 0;
+  color: #dce5ea;
+  font:
+    450 clamp(0.78rem, 1.4cqw, 1rem)/1.45 'Inter Variable',
+    sans-serif;
+  text-wrap: pretty;
+}
+.study figcaption span,
+.study .folio {
+  font: var(--label);
+  letter-spacing: 0.055em;
+  color: var(--ice);
+  text-transform: uppercase;
+  margin-right: 0.65rem;
+}
+.study .folio {
+  display: block;
+  margin: 0 0 0.9rem;
+}
+.study .chapter .folio {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.study .chapter .folio::after {
+  content: '';
+  width: 2.2rem;
+  height: 1px;
+  background: currentColor;
+}
+#inside.study h3 {
+  font:
+    620 clamp(1.4rem, 3cqw, 2.35rem)/1.12 'Inter Variable',
+    sans-serif;
+  letter-spacing: -0.034em;
+  text-transform: none;
+  text-wrap: balance;
+  margin: 0;
+}
+#inside.study .headline h3 {
+  font:
+    400 clamp(2rem, min(5.6cqw, 7.7dvh), 4.4rem)/1.07 Anton,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.014em;
+}
+#inside.study p {
+  margin: 0.82em 0 0;
+  font-size: clamp(0.96rem, 1.65cqw, 1.25rem);
+  line-height: 1.5;
+  color: #edf3f5;
+  text-wrap: pretty;
+}
+#inside.study .headline p {
+  font-size: clamp(1rem, 1.87cqw, 1.47rem);
+  line-height: 1.41;
+  letter-spacing: -0.016em;
+}
+.study .chapter + .chapter,
+.study .provenance {
+  margin-top: 2rem;
+}
+.study .provenance {
+  padding-top: 1rem;
+  border-top: var(--rule);
+}
+#inside.study .provenance p {
+  font-size: clamp(0.93rem, 1.47cqw, 1.12rem);
+  color: #dce5ea;
+}
+.study .feature {
+  grid-template-columns: 1fr 1.2fr;
+}
+.study .thawline .opening,
+.study .verdant .opening,
+.study .orchestrator .horizon {
+  grid-template-columns: 1fr 1.55fr;
+}
+.study :is(.thawline, .verdant) .opening .headline,
+.study .orchestrator .horizon > :last-child {
+  order: -1;
+}
+.study .orchestrator .opening {
+  grid-template-columns: 1.24fr 1fr;
+}
+.study .thawline .feature {
+  align-items: start;
+}
+.study .verdant:not(.technical) .feature {
+  grid-template-columns: 1fr 1.35fr;
+}
+.study .verdant:not(.technical) .horizon {
+  grid-template-columns: 1fr;
+}
+.study .verdant:not(.technical) .horizon figure {
+  width: 85%;
+  justify-self: end;
+}
+.study .verdant:not(.technical) .horizon > div {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: var(--gutter);
+}
+.study .verdant .provenance {
+  margin: 0;
+}
+.study .technical .preface {
+  display: block;
+  border: 0;
+  padding: 0;
+}
+.study .technical .preface .chapter {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: var(--gutter);
+}
+#inside.study .preface p {
+  margin: 0;
+}
+.study .diptych {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+.study .diptych .chapter {
+  margin-top: 1.5rem;
+}
+.study .missing-plate {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  aspect-ratio: 16/9;
+}
+
+.study .exhibition {
+  display: grid;
+  height: 100%;
+  grid-template-rows: minmax(185px, 1fr) auto auto;
+  gap: clamp(0.45rem, 1.6dvh, 1rem);
+}
+.study .exhibition figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1.57fr) minmax(0, 1fr);
+  grid-template-rows: 100%;
+  align-items: center;
+  gap: var(--gutter);
+  min-height: 0;
+}
+#inside.study .art {
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+}
+#inside.study .art img {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center;
+}
+#inside.study .exhibition figcaption {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.68cqw, 1.3rem);
+}
+.study .exhibition strong {
+  display: block;
+  color: var(--paper);
+  font-size: clamp(1.42rem, 3.35cqw, 2.7rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-wrap: balance;
+  margin-bottom: 0.7rem;
+}
+.study .filmstrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
+  gap: clamp(0.45rem, 1.2cqw, 1rem);
+}
+.study .filmstrip button {
+  height: clamp(44px, 8.6dvh, 94px);
+  padding: 0 0 4px;
+  border-bottom: 2px solid transparent;
+  opacity: 0.7;
+}
+.study .filmstrip button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  opacity: 1;
+  border-color: var(--ice);
+}
+.study .filmstrip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.study .turn {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3cqw, 3rem);
+  font-size: clamp(0.875rem, 1.5cqw, 1.13rem);
+  border-top: var(--rule);
+}
+.study .turn button {
+  font-weight: 580;
+}
+.study .turn button:hover {
+  color: var(--ice);
+  text-decoration: underline;
+  text-underline-offset: 0.3rem;
+}
+.study .turn span {
+  font: var(--label);
+}
+.study [data-op='expand'] {
+  margin-left: auto;
+  color: var(--ice);
+}
+.study [data-op='expand']::after {
+  content: '';
+  width: 0.6em;
+  height: 0.6em;
+  margin: 0 0.2em 0 0.8em;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+}
+.expanded .study .exhibition {
+  grid-template-rows: minmax(210px, 1fr) auto;
+}
+.expanded .study .exhibition figure {
+  grid-template-columns: minmax(0, 3fr) minmax(13rem, 1fr);
+}
+.study .filmstrip .missing-plate {
+  padding: 0.25rem;
+  font-size: 0.7rem;
+  line-height: 1;
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+}
+.study .art .missing-plate {
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+}
+.expanded .study [data-op='expand']::after {
+  transform: rotate(180deg);
+}
+@container (max-width:660px) {
+  .study .exhibition figure {
+    gap: 1rem;
+    grid-template-columns: 1.45fr 1fr;
+  }
+  .study .spread:not(.opening) {
+    grid-template-columns: 1fr;
+  }
+  .study .opening {
+    gap: 1rem;
+  }
+  .study .essay .opening {
+    grid-template-columns: 1.15fr 1fr;
+  }
+  #inside.study .headline h3 {
+    font-size: 1.9rem;
+  }
+}

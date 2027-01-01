@@ -1,3 +1,4 @@
+import { gallerySize, renderStudy } from './studies'
 import { contactActions } from './end'
 import { illustration, engineering, gallery as projectGallery } from './plates'
 import '../labs/field.css'
@@ -274,8 +275,12 @@ export function overlays(host: Host) {
     body().setAttribute('aria-labelledby', 'tab' + m.tab)
     const details = `<div class="copyBlock"><h3>${desc[0]}</h3><p>${desc[1]}</p><p>Project contribution, features and status await confirmation.</p></div>`
     const notes = `<div class="copyBlock"><h3>Inside the illustration</h3><p>${desc[2]}</p><p>Built for this portfolio with Three.js and WebGL2. Project technologies, design decisions, challenges and limitations await verification.</p></div>`
-    body().innerHTML =
-      m.tab === 2
+    const desktop = host.desktop()
+    body().classList.toggle('study', desktop)
+    m.slide %= desktop ? gallerySize(index) : 2
+    body().innerHTML = desktop
+      ? renderStudy(index, m.tab, m.slide, expanded)
+      : m.tab === 2
         ? projectGallery(index, m.slide, expanded)
         : m.tab === 1
           ? engineering(index) + notes
@@ -286,7 +291,9 @@ export function overlays(host: Host) {
         (img) =>
           (img.onerror = () => {
             const note = document.createElement('span')
-            note.textContent = 'Preview unavailable'
+            note.textContent =
+              desktop && img.alt ? 'Image unavailable. ' + img.alt : 'Preview unavailable'
+            if (desktop) note.className = 'missing-plate'
             img.replaceWith(note)
           }),
       )
@@ -336,14 +343,25 @@ export function overlays(host: Host) {
     }
     if (index < 0 || (animating && amount < 0.73)) return
     const m = memory[index]
+    if (op === 'read') {
+      const panel = body()
+      const chapter = panel.querySelector<HTMLElement>('.chapter')!
+      const top =
+        chapter.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop
+      panel.focus({ preventScroll: true })
+      panel.scrollTo({ top: top - 12, behavior: host.reduce() ? 'instant' : 'smooth' })
+      return
+    }
     const dir = tab ? Math.sign(+tab - m.tab) : op === 'prev' ? -1 : 1
     if (tab) {
       if (+tab === m.tab && !expanded) return
       m.tab = +tab
       expanded = false
     } else if (op === 'expand') return setExpansion(!expanded)
-    else if (op) m.slide = op.startsWith('view') ? Number(op.slice(-1)) : 1 - m.slide
-    else return
+    else if (op) {
+      const count = host.desktop() ? gallerySize(index) : 2
+      m.slide = op.startsWith('view') ? Number(op.slice(4)) : (m.slide + dir + count) % count
+    } else return
     render()
     body().scrollTop = 0
     if (!host.reduce()) {
@@ -378,6 +396,21 @@ export function overlays(host: Host) {
       return
     }
     const el = e.target as HTMLElement
+    if (
+      index >= 0 &&
+      memory[index].tab === 2 &&
+      host.desktop() &&
+      body().contains(el) &&
+      (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.ctrlKey
+    ) {
+      e.preventDefault()
+      const operation = e.key === 'ArrowLeft' ? 'prev' : 'next'
+      dialog.querySelector<HTMLButtonElement>('[data-op=' + operation + ']')?.click()
+      return
+    }
     if (el.dataset.tab && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) {
       const next =
         e.key === 'Home'

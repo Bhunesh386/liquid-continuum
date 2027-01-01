@@ -1,0 +1,160 @@
+{
+  "slug": "thawline",
+  "name": "THAWLINE",
+  "category": "Browser game · RUN Winter Jam 2026",
+  "tagline": "The weight of the way back.",
+  "deck": "Crossing the ice is only half the problem. Once a relic is on the tether, every turn has to leave room for what follows.",
+  "story": [
+    [
+      "Out across the shelf",
+      "THAWLINE is a winter exploration and survival game made in connection with RUN Winter Jam 2026. The ice looks wide open until you have to plan the return trip. Would you take the same route if you had to bring something back?"
+    ],
+    [
+      "A line under tension",
+      "A tether gives the space behind the player a purpose. A narrow passage can look inviting on the way in and precarious on the return. The relic, the route and the threat of a Hollow encounter all compete for attention."
+    ],
+    [
+      "The second crossing",
+      "The reported Daily and Endless modes offer different reasons to return. A shared starting condition invites another attempt at a familiar problem. A changing world asks how well those instincts travel. The campaign adds a sequence of scripted stages."
+    ]
+  ],
+  "status": "The reported game checkpoint included 13 scripted campaign stages. The rover is a cinematic interpretation for this portfolio. The artwork does not establish the appearance of the playable build.",
+  "engine": "Can the ice repeat?",
+  "intro": "Procedural terrain needs variety. A replay needs the same world twice. Both start with a seed.",
+  "chapters": [
+    [
+      "Start with the same world",
+      "The project reports seeded procedural generation. A seed is useful for reproducing a map only while the generation rules stay consistent. In a Daily challenge that distinction matters. Two players need the same underlying terrain before a comparison of routes means anything. The contours illustrate the idea."
+    ],
+    [
+      "Account for the trailing object",
+      "The reported tether mechanic turns a point-to-point route into a problem of clearance. A leading object can clear a corner while the line to its load crosses the obstacle. One way to spot that risk is to draw the tether at the sharpest part of the turn."
+    ],
+    [
+      "Find the first disagreement",
+      "For a deterministic replay, the same starting conditions and ordered inputs should lead to the same state. Comparing the path at intermediate steps would isolate the first divergence. A final score alone could miss it. The reported checkpoint included 110 replay traces."
+    ],
+    [
+      "Check different kinds of failure",
+      "The earlier checkpoint reported 70 passing unit tests, 24 passing Chrome browser tests and 6,365 generated map checks. A map check looks for problems in the world a seed produces. A replay tests what happens once a player enters it. These figures describe that earlier build."
+    ]
+  ],
+  "craft": [
+    "Drawing the crossing",
+    "Three.js was the reported primary renderer, with performance settings and a PixiJS fallback direction. Browser and physical-device checks were reported. Here, the portfolio’s separate rover shot links tyre travel to the journey through the canyon."
+  ],
+  "assets": [
+    {
+      "file": "traverse.webp",
+      "kind": "Concept artwork",
+      "title": "Into the cut",
+      "caption": "The height of the ice gives the vehicle its scale.",
+      "alt": "A white four-wheeled rover pushes snow aside between walls of fractured blue ice.",
+      "width": 1672,
+      "height": 941,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 2
+    },
+    {
+      "file": "relic.webp",
+      "kind": "Concept artwork",
+      "title": "The load",
+      "caption": "A taut line makes a small object feel heavy. This is one imagined form for a relic.",
+      "alt": "A frosted metal relic half set into cracked ice with a cable drawn tight.",
+      "width": 1536,
+      "height": 1024,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 1
+    },
+    {
+      "file": "tracks.webp",
+      "kind": "Concept artwork",
+      "title": "Read the bend",
+      "caption": "A detour around the crevasse becomes clear from above.",
+      "alt": "Tyre tracks bend around a blue crevasse seen from directly overhead.",
+      "width": 1536,
+      "height": 1024,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 3
+    },
+    {
+      "file": "breach.webp",
+      "kind": "Portfolio render",
+      "title": "Past the crystal",
+      "caption": "A frame from the portfolio’s tracking shot places the lens beside the ice wall.",
+      "alt": "Rear of the portfolio rover disappearing past a sharply lit fractured ice formation.",
+      "width": 1920,
+      "height": 1080,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 4
+    },
+    {
+      "file": "seeds.svg",
+      "kind": "Concept diagram",
+      "title": "Repeatable terrain",
+      "caption": "Two seeds, three maps. The first pair share a ridge line.",
+      "alt": "Three contour studies, the first two identical and the third generated from another seed.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 5
+    },
+    {
+      "file": "tether.svg",
+      "kind": "Concept diagram",
+      "title": "Inside the turn",
+      "caption": "Compare the leading route with the shorter line to the relic.",
+      "alt": "Plan view of a route around a rock with the trailing tether crossing the inside corner.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 6
+    },
+    {
+      "file": "trace.svg",
+      "kind": "Concept diagram",
+      "title": "Replay comparison",
+      "caption": "The first difference is more useful than the final distance.",
+      "alt": "Two example replay paths coincide up to a marked checkpoint, then separate.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 7
+    },
+    {
+      "file": "checks.svg",
+      "kind": "Reported checkpoint",
+      "title": "Checkpoint ledger",
+      "caption": "Four distinct counts from the reported development checkpoint.",
+      "alt": "6,365 generated map checks, 110 deterministic replay traces, 70 passing unit tests and 24 passing Chrome tests.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 8
+    }
+  ]
+}

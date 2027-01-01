@@ -1,0 +1,160 @@
+{
+  "slug": "verdant",
+  "name": "Chronicles of Verdant Skies",
+  "category": "Fantasy game · World study",
+  "tagline": "The river leaves the ground.",
+  "deck": "An aqueduct leads to a hilltop citadel. Follow the water past the last arch and the ground gives way to a bank of clouds.",
+  "story": [
+    [
+      "Start at the far bank",
+      "Chronicles of Verdant Skies is a fantasy game project. Its portfolio chapter begins with a question of scale. How do you make a floating island feel like a place someone could stand? Start in the shade of a tree and look for a roof across the valley."
+    ],
+    [
+      "Under the arches",
+      "The bridge gives the eye a route before it reaches the skyline. Similar spans get smaller as they recede. Moss at the waterline and stone worn smooth at the edge suggest how long the stream has followed the same course."
+    ],
+    [
+      "Where the island ends",
+      "A windmill gives the headland a familiar scale. The falls undo that certainty. There is no riverbed in sight below the lip, only spray catching the light and a second shelf of rock emerging from the haze."
+    ]
+  ],
+  "status": "The landscape and its construction are documented here as portfolio world-building. Standalone game systems, story and release status remain unverified.",
+  "engine": "Building the view",
+  "intro": "The working scene in this portfolio combines Blender assets, Three.js instances and shader-driven water. Each layer gives the moving camera a different depth cue.",
+  "chapters": [
+    [
+      "Stage the distance",
+      "The foreground oak moves quickly across the view while the distant buildings appear to travel much less. The camera rail uses separate eye and gaze paths. Holding the mill in view through the approach lets the near branches pass without losing the destination."
+    ],
+    [
+      "Break up the skyline",
+      "A repeated arch gives the bridge a readable rhythm. The larger mass of the citadel interrupts it. The elevation is a composition study. In the portfolio scene, the mill body and sails are separate meshes so the vanes can turn about their hub while the tower stays put."
+    ],
+    [
+      "Build a canopy from planes",
+      "The portfolio scatters small leaf surfaces around a modelled oak. Instances share geometry, with individual transforms varying scale, angle and position. A few larger foreground sprays establish the silhouette. A denser bank of smaller leaves closes the gaps behind them."
+    ],
+    [
+      "Separate the falls from the glass",
+      "A continuous falling sheet carries the broad motion. Spray points catch light near the lip. A separate optical ribbon samples the rendered landscape, offsetting the sample by the refracted direction. The cliff can still be seen through the curve as the camera descends."
+    ]
+  ],
+  "craft": [
+    "A fixed point in the mist",
+    "This frame comes directly from the portfolio. The aqueduct, oak and windmill hold the composition together while the glass path turns toward the falls. The project itself may take a different form."
+  ],
+  "assets": [
+    {
+      "file": "highwater.webp",
+      "kind": "Concept artwork",
+      "title": "The high reach",
+      "caption": "Stonework carries the eye across open sky to the citadel.",
+      "alt": "An aqueduct approaches a green floating island crowned by steep roofs above a bank of clouds.",
+      "width": 1672,
+      "height": 941,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 2
+    },
+    {
+      "file": "arcade.webp",
+      "kind": "Concept artwork",
+      "title": "Water passage",
+      "caption": "The long view becomes a pattern of wet stone, fern and shadow.",
+      "alt": "A shallow water channel runs beneath sunlit arches overlooking a distant floating island.",
+      "width": 1536,
+      "height": 1024,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 3
+    },
+    {
+      "file": "mist.webp",
+      "kind": "Concept artwork",
+      "title": "Behind the curtain",
+      "caption": "From below the lip, water hides the distance to the next island.",
+      "alt": "A waterfall frames a distant windmill and a stone bridge above the clouds.",
+      "width": 1536,
+      "height": 1024,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 1
+    },
+    {
+      "file": "mill.webp",
+      "kind": "Portfolio render",
+      "title": "Above the falls",
+      "caption": "The original portfolio composition places the windmill just beyond the glass turn.",
+      "alt": "The portfolio’s citadel, arched bridge and windmill stand above a waterfall beside a silver ribbon.",
+      "width": 1920,
+      "height": 1080,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 4
+    },
+    {
+      "file": "distance.svg",
+      "kind": "Portfolio study",
+      "title": "Three depth planes",
+      "caption": "The closest silhouette travels furthest across the frame.",
+      "alt": "Camera sightlines through three planes containing a tree, a bridge and distant towers.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 5
+    },
+    {
+      "file": "spans.svg",
+      "kind": "Portfolio study",
+      "title": "A rhythm of spans",
+      "caption": "A short elevation studies the repeated openings and a turning sail.",
+      "alt": "A row of arches leads toward a windmill with the hub and the sail circle marked.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 6
+    },
+    {
+      "file": "canopy.svg",
+      "kind": "Portfolio study",
+      "title": "One surface, many leaves",
+      "caption": "Changing transforms let a shared plane fill out a canopy.",
+      "alt": "A single leaf plane branches into a cluster of differently scaled and rotated leaf surfaces.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 7
+    },
+    {
+      "file": "water.svg",
+      "kind": "Portfolio study",
+      "title": "Layers at the lip",
+      "caption": "Three overlapping elements keep the waterfall and optical surface distinct.",
+      "alt": "An exploded section separates falling water, suspended spray and the refracting ribbon.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 8
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "slug": "earth",
+  "name": "EARTH//OS",
+  "category": "Geospatial intelligence",
+  "tagline": "A planet you can rewind.",
+  "deck": "What does an earthquake catalogue look like on a curved Earth? Pick a place, roll back the clock and watch the geography behind the numbers come into view.",
+  "story": [
+    [
+      "From a place to an orbit",
+      "EARTH//OS is an open-source planetary explorer. Search for a place, then pull back until the river mouth, the mountain chain or the coastline that gives it shape comes into view. The globe lets you follow the same question across scales."
+    ],
+    [
+      "Read a month in motion",
+      "The April 2016 collection gives the globe a time dimension. Select an earthquake to locate a single event, then replay the month to see how the pattern changes. Records just a few rows apart can stretch along hundreds of kilometres of coast. A tour can bring that arc into view."
+    ],
+    [
+      "Leave a trail for someone else",
+      "A shared view gives another person a starting point for exploration. A PNG preserves the composition for a discussion or a document. One invites a new question. The other keeps the original framing intact."
+    ]
+  ],
+  "status": "The reported checkpoint used 245 historical USGS events from April 2016. Live USGS access was limited. Satellite tracking, the ISS view and NASA EONET were still on the roadmap.",
+  "engine": "One place, two clocks",
+  "intro": "A camera can move freely while the event clock stands still. Keeping those two ideas separate makes the replay easier to read.",
+  "chapters": [
+    [
+      "Give each event an address",
+      "The reported build pairs a Cesium globe with NASA imagery and USGS earthquake records. Longitude and latitude give an event a position on the globe. Time gives it a place in the replay. Swapping the coordinate order can put a perfectly valid point in the wrong ocean. The illustration uses an example coordinate, independent of the archive."
+    ],
+    [
+      "Keep imagery and evidence distinct",
+      "An image explains the surrounding terrain. A marker identifies a record. A selection tells the visitor which record is in focus. These layers answer different questions. In particular, the date of an earthquake says nothing about the acquisition date of the image beneath it."
+    ],
+    [
+      "Replay a bounded archive",
+      "The checkpoint provides a finite collection for exploring chronology without relying on a live connection. In the illustrated replay model, moving the time boundary in either direction changes which events are visible. The event sequence is illustrative."
+    ],
+    [
+      "What travels with a view?",
+      "Geographic search, tours, shareable views and PNG export were reported. A link can return a reader to a place. A still image can preserve the exact picture. A useful check is to open a shared view in a fresh session and compare its framing with the export."
+    ]
+  ],
+  "craft": [
+    "A second globe",
+    "The portfolio uses its own orbital illustration. It wraps a May 2004 NASA Blue Marble composite around the planet and places a refractive glass arc in front of the horizon. This image belongs to the portfolio, separate from the Cesium explorer."
+  ],
+  "assets": [
+    {
+      "file": "limb.webp",
+      "kind": "Concept artwork",
+      "title": "First light",
+      "caption": "Earth’s bright limb makes the scale of the atmosphere tangible.",
+      "alt": "A sliver of sunlight over a curved Earth with cloud banks and lights on the night side.",
+      "width": 1672,
+      "height": 941,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 2
+    },
+    {
+      "file": "estuary.webp",
+      "kind": "Concept artwork",
+      "title": "River signature",
+      "caption": "Follow the sediment out to sea to see how much context a single coordinate leaves out.",
+      "alt": "Aerial study of branching river channels through a sand delta into dark coastal water.",
+      "width": 1536,
+      "height": 1024,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 1
+    },
+    {
+      "file": "fault.webp",
+      "kind": "Concept artwork",
+      "title": "A seam in the coast",
+      "caption": "An imagined relief model brings a few locations down to the scale of a tabletop.",
+      "alt": "Three blue markers above a cutaway model of mountains, rock strata and ocean.",
+      "width": 1536,
+      "height": 1024,
+      "tabs": [
+        "Overview",
+        "Gallery"
+      ],
+      "galleryOrder": 3
+    },
+    {
+      "file": "eclipse.webp",
+      "kind": "Portfolio render",
+      "title": "The orbital aperture",
+      "caption": "A glass fold frames the globe during the portfolio’s descent from the opening sculpture.",
+      "alt": "Sunlit Earth framed by a close silver glass loop against black space.",
+      "width": 1920,
+      "height": 1080,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 4
+    },
+    {
+      "file": "fix.svg",
+      "kind": "Concept diagram",
+      "title": "A geographic fix",
+      "caption": "A parallel crosses a meridian at 20° N, 30° E.",
+      "alt": "A tilted wire globe with one parallel and one meridian highlighted at their crossing.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 5
+    },
+    {
+      "file": "layers.svg",
+      "kind": "Concept diagram",
+      "title": "Anatomy of a view",
+      "caption": "Separate the base image, event locations and the selected record.",
+      "alt": "Three exploded map layers with a common selected point and a registration line.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 6
+    },
+    {
+      "file": "replay.svg",
+      "kind": "Concept diagram",
+      "title": "Time window",
+      "caption": "Move the boundary through an illustrative sequence of events.",
+      "alt": "Two time windows on the same illustrative event sequence, one showing a longer history.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 7
+    },
+    {
+      "file": "outputs.svg",
+      "kind": "Concept diagram",
+      "title": "Two ways out",
+      "caption": "A saved position and a fixed image preserve different parts of a view.",
+      "alt": "A globe connects to a geographic view link and a rectangular PNG print.",
+      "width": 1000,
+      "height": 600,
+      "tabs": [
+        "Engineering",
+        "Gallery"
+      ],
+      "galleryOrder": 8
+    }
+  ]
+}

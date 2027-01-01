@@ -1,5 +1,11 @@
 # Liquid Continuum continuation · 1 January 2027
 
+## Desktop project case studies
+
+- Completed the owner-authorized desktop interior work from 861f8c4 on feat/liquid-continuum. Four case studies, twelve tabs, 32 unique works and 64 placements. Artwork and technical figures are under public/studies. Edit the structured content in src/ui/studies. See [handover](validation/case-studies.md) and [visual manifest](validation/case-study-assets.md).
+- Production build, TypeScript, formatting and five selected desktop Playwright tests passed. Reviewed the twelve tabs, inner scrolling, glass transition, gallery expansion, keyboard return, exact scene restoration and unavailable-image fallback in Chrome. Review locally at `.cache/case-review/index.html`. Historical checkpoints and conceptual illustrations are labelled. The standalone projects were unavailable.
+- Preserved the approved outer experience and the existing unstaged public/NOTICE.txt change. No mobile work, merge or deployment. Stop here for owner artistic and factual review.
+
 ## V10.5 - Desktop
 
 - Phase 4 · V10.5 desktop handover complete for owner review. Runtime and tested controls at 9da9cbb. See docs/validation/v105.md. Open .cache/review105/index.html locally for one verified 107.4 s live Chrome walkthrough, 15 before/after pairs, four open projects and their four expanded galleries. All 18 segments recorded. The recorded run includes 14 intervals over 50 ms, peaking at 300 ms in Verdant Skies and the final transition. They differ from the two corrected arrival stalls and the unrecorded sample. Actual physical wheel feel and final artistic judgment remain with the owner. The existing public/NOTICE.txt edit stays unstaged. No mobile validation, release, merge or deployment. Stop here pending explicit owner direction.
