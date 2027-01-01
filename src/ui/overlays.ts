@@ -203,7 +203,7 @@ export function overlays(host: Host) {
     tick = () => {}
     dialog.close()
     delete dialog.dataset.exhibit
-    dialog.classList.remove('experiment', 'expanded', 'enquiry', 'tall-sheet')
+    dialog.classList.remove('experiment', 'expanded', 'tall-sheet')
     dialog.replaceChildren()
     dialog.removeAttribute('style')
     delete dialog.dataset.project
@@ -428,12 +428,7 @@ export function overlays(host: Host) {
     b.hidden = false
     b.onclick = () => project(b, i)
   })
-  contactActions((button, title, html) => {
-    index = -2
-    dialog.classList.add('enquiry')
-    show(button, title, html)
-    return body()
-  })
+  contactActions()
   let deck: number[] = []
   const generation = new Session()
   function experiment(button: HTMLElement, id: number) {

@@ -1,5 +1,12 @@
 # Liquid Continuum continuation · 1 January 2027
 
+## Professional identity and release preparation
+
+- Completed the desktop content and functionality work from 80baf82 on feat/liquid-continuum. Updated About, all seven capability descriptions, remote availability, contact and footer. Start a Project opens a mail draft. Copy Email confirms successful writes and supports manual selection. No verified public project destinations were found.
+- Added the BS icon family, portfolio-rendered share PNG, build-time metadata and structured data, robots and conditional sitemap generation, and the lightweight 404 page. The approved scenes, timing, renderer and case studies remain intact. The existing public/NOTICE.txt edit is still unstaged.
+- Production build with TypeScript, formatting, four selected unit tests and nine desktop browser tests passed. Local Chrome review and 404 status checks are in [the handover](validation/identity.md). Open `.cache/release/index.html` for the private visual review.
+- Stop for owner review. The production origin is unconfirmed. Leave SITE_URL unset for private previews. Domain configuration, hosting rules, real sharing previews, mail-client and profile confirmation, ownership verification and deferred mobile review remain before launch. No merge or deployment.
+
 ## Desktop project case studies
 
 - Completed the owner-authorized desktop interior work from 861f8c4 on feat/liquid-continuum. Four case studies, twelve tabs, 32 unique works and 64 placements. Artwork and technical figures are under public/studies. Edit the structured content in src/ui/studies. See [handover](validation/case-studies.md) and [visual manifest](validation/case-study-assets.md).

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>BS</title>
+  <rect width="64" height="64" rx="12" fill="#080A0C"/>
+  <path fill="#F5F5F2" fill-rule="evenodd" d="M5 12h16c10 0 15 4 15 10 0 5-3 8-8 9 6 1 10 4 10 10 0 7-6 11-16 11H5v-4l4-1V17l-4-1Zm13 5v12h2c5 0 7-2 7-6s-2-6-7-6Zm0 17v13h3c5 0 8-2 8-7 0-4-3-6-8-6Z"/>
+  <path fill="#A9E7FF" stroke="#080A0C" stroke-width="2.5" paint-order="stroke" d="M58 12v12h-5c-1-5-4-8-8-8-3 0-5 2-5 4 0 7 20 7 20 20 0 8-6 13-15 13-4 0-7-1-10-2l-3 1V39h5c1 5 4 9 9 9 3 0 5-2 5-5 0-7-20-7-20-20 0-7 6-12 14-12 4 0 7 1 9 2Z"/>
+</svg>

@@ -38,8 +38,8 @@ test('navigation, native history, reload, preferences and direct return', async 
   await page.getByText(/Back to top/i).click()
   await expect(page.locator('#hero')).toBeFocused()
   await expect(page.locator('#start-project')).toBeEnabled()
-  await expect(page.locator('#copy-email')).toBeDisabled()
-  await expect(page.locator('#profile')).toBeDisabled()
+  await expect(page.locator('#copy-email')).toBeEnabled()
+  await expect(page.locator('#profile')).toHaveAttribute('href', 'https://github.com/Bhunesh386')
 })
 test('all project cards, media, keyboard, cancellation and exact restore', async ({ page }) => {
   await motionless(page)
@@ -231,37 +231,115 @@ test('resize mid-flight and portrait overlay, restore semantic position', async 
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'earth')
 })
 
-test('draft stays local, failed copy selects text and focus returns on dismissal', async ({
+test('contact opens a correctly addressed draft and confirms only successful writes', async ({
   page,
 }) => {
   await motionless(page, 'contact')
+  const address = 'bhuvanesh8887@gmail.com'
+  const start = page.getByRole('link', { name: 'Start a Project' })
+  const draft = new URL((await start.getAttribute('href'))!)
+  expect(draft.protocol).toBe('mailto:')
+  expect(draft.pathname).toBe(address)
+  expect(draft.searchParams.get('subject')).toBe('Project Inquiry — Liquid Continuum')
+  expect(draft.searchParams.get('body')).toContain('Hi Bhunesh,\r\n\r\n')
+  expect(draft.searchParams.get('body')).toContain('Expected timeline')
+  expect([...draft.searchParams.keys()]).toEqual(['subject', 'body'])
+  const copy = page.locator('#copy-email')
+  const status = page.locator('#copy-result')
+  // Resolve the browser write on demand, leaving the user's clipboard untouched.
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: (value: string) =>
+          new Promise<void>((resolve) => {
+            Reflect.set(window, 'written', value)
+            Reflect.set(window, 'completeWrite', resolve)
+          }),
+      },
+    }),
+  )
+  await copy.focus()
+  await page.keyboard.press('Enter')
+  await expect(status).toBeEmpty()
+  expect(await page.evaluate(() => Reflect.get(window, 'written'))).toBe(address)
+  await page.evaluate(() => Reflect.get(window, 'completeWrite')())
+  await expect(copy).toHaveAttribute('data-copied', '')
+  await expect(status).toHaveText('Email copied')
   await page.evaluate(() =>
     Object.defineProperty(navigator, 'clipboard', {
       value: {
         writeText: async () => {
-          throw Error('denied')
+          throw new DOMException('Denied', 'NotAllowedError')
         },
       },
     }),
   )
-  await page.locator('#start-project').click()
-  const area = page.getByLabel('What would you like to make?')
-  const copy = page.getByRole('button', { name: 'Copy draft' })
-  await expect(copy).toBeDisabled()
-  await area.fill('Test draft')
   await copy.click()
-  await expect(page.locator('dialog output')).toContainText('Copy unavailable')
-  expect(await area.evaluate((a: HTMLTextAreaElement) => a.selectionEnd - a.selectionStart)).toBe(
-    10,
-  )
-  await page.keyboard.press('Escape')
-  await expect(page.locator('#start-project')).toBeFocused()
-  await page.locator('#start-project').click()
-  await expect(area).toHaveValue('Test draft')
-  await page.keyboard.press('Escape')
-  await page.reload()
-  await page.locator('#start-project').click()
-  await expect(area).toHaveValue('')
+  await expect(copy).not.toHaveAttribute('data-copied', '')
+  await expect(status).toContainText('Copy unavailable')
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe(address)
+  await expect(page.locator('#email')).toHaveAttribute('href', 'mailto:' + address)
+})
+
+test('public identity and approved profiles are in the initial document', async ({ page }) => {
+  const profiles = [
+    'https://github.com/Bhunesh386',
+    'https://www.linkedin.com/in/bhunesh-sharma-935055318',
+    'https://www.instagram.com/bhunesh_5/',
+    'https://x.com/SharmaBhun66129',
+  ]
+  const response = await page.request.get('/')
+  expect(response.status()).toEqual(200)
+  const html = await response.text()
+  expect(html).not.toContain('{{')
+  const fields = await page.evaluate((source) => {
+    const doc = new DOMParser().parseFromString(source, 'text/html')
+    const urls = [...doc.querySelectorAll('a[href^="https:"]')]
+    return {
+      title: doc.title,
+      links: urls.map((a) => [
+        a.getAttribute('href'),
+        a.getAttribute('target'),
+        a.getAttribute('rel'),
+      ]),
+      schema: JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!),
+      headings: doc.querySelectorAll('h1').length,
+      skills: doc.querySelectorAll('#skills button small').length,
+      blank: doc.querySelectorAll('a:not([href]),a[href=""],a[href="#"]').length,
+      card: doc.querySelector('meta[name="twitter:card"]')?.getAttribute('content'),
+    }
+  }, html)
+  expect(fields.title).toContain('Bhunesh Sharma')
+  expect(fields.headings).toBe(1)
+  expect(fields.blank).toBe(0)
+  expect(fields.skills).toBe(7)
+  expect(fields.card).toBe('summary_large_image')
+  expect(fields.links).toEqual(profiles.map((link) => [link, '_blank', 'noopener noreferrer']))
+  expect(fields.schema.mainEntity).toMatchObject({
+    '@type': 'Person',
+    name: 'Bhunesh Sharma',
+    sameAs: profiles,
+    homeLocation: { name: 'India' },
+  })
+  expect(fields.schema.isPartOf['@type']).toBe('WebSite')
+})
+
+test('missing paths have a lightweight noindex 404 and keyboard route home', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const path of ['/missing-page', '/work/lost/?from=test', '/missing.html', '/404.html']) {
+    const response = await page.goto(path)
+    expect(response?.status()).toBe(404)
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
+    await expect(page.locator('script, canvas')).toHaveCount(0)
+    await expect(page.getByRole('heading')).toHaveAccessibleName(/404.*lost in the continuum/i)
+    await expect(page.locator('.orbit img')).toHaveCSS('animation-name', 'none')
+  }
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: /return to reality/i })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL('/')
+  await expect(page.locator('h1')).toHaveAccessibleName('BHUNESH SHARMA')
 })
 test('interrupting a live glass opening restores the project anchor', async ({ page }) => {
   await page.goto('/?diagnostic=trace#earth')

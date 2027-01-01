@@ -1,0 +1,124 @@
+@font-face {
+  font-family: Anton;
+  src: url('../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #080a0c;
+  color: #f5f5f2;
+  font-family: Arial, sans-serif;
+}
+main {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  padding: 5vh 0;
+  gap: 5svh;
+}
+.orbit {
+  width: min(100%, 159svh);
+  aspect-ratio: 2.58;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.orbit img {
+  position: absolute;
+  width: 100%;
+  height: auto;
+  top: -6%;
+  z-index: -1;
+  mix-blend-mode: lighten;
+}
+.orbit > span {
+  font:
+    400 min(35vw, 55.65svh)/1 Anton,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.04em;
+  padding-right: 0.04em;
+  text-shadow: 0 6px 36px #080a0c80;
+}
+.orbit span span {
+  color: #a9e7ff;
+}
+.message {
+  position: relative;
+  width: min(86%, 125svh);
+  border-top: 1px solid #ccd1d465;
+  padding-top: clamp(1.25rem, 3.3vh, 3rem);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.8rem;
+}
+h1 {
+  margin: 0;
+  text-transform: uppercase;
+  font:
+    400 clamp(2.1rem, 4.5vw, 5rem)/1.09 Anton,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.018em;
+}
+h1 span:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+h1 span:last-child {
+  color: #004cff;
+}
+p {
+  font-size: clamp(1rem, 1.33vw, 1.4rem);
+  line-height: 1.42;
+  margin: 0.7em 0 0;
+  color: #ccd1d4;
+}
+a {
+  font: 700 clamp(0.95rem, 1.4vw, 1.3rem)/1 monospace;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #f5f5f2;
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 2px solid #004cff;
+}
+a span {
+  font-size: 1.8em;
+  color: #a9e7ff;
+}
+a:hover {
+  color: #a9e7ff;
+  border-color: currentColor;
+}
+a:focus-visible {
+  outline: 3px solid #a9e7ff;
+  outline-offset: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit img {
+    animation: drift 9s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(-1%) rotate(-2deg);
+    }
+    to {
+      transform: translateY(1%) rotate(1deg);
+    }
+  }
+}

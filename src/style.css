@@ -2463,47 +2463,6 @@ dialog[data-project] .controls span {
   }
 }
 
-dialog.enquiry {
-  max-width: min(92vw, 780px);
-  height: min(84dvh, 42rem);
-}
-dialog.enquiry .bar {
-  margin-bottom: 1.8rem;
-}
-dialog.enquiry .bar h2 {
-  font-size: clamp(2rem, 5vw, 4rem);
-}
-dialog.enquiry .inside {
-  padding: 1rem;
-}
-.enquiry label {
-  font-weight: 600;
-}
-.enquiry textarea {
-  display: block;
-  margin: 1em auto 0;
-  width: 100%;
-  background: #070e13cc;
-  color: var(--paper);
-  border: 1px solid #a9e7ff6e;
-  font: inherit;
-  resize: vertical;
-  min-height: 7em;
-  padding: 0.75em;
-  max-height: 38dvh;
-}
-.enquiry #draft-hint {
-  font-size: 0.9rem;
-  color: var(--ice);
-  margin-bottom: 2rem;
-}
-.enquiry output {
-  display: inline-block;
-  margin: 1.25rem;
-}
-.enquiry .liquid {
-  margin: 0 1rem;
-}
 button[data-copied] {
   position: relative;
   color: var(--ice);
@@ -2547,13 +2506,6 @@ button[data-copied]:before {
 #contact footer a:last-child:is(:hover, :focus-visible):before {
   opacity: 1;
   transform: scale(1);
-}
-@media (max-width: 700px) {
-  dialog.enquiry {
-    max-width: 100%;
-    height: 90dvh;
-    padding: 2rem 1.45rem;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   button[data-copied]:before {
@@ -2720,5 +2672,136 @@ button[data-copied]:before {
   .film #surprise:is(:hover, :focus-visible)::after {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Keep the contact line and signature inside the existing final composition. */
+#about .identity:not(.label) {
+  font: 600 clamp(0.76rem, 1.05vw, 1rem)/1.4 monospace;
+  max-width: none;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+#contact .invitation {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  text-shadow:
+    0 1px 5px #080a0c,
+    0 0 12px #080a0c;
+}
+.invitation div {
+  text-align: end;
+  font-size: clamp(0.82rem, 1.09vw, 1.08rem);
+  line-height: 1.45;
+  color: #e6eef4;
+}
+.invitation div p:first-child {
+  font-weight: 750;
+  color: var(--ice);
+}
+#contact .actions a {
+  background-color: #080a0cc7;
+  text-transform: uppercase;
+  font-size: clamp(0.8rem, 1.5vw, 1.3rem);
+  font-weight: 800;
+}
+#contact .actions > * + * {
+  padding-left: 2vw;
+  border-left: 1px solid #61717c;
+}
+#profile span {
+  margin-left: 0.45em;
+  color: var(--ice);
+}
+#contact #availability {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  margin-top: 0;
+  color: var(--paper);
+  column-gap: 1.2em;
+}
+#email {
+  user-select: all;
+}
+#copy-result {
+  color: var(--ice);
+}
+#contact footer {
+  gap: clamp(0.55rem, 2vw, 2.1rem);
+  flex-wrap: wrap;
+}
+#contact footer small {
+  font: 500 clamp(0.76rem, 1.04vw, 1rem) monospace;
+  margin-right: auto;
+  color: #dde6e9;
+}
+#contact footer .social {
+  font-size: clamp(0.8rem, 1.15vw, 1.15rem);
+  font-weight: 550;
+}
+#contact footer .professional {
+  font-weight: 800;
+}
+#contact #profile:is(:hover, :focus-visible),
+#contact :is(.social, #email):is(:hover, :focus-visible) {
+  color: var(--ice);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+#contact footer > a:last-child {
+  margin-left: auto;
+}
+#copy-email[data-copied] {
+  isolation: isolate;
+}
+#copy-email[data-copied]::before {
+  z-index: -1;
+  content: '';
+  position: absolute;
+  inset: 0.1rem -0.8rem 0.1rem 0.5rem;
+  background: url('./control.svg') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+@media (min-width: 701px) and (min-aspect-ratio: 19/20) {
+  #about p:not(.identity, .label) {
+    font-size: clamp(0.96rem, min(1.5vw, 2.46vh), 1.48rem);
+    line-height: 1.36;
+    margin: 0.72em 0;
+    max-width: 51ch;
+  }
+  #contact {
+    padding-bottom: max(68px, 9.5svh);
+  }
+  #contact .actions {
+    margin-top: min(1.3vh, 1rem);
+  }
+  #contact #email {
+    min-height: 2rem;
+  }
+}
+@media (max-width: 780px), (max-aspect-ratio: 19/20) {
+  .invitation div {
+    text-align: left;
+    text-wrap: pretty;
+  }
+  #contact footer {
+    gap: 0.15rem 1rem;
+  }
+  #contact .actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #contact {
+    padding-bottom: 9rem;
+  }
+  #contact footer small {
+    flex-basis: calc(100% - 4rem);
   }
 }

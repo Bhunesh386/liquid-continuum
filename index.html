@@ -3,18 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>BHUNESH SHARMA — Liquid Continuum</title>
-    <meta
-      name="description"
-      content="Explore Bhunesh Sharma’s websites, games, intelligent systems and interactive experiments."
-    />
+    <!-- portfolio metadata -->
     <link
       rel="preload"
       as="image"
       media="(prefers-reduced-motion: no-preference)"
       href="/assets/studio.webp"
     />
-    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#080A0C" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/brand/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/brand/favicon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link
       rel="preload"
       as="font"
@@ -99,9 +101,7 @@
           <button class="explore" hidden aria-haspopup="dialog">
             Explore project <span aria-hidden="true">&nearr;</span>
           </button>
-          <noscript
-            >Concept setting only. Project documentation and original media pending.</noscript
-          >
+          <noscript>{{earth}}</noscript>
         </div>
       </section>
       <section id="thawline" tabindex="-1" class="project">
@@ -113,9 +113,7 @@
           <button class="explore" hidden aria-haspopup="dialog">
             Explore project <span aria-hidden="true">&nearr;</span>
           </button>
-          <noscript
-            >Concept setting only. Project documentation and original media pending.</noscript
-          >
+          <noscript>{{thawline}}</noscript>
         </div>
       </section>
       <section id="ai" tabindex="-1" class="project">
@@ -127,9 +125,7 @@
           <button class="explore" hidden aria-haspopup="dialog">
             Explore project <span aria-hidden="true">&nearr;</span>
           </button>
-          <noscript
-            >Concept setting only. Project documentation and original media pending.</noscript
-          >
+          <noscript>{{orchestrator}}</noscript>
         </div>
       </section>
       <section id="verdant" tabindex="-1" class="project">
@@ -141,9 +137,7 @@
           <button class="explore" hidden aria-haspopup="dialog">
             Explore project <span aria-hidden="true">&nearr;</span>
           </button>
-          <noscript
-            >Concept setting only. Project documentation and original media pending.</noscript
-          >
+          <noscript>{{verdant}}</noscript>
         </div>
       </section>
       <section id="lab" tabindex="-1">
@@ -155,32 +149,127 @@
       <section id="about" tabindex="-1">
         <div>
           <p class="label"><b>✱</b> About</p>
+          <p class="identity">{{identity}}</p>
           <h2>Curiosity is my default state.</h2>
-          <p>I'm Bhunesh Sharma. I build websites, games and intelligent systems.</p>
           <p>
-            In the Lab, I start with a question. What happens if you give a particle field a center
-            of gravity? How far can you stretch a drop of glass before it springs back?
+            I’m {{name}}, an independent creative developer in {{country}}. I’m studying for a
+            B.Tech at JIET.
+          </p>
+          <p>
+            I like questions I can build my way through. What does a month of earthquakes look like
+            on a globe? How does a game change when you have to tow something home?
+          </p>
+          <p>
+            My independent projects take me from browser games and real-time 3D to experiments with
+            AI.
           </p>
           <a href="#capabilities">Explore capabilities ↓</a>
         </div>
       </section>
       <section id="capabilities" tabindex="-1">
         <h2 class="label"><b>✱</b> Capabilities</h2>
-        <div id="skills"></div>
+        <div id="skills">
+          <button data-image="hero" data-caption="Liquid Continuum" aria-controls="preview">
+            <span>01</span>Creative Development<small
+              >I choreograph type, glass and motion so a single scroll can carry you from a name
+              into orbit.</small
+            >
+          </button>
+          <button data-image="earth" data-caption="EARTH//OS illustration" aria-controls="preview">
+            <span>02</span>Web Development<small
+              >I build browser tools for exploring data. In EARTH//OS, a search takes you from a
+              place name to a globe you can turn.</small
+            >
+          </button>
+          <button
+            data-image="tracking"
+            data-caption="THAWLINE illustration"
+            aria-controls="preview"
+          >
+            <span>03</span>Game Development<small
+              >I use seeds and replay traces to study how the same terrain can lead to different
+              decisions in THAWLINE.</small
+            >
+          </button>
+          <button
+            data-image="ai"
+            data-caption="LLM Orchestrator illustration"
+            aria-controls="preview"
+          >
+            <span>04</span>Artificial Intelligence<small
+              >I experiment with language models and AI-assisted workflows. What context does one
+              model need to check another’s draft?</small
+            >
+          </button>
+          <button
+            data-image="verdant"
+            data-caption="Verdant Skies illustration"
+            aria-controls="preview"
+          >
+            <span>05</span>Interactive 3D<small
+              >I shape real-time worlds with custom materials, light and moving cameras. In Verdant
+              Skies, the water leads the eye.</small
+            >
+          </button>
+          <button data-image="lab3" data-caption="Generative Geometry" aria-controls="preview">
+            <span>06</span>Open Source<small
+              >I build in the open with EARTH//OS. I want someone else to be able to follow a
+              decision, change it and share the result.</small
+            >
+          </button>
+          <button data-image="lab5" data-caption="Procedural Terrain" aria-controls="preview">
+            <span>07</span>Automation<small
+              >I script the path from Blender geometry to browser assets so I can revise a curve and
+              regenerate the whole set.</small
+            >
+          </button>
+        </div>
         <figure id="preview" aria-live="polite"></figure>
       </section>
       <section id="contact" tabindex="-1">
-        <p class="label"><b>✱</b> Contact</p>
+        <div class="invitation">
+          <p class="label"><b>✱</b> Contact</p>
+          <div>
+            <p>{{availability}}</p>
+            <p>
+              Tell me about your website, interactive app, browser game or experiment in AI or 3D.
+            </p>
+          </div>
+        </div>
         <h2>Let's make<br />something<br />unexpected<b>.</b></h2>
         <div class="actions">
-          <button class="liquid" id="start-project" aria-haspopup="dialog">Start a Project</button>
-          <button disabled id="copy-email">Copy Email</button>
-          <button disabled id="profile">View GitHub</button>
+          <a class="liquid" id="start-project" href="{{inquiry}}">Start a Project</a>
+          <button id="copy-email" hidden>Copy Email</button>
+          <a id="profile" href="{{GitHub}}" target="_blank" rel="noopener noreferrer"
+            >View GitHub <span aria-hidden="true">↗</span></a
+          >
         </div>
-        <p id="availability" role="status">Contact details pending verification.</p>
+        <p id="availability">
+          <a id="email" href="mailto:{{email}}">{{email}}</a
+          ><span role="status" id="copy-result"></span>
+        </p>
         <footer>
-          <a class="mark" href="#hero" aria-label="BS — Home">BS</a
-          ><a href="#hero">Back to top ↑</a>
+          <a class="mark" href="#hero" aria-label="BS — Home">BS</a>
+          <small>© <span id="year">{{year}}</span> {{name}} · {{country}}</small>
+          <a
+            class="social professional"
+            href="{{LinkedIn}}"
+            target="_blank"
+            rel="noopener noreferrer"
+            >LinkedIn</a
+          >
+          <a class="social" href="{{Instagram}}" target="_blank" rel="noopener noreferrer"
+            >Instagram</a
+          >
+          <a
+            class="social"
+            href="{{X}}"
+            aria-label="X (Twitter)"
+            target="_blank"
+            rel="noopener noreferrer"
+            >X</a
+          >
+          <a href="#hero">Back to top ↑</a>
         </footer>
       </section>
     </main>

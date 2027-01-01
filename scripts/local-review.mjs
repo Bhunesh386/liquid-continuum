@@ -324,10 +324,10 @@ try {
                 }
               }
               await wait(450)
-              await window.chapter('Local draft')
-              document.querySelector('#start-project').click()
+              // Show the email action without launching an external mail client during capture.
+              await window.chapter('Contact')
+              document.querySelector('#start-project').focus({ preventScroll: true })
               await wait(1350)
-              await close()
               await window.chapter('Return')
               document.querySelector('#contact a[href="#hero"]').click()
               await waitUntil(() => window.continuum.s === 0, 'return')
