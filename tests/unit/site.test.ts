@@ -1,3 +1,4 @@
+import { projects } from '../../src/ui/studies/catalog'
 import { it, expect } from 'vitest'
 import { metadata, publicOrigin, searchFiles } from '../../scripts/site'
 
@@ -40,5 +41,33 @@ it('keeps the canonical, cards, profile, sitemap and robots on one origin', () =
   expect([entry.url, entry.mainEntity.url, entry.isPartOf.url]).toEqual([home, home, home])
   const { robots, sitemap } = searchFiles(home)
   expect(robots).toContain('Sitemap: ' + home + 'sitemap.xml')
-  expect(sitemap?.match(/<loc>[^<]+<\/loc>/g)).toEqual(['<loc>' + home + '</loc>'])
+  expect(sitemap?.match(/<loc>[^<]+<\/loc>/g)).toEqual(
+    [home!, ...projects.map((project) => new URL(project.route, home).href)].map(
+      (url) => '<loc>' + url + '</loc>',
+    ),
+  )
+})
+
+it('publishes one canonical and one sharing image per CreativeWork only on configured builds', () => {
+  const home = publicOrigin('https://github.com')
+  expect(new Set(projects.map((p) => p.description)).size).toBe(4)
+  for (const project of projects) {
+    const head = metadata(home, project)
+    const url = new URL(project.route, home).href
+    const image = home + 'brand/' + project.slug + '.jpg'
+    expect(head).toContain('rel="canonical" href="' + url + '"')
+    for (const key of ['og:image', 'twitter:image']) {
+      expect(head).toContain(key + '" content="' + image + '"')
+      expect(head).toContain(key + ':alt" content="' + project.name)
+    }
+    expect(JSON.parse(head.match(/ld\+json">(.+?)<\/script>/)![1])).toMatchObject({
+      '@type': 'CreativeWork',
+      name: project.name,
+      url,
+      image,
+      description: project.description,
+      author: { '@type': 'Person', name: 'Bhunesh Sharma', url: home },
+    })
+    expect(metadata(undefined, project)).not.toMatch(/canonical|og:url|og:image|twitter:image/)
+  }
 })

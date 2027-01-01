@@ -16,7 +16,9 @@ export function capabilities() {
     const img = document.createElement('img'),
       caption = document.createElement('figcaption'),
       line = document.createElement('p')
-    img.src = '/fallbacks/' + button.dataset.image + '.webp'
+    const src = '/fallbacks/' + button.dataset.image + '.webp'
+    if (document.documentElement.hasAttribute('data-lab-ready')) img.src = src
+    else img.dataset.src = src
     img.alt = ''
     caption.textContent = button.dataset.caption!
     line.textContent = button.querySelector('small')!.textContent
@@ -25,6 +27,7 @@ export function capabilities() {
     list.dispatchEvent(new Event('skillchange'))
   }
   buttons.forEach((b, i) => {
+    b.disabled = false
     b.onkeydown = (e) => {
       const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
       if (!step) return

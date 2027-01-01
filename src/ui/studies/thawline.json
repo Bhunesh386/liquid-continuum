@@ -1,6 +1,9 @@
 {
   "slug": "thawline",
   "name": "THAWLINE",
+  "route": "/projects/thawline",
+  "anchor": "thawline",
+  "description": "Explore THAWLINE, a winter browser game built around tethered relics, procedurally generated terrain and the challenge of finding a way back.",
   "category": "Browser game · RUN Winter Jam 2026",
   "tagline": "The weight of the way back.",
   "deck": "Crossing the ice is only half the problem. Once a relic is on the tether, every turn has to leave room for what follows.",

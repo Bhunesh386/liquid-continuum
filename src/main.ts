@@ -165,6 +165,19 @@ function measure() {
   paint()
   gpu?.sync()
 }
+let labReady = false
+// Fixed cinematic sections sit inside the browser's lazy-load margin even at the hero.
+// Start their requests in Verdant, including on a direct seek past it.
+function prepareLab() {
+  labReady = true
+  root.dataset.labReady = ''
+  for (const img of document.querySelectorAll<HTMLImageElement>(
+    '#gallery img[data-src], #preview img[data-src]',
+  )) {
+    img.src = img.dataset.src!
+    delete img.dataset.src
+  }
+}
 function paint(y = presentation.reset(scrollY)) {
   if (direct()) {
     const page = Math.max(
@@ -182,6 +195,7 @@ function paint(y = presentation.reset(scrollY)) {
   } else pos = locate(y, a)
   const state = view(pos),
     { page, opacity } = state
+  if (!labReady && (direct() || !desktop || state.s >= 9)) prepareLab()
   if (page !== active) {
     active = page
     sections.forEach((el, i) => {

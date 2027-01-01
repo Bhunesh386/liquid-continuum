@@ -10,13 +10,7 @@
       media="(prefers-reduced-motion: no-preference)"
       href="/assets/studio.webp"
     />
-    <meta name="theme-color" content="#080A0C" />
-    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
-    <link rel="icon" href="/brand/favicon-16.png" sizes="16x16" type="image/png" />
-    <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
-    <link rel="icon" href="/brand/favicon.svg" sizes="any" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <!-- site icons -->
     <link
       rel="preload"
       as="font"
@@ -101,7 +95,13 @@
           <button class="explore" hidden aria-haspopup="dialog">
             Explore project <span aria-hidden="true">&nearr;</span>
           </button>
-          <noscript>{{earth}}</noscript>
+          <noscript
+            ><img class="poster" alt="" loading="lazy" src="/fallbacks/earth.webp"
+          /></noscript>
+          <div class="summary">{{earth}}</div>
+          <a class="case-link" href="{{earthLink}}" aria-label="Full project — EARTH//OS"
+            >Full project ↗</a
+          >
         </div>
       </section>
       <section id="thawline" tabindex="-1" class="project">
@@ -113,7 +113,13 @@
           <button class="explore" hidden aria-haspopup="dialog">
             Explore project <span aria-hidden="true">&nearr;</span>
           </button>
-          <noscript>{{thawline}}</noscript>
+          <noscript
+            ><img class="poster" alt="" loading="lazy" src="/fallbacks/thawline.webp"
+          /></noscript>
+          <div class="summary">{{thawline}}</div>
+          <a class="case-link" href="{{thawlineLink}}" aria-label="Full project — THAWLINE"
+            >Full project ↗</a
+          >
         </div>
       </section>
       <section id="ai" tabindex="-1" class="project">
@@ -125,7 +131,14 @@
           <button class="explore" hidden aria-haspopup="dialog">
             Explore project <span aria-hidden="true">&nearr;</span>
           </button>
-          <noscript>{{orchestrator}}</noscript>
+          <noscript><img class="poster" alt="" loading="lazy" src="/fallbacks/ai.webp" /></noscript>
+          <div class="summary">{{orchestrator}}</div>
+          <a
+            class="case-link"
+            href="{{orchestratorLink}}"
+            aria-label="Full project — LLM Orchestrator"
+            >Full project ↗</a
+          >
         </div>
       </section>
       <section id="verdant" tabindex="-1" class="project">
@@ -137,13 +150,23 @@
           <button class="explore" hidden aria-haspopup="dialog">
             Explore project <span aria-hidden="true">&nearr;</span>
           </button>
-          <noscript>{{verdant}}</noscript>
+          <noscript
+            ><img class="poster" alt="" loading="lazy" src="/fallbacks/verdant.webp"
+          /></noscript>
+          <div class="summary">{{verdant}}</div>
+          <a
+            class="case-link"
+            href="{{verdantLink}}"
+            aria-label="Full project — Chronicles of Verdant Skies"
+            >Full project ↗</a
+          >
         </div>
       </section>
       <section id="lab" tabindex="-1">
         <p class="label"><b>✱</b> The Lab</p>
         <h2>Things I make when nobody asks.</h2>
         <button id="surprise" class="liquid">Surprise me →</button>
+        <noscript><p class="static-lab">{{experiments}}</p></noscript>
         <div id="gallery"></div>
       </section>
       <section id="about" tabindex="-1">
@@ -169,19 +192,30 @@
       <section id="capabilities" tabindex="-1">
         <h2 class="label"><b>✱</b> Capabilities</h2>
         <div id="skills">
-          <button data-image="hero" data-caption="Liquid Continuum" aria-controls="preview">
+          <button
+            disabled
+            data-image="hero"
+            data-caption="Liquid Continuum"
+            aria-controls="preview"
+          >
             <span>01</span>Creative Development<small
               >I choreograph type, glass and motion so a single scroll can carry you from a name
               into orbit.</small
             >
           </button>
-          <button data-image="earth" data-caption="EARTH//OS illustration" aria-controls="preview">
+          <button
+            disabled
+            data-image="earth"
+            data-caption="EARTH//OS illustration"
+            aria-controls="preview"
+          >
             <span>02</span>Web Development<small
               >I build browser tools for exploring data. In EARTH//OS, a search takes you from a
               place name to a globe you can turn.</small
             >
           </button>
           <button
+            disabled
             data-image="tracking"
             data-caption="THAWLINE illustration"
             aria-controls="preview"
@@ -192,6 +226,7 @@
             >
           </button>
           <button
+            disabled
             data-image="ai"
             data-caption="LLM Orchestrator illustration"
             aria-controls="preview"
@@ -202,6 +237,7 @@
             >
           </button>
           <button
+            disabled
             data-image="verdant"
             data-caption="Verdant Skies illustration"
             aria-controls="preview"
@@ -211,13 +247,23 @@
               Skies, the water leads the eye.</small
             >
           </button>
-          <button data-image="lab3" data-caption="Generative Geometry" aria-controls="preview">
+          <button
+            disabled
+            data-image="lab3"
+            data-caption="Generative Geometry"
+            aria-controls="preview"
+          >
             <span>06</span>Open Source<small
               >I build in the open with EARTH//OS. I want someone else to be able to follow a
               decision, change it and share the result.</small
             >
           </button>
-          <button data-image="lab5" data-caption="Procedural Terrain" aria-controls="preview">
+          <button
+            disabled
+            data-image="lab5"
+            data-caption="Procedural Terrain"
+            aria-controls="preview"
+          >
             <span>07</span>Automation<small
               >I script the path from Blender geometry to browser assets so I can revise a curve and
               regenerate the whole set.</small

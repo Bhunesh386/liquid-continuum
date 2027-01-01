@@ -2644,8 +2644,8 @@ button[data-copied]:before {
     box-shadow: none;
     background: none;
   }
-  .film #surprise::before,
-  .film #surprise::after {
+  .film[data-lab-ready] #surprise::before,
+  .film[data-lab-ready] #surprise::after {
     content: '';
     position: absolute;
     z-index: -1;
@@ -2660,7 +2660,7 @@ button[data-copied]:before {
       opacity 0.28s,
       transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1);
   }
-  .film #surprise::after {
+  .film[data-lab-ready] #surprise::after {
     background-image: url('./surprise-active.webp');
     opacity: 0;
     transform: skewX(5deg) scale(0.98, 1.02);
@@ -2803,5 +2803,76 @@ button[data-copied]:before {
   }
   #contact footer small {
     flex-basis: calc(100% - 4rem);
+  }
+}
+
+/* Direct document reading, including graphics recovery and script-free visits. */
+.film :is(.case-link, .summary) {
+  display: none;
+}
+.case-link {
+  margin-top: 0.7rem;
+  padding: 0 1em;
+  color: var(--ink);
+  background: var(--paper);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+  text-shadow: none;
+}
+.case-link:is(:hover, :focus-visible) {
+  background: var(--ice);
+}
+.summary,
+.static-lab {
+  max-width: min(55ch, 58vw);
+  font-size: clamp(1rem, 1.2vw, 1.3rem);
+  line-height: 1.5;
+  margin-top: 0.8rem;
+  color: var(--paper);
+  background: #080a0ce8;
+  padding: 0.65em 0.85em;
+  text-shadow: none;
+}
+#thawline .summary {
+  margin-left: auto;
+}
+#thawline .case-link {
+  color: var(--paper);
+  background: var(--ink);
+}
+.poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+html:not([data-scene]) :is(#settings, #surprise, #preview) {
+  display: none;
+}
+html:not([data-scene]) #capabilities {
+  grid-template-columns: 100%;
+}
+#skills button:disabled {
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: auto 1fr 1.35fr;
+  font-size: clamp(1.5rem, 3vw, 3rem);
+  padding-block: 0.4em;
+}
+#skills button:disabled small {
+  display: block;
+  font:
+    1rem/1.45 'Inter Variable',
+    sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+}
+@media (scripting: enabled) and (min-width: 701px) {
+  html:not([data-lab-ready]):not([data-scene]) #lab::before,
+  .film:not([data-lab-ready]) #lab::before {
+    background-image: none;
   }
 }

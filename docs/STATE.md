@@ -1,5 +1,12 @@
 # Liquid Continuum continuation · 1 January 2027
 
+## Desktop SEO and independent project pages
+
+- Continued from approved identity checkpoint `1967dcb` on `feat/liquid-continuum`. The homepage and the four case studies now ship as real HTML at `/`, `/projects/earth-os`, `/projects/thawline`, `/projects/llm-orchestrator` and `/projects/chronicles-of-verdant-skies`. The shared study catalog feeds the dialogs, static pages and search data. Regenerate the four sharing JPEGs with `node scripts/project-cards.mjs` before building if their source plates change.
+- The exact approved homepage description, conditional canonical tags, project cards, CreativeWork data and five-entry sitemap use one build-time `SITE_URL`. Leave it unset for private review. The static document exposes project links, summaries, capabilities and contact without WebGL or JavaScript. Late Lab and capability images wait until Verdant in normal desktop playback.
+- Build and strict types passed. All 16 selected unit tests and 21 distinct desktop browser cases passed across the initial run and targeted retest after correcting decorative arrows in accessible link names. Verified all eight experiments, panel links, desktop Chrome and Edge navigation, five pages, 58 internal destinations, social dimensions and a configured in-memory build. First 42 s motion sample at 1366 × 768 on Intel graphics gave 59.9 median FPS and 17 ms p95. Cold startup and interaction latency need separate reporting.
+- Next finish the active endurance check, confirm startup timings, complete the local review and handover, then push the feature branch. Keep the existing `public/NOTICE.txt` change unstaged. No mobile work, hosting, deployment or merge.
+
 ## Professional identity and release preparation
 
 - Completed the desktop content and functionality work from 80baf82 on feat/liquid-continuum. Updated About, all seven capability descriptions, remote availability, contact and footer. Start a Project opens a mail draft. Copy Email confirms successful writes and supports manual selection. No verified public project destinations were found.

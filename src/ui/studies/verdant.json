@@ -1,6 +1,9 @@
 {
   "slug": "verdant",
   "name": "Chronicles of Verdant Skies",
+  "route": "/projects/chronicles-of-verdant-skies",
+  "anchor": "verdant",
+  "description": "Enter the floating landscapes of Chronicles of Verdant Skies. Explore how architecture, foliage, waterfalls and camera movement shape the portfolio scene.",
   "category": "Fantasy game · World study",
   "tagline": "The river leaves the ground.",
   "deck": "An aqueduct leads to a hilltop citadel. Follow the water past the last arch and the ground gives way to a bank of clouds.",

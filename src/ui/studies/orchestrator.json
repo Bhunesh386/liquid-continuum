@@ -1,6 +1,9 @@
 {
   "slug": "orchestrator",
   "name": "LLM Orchestrator",
+  "route": "/projects/llm-orchestrator",
+  "anchor": "ai",
+  "description": "How can language models pass work between them without losing the original question? Explore the design of LLM Orchestrator and its optical visualization.",
   "category": "Language models · Design study",
   "tagline": "What survives a handoff?",
   "deck": "One model drafts a paragraph. Another is asked to check it. Which parts of the original brief still travel with the text?",

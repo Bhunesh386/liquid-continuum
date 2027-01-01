@@ -1,3 +1,4 @@
+import { projects } from '../../src/ui/studies/catalog'
 import { test, expect } from '@playwright/test'
 
 test('desktop optics stay on the same camera through every project and expanded view', async ({
@@ -39,6 +40,12 @@ test('desktop optics stay on the same camera through every project and expanded 
     await trigger.click()
     const panel = page.locator('dialog.membrane')
     await expect(panel).toHaveCSS('--progress', '1')
+    const link = panel.locator('.full-study')
+    await expect(link).toBeVisible()
+    await expect(link).toHaveAttribute(
+      'href',
+      projects.find((project) => project.anchor === name)!.route,
+    )
     for (const tab of ['Overview', 'Engineering', 'Gallery']) {
       await page.getByRole('tab', { name: tab }).click()
       await expect(page.getByRole('tabpanel')).toHaveAccessibleName(tab)

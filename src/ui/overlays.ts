@@ -457,7 +457,7 @@ export function overlays(host: Host) {
   exhibits.forEach((name, i) => {
     const el = document.createElement('button')
     el.className = 'exhibit'
-    el.innerHTML = `<img loading="lazy" src="/fallbacks/lab${i}.webp" alt=""><span>0${i + 1} — ${name} →</span>`
+    el.innerHTML = `<img loading="lazy" data-src="/fallbacks/lab${i}.webp" alt=""><span>0${i + 1} — ${name} →</span>`
     el.onpointermove = (e) => {
       if (host.reduce() || e.pointerType !== 'mouse') return
       const box = el.getBoundingClientRect()

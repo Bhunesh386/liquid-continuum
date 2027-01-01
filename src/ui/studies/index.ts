@@ -1,17 +1,6 @@
-import earth from './earth.json'
-import thawline from './thawline.json'
-import orchestrator from './orchestrator.json'
-import verdant from './verdant.json'
+import { projects, exhibition, type Study, type Work } from './catalog'
 import './study.css'
 
-const projects = [earth, thawline, orchestrator, verdant]
-type Study = typeof earth
-type Work = Study['assets'][number]
-
-const exhibition = (project: Study) =>
-  project.assets
-    .filter((asset) => asset.tabs.includes('Gallery'))
-    .sort((a, b) => a.galleryOrder - b.galleryOrder)
 export const gallerySize = (index: number) => exhibition(projects[index]).length
 
 function image(project: Study, asset: Work, eager = false, thumb = false) {
@@ -32,7 +21,8 @@ function overview(project: Study) {
   return `<article class="essay ${project.slug}">
     <div class="spread opening">
       ${plate(project, lead, true)}
-      <div class="headline"><span class="folio">${category}</span><h3>${tagline}</h3><p>${deck}</p><button data-op="read">Read the story ↓</button></div>
+      <div class="headline"><span class="folio">${category}</span><h3>${tagline}</h3><p>${deck}</p><button data-op="read">Read the story ↓</button>
+      <a class="full-study" href="${project.route}" aria-label="Project page — ${project.name}">Project page ↗</a></div>
     </div>
     <div class="spread feature">
       <div>${chapter(story[0], 1)}${chapter(story[1], 2)}</div>

@@ -1,6 +1,9 @@
 {
   "slug": "earth",
   "name": "EARTH//OS",
+  "route": "/projects/earth-os",
+  "anchor": "earth",
+  "description": "Explore EARTH//OS, an open-source planetary explorer that brings NASA imagery and a historical earthquake catalogue together on a Cesium globe.",
   "category": "Geospatial intelligence",
   "tagline": "A planet you can rewind.",
   "deck": "What does an earthquake catalogue look like on a curved Earth? Pick a place, roll back the clock and watch the geography behind the numbers come into view.",
