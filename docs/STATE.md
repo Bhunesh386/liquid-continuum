@@ -1,6 +1,8 @@
-# Liquid Continuum continuation · 31 December 2026
+# Liquid Continuum continuation · 1 January 2027
 
 ## V10.5 - Desktop
+
+- Phase 3 · On 4d55ebf, traced the two repeated Chrome stalls to GPU work at the first painted Explore and Surprise Me decorations. Preserved the controls and baked their own SVG and CSS surfaces at 4× with scripts/control-surfaces.mjs. Verified idle, hover, keyboard and exact project camera restoration. The two affected sweeps now peaked at 17.5 and 17.8 ms. Interrupted wheel probes also returned to the starting pixel. Balanced Chrome 159 Intel D3D11 at 1280×720 recorded 2,736 intervals across eight bidirectional sweeps, 59.9 median FPS, 17.0 ms p95, maximum 50.0 ms (.cache/final105). Two isolated render submissions still exceeded 50 ms. Build and TypeScript passed. Eleven selected unit cases passed and one mixed-view case was filtered. Eleven desktop browser cases passed plus three targeted passes including a new Lab keyboard case. Next produce the one live desktop recording and private review index, verify them, document and push. No physical wheel or mobile claims.
 
 - Phase 2 · SB11/12 integrated on f9bba8b. Kept the 850/600 ms expansion and return, added an asymmetric rolling edge with a second internal highlight, project-specific reflection, localized reading contrast and a moving light field over the stationary scene. Preserved the native dialog and restored the displayed camera point on interruption. Checked all four in Chrome, tabs, expanded view and close against SB11/12. Then fixed header bleed, reduced the repeating frost pattern and inspected the revised moving lip (.cache/panelA105, rim105). TypeScript passed. Ambient movement during reading is optical, with a held scene capture. Next run the production build, targeted desktop tests and GPU sample. No mobile work.
 

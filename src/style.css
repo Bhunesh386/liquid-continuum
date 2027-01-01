@@ -2679,3 +2679,46 @@ button[data-copied]:before {
     align-self: center;
   }
 }
+
+/* Paint the same button artwork without first-use GPU gradient and mask
+   compilation in the middle of the Earth and Lab arrivals. The label,
+   hit target, focus outline and state transitions remain live. */
+@media (min-width: 701px) and (min-aspect-ratio: 19/20) {
+  .film .explore::before {
+    background-image: url('./control.webp');
+  }
+  .film #surprise {
+    border-color: transparent;
+    box-shadow: none;
+    background: none;
+  }
+  .film #surprise::before,
+  .film #surprise::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    /* 12px bleed around the 216 × 56 source surface, plus the border. */
+    inset: calc(-21.43% - 1px) calc(-5.56% - 1px);
+    border-radius: 0;
+    padding: 0;
+    mask: none;
+    background: url('./surprise.webp') center/100% 100% no-repeat;
+    transition:
+      opacity 0.28s,
+      transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  .film #surprise::after {
+    background-image: url('./surprise-active.webp');
+    opacity: 0;
+    transform: skewX(5deg) scale(0.98, 1.02);
+  }
+  .film #surprise:is(:hover, :focus-visible)::before {
+    opacity: 0;
+    transform: skewX(-5deg) scale(1.02, 0.98);
+  }
+  .film #surprise:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    transform: none;
+  }
+}
